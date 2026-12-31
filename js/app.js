@@ -23,7 +23,10 @@ const BRAND_FOODS=BRAND_ITEMS.map(([brand,name,g,kcal,protein,carbs,fat,sugar],i
  id:'brand-'+i,name:`${brand} ${name}`,zh:name,category:'drink',source:'品牌公开热量（估算）',
  kcal:kcal/g*100,protein:protein/g*100,carbs:carbs/g*100,fat:fat/g*100,sugar:sugar/g*100,
  fiber:0,sodium:60,calcium:40,iron:0.5,vitC:2,potassium:120,gi:60,serving:g}));
-let ALL_FOODS=[...FOODS,...BRAND_FOODS];let selectedFoodId='rice';
+const CN_FOODS=CN_STAPLES.map(([name,category,kcal,protein,carbs,fat,fiber],i)=>({
+ id:'cn-staple-'+i,name,zh:name,category,source:'中式常见食物（参考值）',
+ kcal,protein,carbs,fat,fiber,sodium:100,sugar:2,calcium:50,iron:1,vitC:5,potassium:200,gi:55}));
+let ALL_FOODS=[...FOODS,...BRAND_FOODS,...CN_FOODS];let selectedFoodId='rice';
 const foodById=id=>ALL_FOODS.find(f=>f.id===id)||state.customFoods.find(f=>f.id===id)||FOODS[0];
 function computed(){
  const p=state.profile,b=C.bmi(p.weightKg,p.heightCm),bmr=C.bmrMifflin(p),tdee=C.tdee(bmr,p.activity),kcal=C.targetCalories(tdee,p.goal);
@@ -130,7 +133,8 @@ state.favorites=state.favorites||[];state.avoid=state.avoid||[];
 function avoided(f){return state.avoid.some(a=>a&&(f.name.includes(a)||(f.zh||'').includes(a)))}
 function showFoodResults(q=''){
  let hits=ALL_FOODS.filter(f=>!avoided(f)&&(!q||f.name.toLowerCase().includes(q)||(f.zh||'').includes(q)));
- hits.sort((a,b)=>(state.favorites.includes(b.id)?1:0)-(state.favorites.includes(a.id)?1:0));
+ const _rank=f=>f.id.startsWith('cn-')||f.id.startsWith('brand-')?0:1;
+ hits.sort((a,b)=>(state.favorites.includes(b.id)?1:0)-(state.favorites.includes(a.id)?1:0)||_rank(a)-_rank(b));
  hits=hits.slice(0,20);
  $('#foodResults').innerHTML=hits.map(f=>`<button class="ghost food-hit" data-food="${f.id}">${state.favorites.includes(f.id)?'★ ':''}${f.name}${f.zh?` <span class="muted">${f.zh.split(' ')[0]}</span>`:''} <span class="muted">${Math.round(f.kcal)} kcal · 蛋白 ${(+f.protein).toFixed(1)}g · 纤维 ${(+f.fiber).toFixed(1)}g /100g${f.source?' · '+f.source:''}</span></button>`).join('')||'<p class="muted small">没找到，换个关键词试试（中英文都可以）</p>';
  document.querySelectorAll('[data-food]').forEach(b=>b.onclick=()=>{selectedFoodId=b.dataset.food;const f=foodById(selectedFoodId);
@@ -139,7 +143,7 @@ function showFoodResults(q=''){
    state.favorites.filter(v=>v!==f.id):[...state.favorites,f.id];save();showFoodResults($('#foodSearch').value.trim().toLowerCase());};});
 }
 $('#foodSearch').oninput=e=>showFoodResults(e.target.value.trim().toLowerCase());
-fetch('data/foods-usda.json').then(r=>r.json()).then(d=>{ALL_FOODS=[...FOODS,...BRAND_FOODS,...d.foods.map(f=>({...f,source:'USDA SR Legacy'}))];showFoodResults();render()}).catch(()=>showFoodResults());
+fetch('data/foods-usda.json').then(r=>r.json()).then(d=>{ALL_FOODS=[...FOODS,...BRAND_FOODS,...CN_FOODS,...d.foods.map(f=>({...f,source:'USDA SR Legacy'}))];showFoodResults();render()}).catch(()=>showFoodResults());
 showFoodResults();
 $('#addFood').onclick=()=>{state.entries.push({foodId:selectedFoodId,grams:+$('#foodGrams').value||100,meal:$('#mealSelect').value,date:today});save();render();
  const f=foodById(selectedFoodId),kcal=f.kcal*(+$('#foodGrams').value)/100,u=C.photoUncertainty(kcal);
