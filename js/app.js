@@ -273,7 +273,7 @@ function initCollapse(){
      saved[mod.dataset.module]=mod.classList.contains('closed');
      localStorage.setItem('nutriscope-collapsed',JSON.stringify(saved));
      if(!mod.classList.contains('closed')&&mod.dataset.module==='charts'){
-       const x=computed();drawWeek(x,periodData(x));drawMacro(x);}
+       const x=computed();drawWeek(x,periodData(x));drawMacro(x);}};
    btn.onclick=e=>{e.stopPropagation();toggle();};
    const head=mod.querySelector('.panel-head, .module-tagrow');
    if(head){head.style.cursor='pointer';head.onclick=toggle;}});
