@@ -2,6 +2,8 @@
 
 本地优先、开源的营养管理仪表盘。手机和电脑都能用，数据默认只存本机浏览器，不注册、不上云。
 
+**在线体验**：https://nutriscope-dashboard.vercel.app （手机直接打开；数据仍只存本机浏览器）
+
 ![status](https://img.shields.io/badge/status-MVP-green) ![license](https://img.shields.io/badge/license-MIT-blue)
 
 ## 功能（MVP）
