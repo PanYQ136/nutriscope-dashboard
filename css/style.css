@@ -151,3 +151,4 @@ section.hero.module .module-body{grid-template-columns:1fr auto;gap:18px}
 #todayModules .metric span{display:block;line-height:1.55}
 #macroChart{max-width:220px}
 .donut-wrap{justify-items:center}
+section.hero.module{display:flex;justify-content:space-between;align-items:center;gap:18px}
