@@ -718,3 +718,9 @@ document.addEventListener('click',e=>{
 window.addEventListener('online',applyOfflineState);
 window.addEventListener('offline',applyOfflineState);
 applyOfflineState();
+document.querySelectorAll('[data-wxlink]').forEach(b=>b.onclick=async()=>{
+ const link='#小程序://'+b.dataset.wxlink;
+ try{await navigator.clipboard.writeText(link);
+  b.textContent='已复制，去微信粘贴发送';}
+ catch{prompt('复制这个链接到微信发送：',link);}
+ setTimeout(()=>b.textContent='复制'+b.dataset.wxlink+'小程序链接',3000);});
