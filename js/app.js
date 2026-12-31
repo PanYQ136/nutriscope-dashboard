@@ -642,7 +642,7 @@ document.querySelectorAll('[data-snack]').forEach(b=>b.onclick=()=>{
 $('#onlineSearch').onclick=async()=>{
  const q=$('#foodSearch').value.trim();
  if(!q){alert('先在搜索框输入食物名（如 霸王茶姬 / cola / 鸡胸）');return}
- const box=$('#foodResults');box.innerHTML='<p class="muted small">多源联网搜索中（Open Food Facts + wger）…</p>';
+ const box=$('#foodResults');box.innerHTML='<p class="muted small">多源联网搜索中（USDA 全库含品牌食品 + Open Food Facts + wger + Fruityvice）…</p>';
  const found=[];
  // Open Food Facts search
  try{
@@ -665,6 +665,26 @@ $('#onlineSearch').onclick=async()=>{
     kcal:v.energy,protein:v.protein||0,carbs:v.carbohydrates||0,fat:v.fat||0,
     fiber:v.fiber||0,sodium:v.sodium||0,sugar:v.sugar||0,calcium:0,iron:0,vitC:0,potassium:0,gi:55});});
  }catch(e){}
+ // USDA FoodData Central API (includes Branded Foods, millions of products)
+ try{
+  const key=localStorage.getItem('nutriscope-usda-key')||'DEMO_KEY';
+  const r=await fetch(`https://api.nal.usda.gov/fdc/v1/foods/search?query=${encodeURIComponent(q)}&pageSize=8&api_key=${key}`);
+  const d=await r.json();
+  const NMAP={'Energy':'kcal','Protein':'protein','Carbohydrate, by difference':'carbs','Total lipid (fat)':'fat','Fiber, total dietary':'fiber','Sodium, Na':'sodium','Total Sugars':'sugar','Calcium, Ca':'calcium','Iron, Fe':'iron','Vitamin C, total ascorbic acid':'vitC','Potassium, K':'potassium'};
+  (d.foods||[]).forEach(f=>{const food={id:'fdc-'+f.fdcId,
+    name:(f.brandName?f.brandName+' ':'')+f.description,category:'protein',
+    source:'USDA '+(f.dataType||'API'),kcal:0,protein:0,carbs:0,fat:0,fiber:0,sodium:0,sugar:0,calcium:0,iron:0,vitC:0,potassium:0,gi:55};
+   (f.foodNutrients||[]).forEach(n=>{const k=NMAP[n.nutrientName];if(k)food[k]=n.value||0;});
+   if(food.kcal)found.push(food);});
+ }catch(e){}
+ // Fruityvice (fruits)
+ try{
+  const r=await fetch(`https://www.fruityvice.com/api/fruit/${encodeURIComponent(q.toLowerCase())}`);
+  if(r.ok){const d=await r.json();const n=d.nutritions||{};
+   if(n.calories)found.push({id:'fruit-'+d.id,name:d.name,category:'fruit',source:'Fruityvice',
+    kcal:n.calories,protein:n.protein||0,carbs:n.carbohydrates||0,fat:n.fat||0,fiber:0,
+    sodium:0,sugar:n.sugar||0,calcium:0,iron:0,vitC:0,potassium:0,gi:50});}
+ }catch(e){}
  if(!found.length){box.innerHTML='<p class="muted small">联网源没查到（Open Food Facts 中国商品覆盖少，匿名搜索可能被限流）。本地库结果：</p>';
   showFoodResults(q.toLowerCase());return}
  // merge into custom foods + dedupe by name
@@ -672,3 +692,7 @@ $('#onlineSearch').onclick=async()=>{
  ALL_FOODS=[...ALL_FOODS.filter(f=>!found.some(v=>v.id===f.id)),...found];
  save();showFoodResults(q.toLowerCase());
  box.insertAdjacentHTML('afterbegin',`<p class="muted small">联网合并 ${found.length} 条（来源已标注），与本地 USDA/品牌库一起显示：</p>`);};
+$('#usdaKey').value=localStorage.getItem('nutriscope-usda-key')||'';
+$('#usdaKeyBtn').onclick=()=>{
+ localStorage.setItem('nutriscope-usda-key',$('#usdaKey').value.trim());
+ alert($('#usdaKey').value.trim()?'USDA API Key 已保存（只存本机）':'已清空，使用 DEMO_KEY（每小时限流）');};
