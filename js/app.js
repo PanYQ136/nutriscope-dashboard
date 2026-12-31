@@ -3,6 +3,7 @@ import * as C from './calc.js?v=42';
 import {recognizeLocally} from './photo.js?v=42';
 import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=42';
 const $=s=>document.querySelector(s);
+const fetchT=(u,ms=9000)=>{const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);return fetch(u,{signal:c.signal}).finally(()=>clearTimeout(t))};
 function toast(msg){document.querySelector('#appToast')?.remove();const t=document.createElement('div');t.id='appToast';t.textContent=msg;t.setAttribute('role','status');document.body.appendChild(t);setTimeout(()=>t.remove(),3200)}
 const localDate=(d=new Date())=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const today=localDate();
@@ -148,10 +149,12 @@ function showFoodResults(q=''){
    state.favorites.filter(v=>v!==f.id):[...state.favorites,f.id];save();showFoodResults($('#foodSearch').value.trim().toLowerCase());};});
 }
 let _sqT;$('#foodSearch').oninput=e=>{clearTimeout(_sqT);const v=e.target.value.trim().toLowerCase();_sqT=setTimeout(()=>showFoodResults(v),120)};
-Promise.allSettled([fetch('data/foods-usda.json').then(r=>r.json()),fetch('data/foods-tw.json').then(r=>r.json())]).then(([u,t])=>{
+$('#foodResults').innerHTML='<p class="muted small">食物库加载中（本地约 1 万种）…</p>';
+const _loadDB=()=>Promise.allSettled([fetch('data/foods-usda.json').then(r=>r.json()),fetch('data/foods-tw.json').then(r=>r.json())]).then(([u,t])=>{
  const usda=u.status==='fulfilled'?u.value.foods.map(f=>({...f,source:'USDA SR Legacy'})):[];
  const tw=t.status==='fulfilled'?t.value.map(f=>({...f,zh:f.alias||'',category:'other'})):[];
- ALL_FOODS=[...FOODS,...BRAND_FOODS,...CN_FOODS,...tw,...usda];showFoodResults();render()});
+ ALL_FOODS=[...FOODS,...BRAND_FOODS,...CN_FOODS,...tw,...usda];showFoodResults($('#foodSearch').value.trim().toLowerCase());render()});
+if('requestIdleCallback' in window)requestIdleCallback(_loadDB,{timeout:2500});else setTimeout(_loadDB,300);
 showFoodResults();
 $('#foodSearch').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#addFood').click()}});
 $('#foodGrams').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#addFood').click()}});
@@ -171,14 +174,14 @@ $('#localModel').onclick=async()=>{
  }catch(err){$('#photoResult').textContent='本地模型加载/推理失败：'+err.message+'（首次需联网下载模型，之后离线可用）'}};
 $('#profileForm').onsubmit=e=>{e.preventDefault();const fd=new FormData(e.target);state.profile={sex:fd.get('sex'),age:+fd.get('age'),heightCm:+fd.get('heightCm'),weightKg:+fd.get('weightKg'),waistCm:+fd.get('waistCm'),activity:fd.get('activity'),goal:fd.get('goal'),waterMl:+fd.get('waterMl')};save();render()};
 let photoFile=null;
-$('#photoInput').onchange=e=>{photoFile=e.target.files[0];if(!photoFile)return;const img=$('#photoPreview');img.src=URL.createObjectURL(photoFile);img.hidden=false;$('#photoResult').textContent='照片已载入。识别候选出现后，请校正食物与克数再入账。'};
+$('#photoInput').onchange=e=>{photoFile=e.target.files[0];if(!photoFile)return;const img=$('#photoPreview');if(img.dataset.url)URL.revokeObjectURL(img.dataset.url);img.dataset.url=URL.createObjectURL(photoFile);img.src=img.dataset.url;img.hidden=false;$('#photoResult').textContent='照片已载入。识别候选出现后，请校正食物与克数再入账。'};
 $('#analyzePhoto').onclick=async()=>{const url=$('#photoEndpoint').value.trim();
  if(!photoFile){$('#photoResult').textContent='先选择一张食物照片。';return}
  if(!url){$('#photoResult').textContent='未配置识别服务：请在上方手动选择最接近的食物并校正克数。本地模型接入格式见 docs/photo-recognition.md。';return}
  try{const fd=new FormData();fd.append('image',photoFile);const res=await fetch(url,{method:'POST',body:fd});const data=await res.json();
   $('#photoResult').textContent='识别候选：'+(data.items||[]).map(i=>`${i.name} ${i.grams}g（置信度 ${Math.round((i.confidence||0)*100)}%）`).join('；')+'。请校正后入账。';
  }catch(err){$('#photoResult').textContent='识别服务调用失败：'+err.message}};
-$('#exportBtn').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'}));a.download='nutriscope-data.json';a.click()};
+$('#exportBtn').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'}));a.download='nutriscope-data.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)};
 $('#importFile').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());if(!d.profile||!Array.isArray(d.entries))throw new Error('不是 NutriScope 备份文件');state=d;save();location.reload()}catch(err){alert('导入失败：'+err.message)}};
 let _rzT;addEventListener('resize',()=>{clearTimeout(_rzT);_rzT=setTimeout(()=>render(),180)});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
@@ -389,7 +392,7 @@ if(state.weightGoal)$('#weightGoal').value=state.weightGoal;
 async function lookupBarcode(code){
  const el=$('#barcodeResult');el.textContent='查询中…';
  try{
-  const r=await fetch(`https://world.openfoodfacts.org/api/v2/product/${code}.json?fields=product_name,nutriments`);
+  const r=await fetchT(`https://world.openfoodfacts.org/api/v2/product/${code}.json?fields=product_name,nutriments`);
   const d=await r.json();
   if(d.status!==1){el.textContent='Open Food Facts 里没找到这个条码，可手动搜索食物。';return}
   const n=d.product.nutriments||{},name=d.product.product_name||('条码 '+code);
@@ -548,7 +551,7 @@ $('#csvBtn').onclick=()=>{
  const csv='\ufeff'+rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');
  const a=document.createElement('a');
  a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
- a.download='nutriscope-报表.csv';a.click();};
+ a.download='nutriscope-报表.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);};
 let deferredInstall=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;});
 $('#installBtn').onclick=async()=>{
@@ -663,7 +666,7 @@ $('#onlineSearch').onclick=async()=>{
  const found=[];
  // Open Food Facts search
  try{
-  const r=await fetch(`https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&page_size=8&fields=product_name,brands,nutriments,code`);
+  const r=await fetchT(`https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&page_size=8&fields=product_name,brands,nutriments,code`);
   const d=await r.json();
   (d.products||[]).forEach(p=>{const n=p.nutriments||{};
    if(p.product_name&&n['energy-kcal_100g'])found.push({id:'off-'+p.code,
@@ -675,7 +678,7 @@ $('#onlineSearch').onclick=async()=>{
  }catch(e){}
  // wger ingredient search
  try{
-  const r=await fetch(`https://wger.de/api/v2/ingredient/search/?term=${encodeURIComponent(q)}`);
+  const r=await fetchT(`https://wger.de/api/v2/ingredient/search/?term=${encodeURIComponent(q)}`);
   const d=await r.json();
   (d.suggestions||[]).slice(0,8).forEach(sg=>{const v=sg.data||sg;
    if(v.name&&v.energy)found.push({id:'wger-'+v.id,name:v.name,category:'protein',source:'wger',
@@ -685,7 +688,7 @@ $('#onlineSearch').onclick=async()=>{
  // USDA FoodData Central API (includes Branded Foods, millions of products)
  try{
   const key=localStorage.getItem('nutriscope-usda-key')||'DEMO_KEY';
-  const r=await fetch(`https://api.nal.usda.gov/fdc/v1/foods/search?query=${encodeURIComponent(q)}&pageSize=8&api_key=${key}`);
+  const r=await fetchT(`https://api.nal.usda.gov/fdc/v1/foods/search?query=${encodeURIComponent(q)}&pageSize=8&api_key=${key}`);
   const d=await r.json();
   const NMAP={'Energy':'kcal','Protein':'protein','Carbohydrate, by difference':'carbs','Total lipid (fat)':'fat','Fiber, total dietary':'fiber','Sodium, Na':'sodium','Total Sugars':'sugar','Calcium, Ca':'calcium','Iron, Fe':'iron','Vitamin C, total ascorbic acid':'vitC','Potassium, K':'potassium'};
   (d.foods||[]).forEach(f=>{const food={id:'fdc-'+f.fdcId,
@@ -696,7 +699,7 @@ $('#onlineSearch').onclick=async()=>{
  }catch(e){}
  // Fruityvice (fruits)
  try{
-  const r=await fetch(`https://www.fruityvice.com/api/fruit/${encodeURIComponent(q.toLowerCase())}`);
+  const r=await fetchT(`https://www.fruityvice.com/api/fruit/${encodeURIComponent(q.toLowerCase())}`);
   if(r.ok){const d=await r.json();const n=d.nutritions||{};
    if(n.calories)found.push({id:'fruit-'+d.id,name:d.name,category:'fruit',source:'Fruityvice',
     kcal:n.calories,protein:n.protein||0,carbs:n.carbohydrates||0,fat:n.fat||0,fiber:0,
@@ -773,8 +776,8 @@ async function gistFetch(method,body){
  const r=await fetch(url,{method,headers:{Authorization:`Bearer ${token}`,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});
  if(!r.ok)throw new Error('GitHub 返回 '+r.status);
  return r.json();}
-document.getElementById('gistUp')?.addEventListener('click',async()=>{
- const st=document.getElementById('gistStatus');st.textContent='备份中…';
+document.getElementById('gistUp')?.addEventListener('click',async e=>{
+ const st=document.getElementById('gistStatus');st.textContent='备份中…';e.target.disabled=true;setTimeout(()=>e.target.disabled=false,15000);
  try{const g=await gistFetch(localStorage.getItem('nutriscope-gist-id')?'PATCH':'POST',
   {description:'NutriScope backup',public:false,files:{'nutriscope.json':{content:localStorage.getItem('nutriscope')||'{}'}}});
   localStorage.setItem('nutriscope-gist-id',g.id);st.textContent='已备份到私有 Gist · '+new Date().toLocaleString();}
