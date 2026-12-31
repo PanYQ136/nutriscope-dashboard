@@ -214,3 +214,7 @@ body.first-load .entries li,.recipe,.food-hit,.candidate{animation:rise .4s ease
 body.first-load canvas{animation:rise .6s ease both}
 
 .bar i{width:var(--w,0%)}
+.module.animating .bar i{animation:barGrow .8s cubic-bezier(.22,1,.36,1) both}
+.module.animating .bar-row{animation:rise .45s ease both}
+.module.animating .metric{animation:rise .5s ease both}
+.module.animating canvas{animation:rise .6s ease both}
