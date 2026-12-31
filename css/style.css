@@ -163,3 +163,31 @@ section.hero.module{display:flex;justify-content:space-between;align-items:cente
 [hidden]{display:none!important}
 .custom-period{flex-wrap:wrap}
 #periodNote{flex-basis:100%}
+
+/* ===== Motion: quiet, physical, reduced-motion aware ===== */
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+#todayModules .module{animation:rise .5s ease both}
+#todayModules .module:nth-child(2){animation-delay:.05s}
+#todayModules .module:nth-child(3){animation-delay:.1s}
+#todayModules .module:nth-child(4){animation-delay:.15s}
+#todayModules .module:nth-child(5){animation-delay:.2s}
+#todayModules .module:nth-child(6){animation-delay:.25s}
+.module-body{display:grid;grid-template-rows:1fr;transition:grid-template-rows .35s ease,opacity .3s ease;opacity:1}
+.module-body>*{overflow:hidden;min-height:0}
+.module.closed .module-body{display:grid;grid-template-rows:0fr;opacity:0;margin-top:0}
+.bar i{transition:width .7s cubic-bezier(.22,1,.36,1)}
+.metric::before,.hero::before{transition:width .8s cubic-bezier(.22,1,.36,1)}
+button{transition:transform .12s ease,background .2s ease,color .2s ease}
+button:active{transform:scale(.97)}
+.period-bar button{position:relative}
+.period-bar button.active{border-bottom:0}
+.period-bar button.active::after{content:"";position:absolute;left:10px;right:10px;bottom:2px;height:2px;background:var(--accent);animation:rise .3s ease both}
+.tabbar button{transition:color .2s ease}
+.tabbar button.active svg{transform:translateY(-2px)}
+.tabbar svg{transition:transform .25s ease}
+.recipe{transition:transform .2s ease,box-shadow .2s ease}
+@media(hover:hover){.recipe:hover{transform:translateY(-2px)}}
+.food-hit:hover{border-color:var(--green)}
+.score strong{display:inline-block}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}

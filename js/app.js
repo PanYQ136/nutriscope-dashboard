@@ -75,7 +75,12 @@ function render(){
  const x=computed(),remain=x.kcal-x.totals.kcal;
  const pd=periodData(x),pt=state.period.type==='today'?x.totals:pd.avg;
  const suf=state.period.type==='today'?'':'（日均）';
- $('#score').textContent=x.score;
+ const _sc=$('#score'),_from=+_sc.dataset.v||0;_sc.dataset.v=x.score;
+ if(_from!==x.score&&!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)){
+  const t0=performance.now();const tick=t=>{const k=Math.min(1,(t-t0)/600);
+   _sc.textContent=Math.round(_from+(x.score-_from)*(1-Math.pow(1-k,3)));
+   if(k<1)requestAnimationFrame(tick)};requestAnimationFrame(tick);}
+ else _sc.textContent=x.score;
  $('#verdict').textContent=remain>250?`还可摄入约 ${Math.round(remain)} kcal`:remain<-150?`今日已超出约 ${Math.round(-remain)} kcal`:'今日能量接近目标';
  const gaps=[];if(x.totals.protein<x.targets.proteinG*.8)gaps.push('蛋白质');if(x.totals.fiber<20)gaps.push('膳食纤维');if((x.cat.vegetable||0)<300)gaps.push('蔬菜');if(x.totals.calcium<600)gaps.push('钙');
  $('#verdictSub').textContent=gaps.length?`优先补：${gaps.join('、')}。钠 ${Math.round(x.totals.sodium)}mg，糖 ${x.totals.sugar.toFixed(0)}g，GL ${x.totals.gl.toFixed(0)}。`:'主要缺口不明显，保持食物多样。';
