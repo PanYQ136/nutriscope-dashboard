@@ -224,3 +224,4 @@ body.first-load .metric::before,body.first-load .hero::before,
 .metric:nth-child(2)::before{animation-delay:.06s}
 .metric:nth-child(3)::before{animation-delay:.12s}
 .metric:nth-child(4)::before{animation-delay:.18s}
+.meal-head{font-weight:700;border-bottom:2px solid var(--ink)!important;margin-top:10px}
