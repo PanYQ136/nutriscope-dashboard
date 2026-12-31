@@ -76,7 +76,7 @@ function render(){
  const pd=periodData(x),pt=state.period.type==='today'?x.totals:pd.avg;
  const suf=state.period.type==='today'?'':'（日均）';
  const _sc=$('#score'),_from=+_sc.dataset.v||0;_sc.dataset.v=x.score;
- if(_from!==x.score&&!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)){
+ if(_from!==x.score&&!(typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches)){
   const t0=performance.now();const tick=t=>{const k=Math.min(1,(t-t0)/600);
    _sc.textContent=Math.round(_from+(x.score-_from)*(1-Math.pow(1-k,3)));
    if(k<1)requestAnimationFrame(tick)};requestAnimationFrame(tick);}
