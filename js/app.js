@@ -262,7 +262,7 @@ syncTargetInputs();
 
 // --- Period selector: today / this week / this month / custom span. ---
 function syncPeriodUI(){
- document.querySelectorAll('[data-period]').forEach(b=>b.classList.toggle('active',b.dataset.period===state.period.type));
+ document.querySelectorAll('[data-period]').forEach(b=>{b.classList.toggle('active',b.dataset.period===state.period.type);b.setAttribute('aria-pressed',b.dataset.period===state.period.type)});
  $('#customPeriod').hidden=state.period.type!=='custom';
  $('#periodStart').value=state.period.start;$('#periodEnd').value=state.period.end;
  $('#periodStart').max=today;$('#periodEnd').max=today;}
@@ -298,10 +298,10 @@ function initCollapse(){
      row.innerHTML=`<span>${mod.dataset.label}</span>`;row.appendChild(btn);
      mod.insertBefore(row,body);}
    const closed=saved[mod.dataset.module] ?? (mod.dataset.module==='sub');
-   mod.classList.toggle('closed',!!closed);
+   mod.classList.toggle('closed',!!closed);btn.setAttribute('aria-expanded',!closed);
    const toggle=()=>{
      mod.classList.toggle('closed');
-     saved[mod.dataset.module]=mod.classList.contains('closed');
+     saved[mod.dataset.module]=mod.classList.contains('closed');btn.setAttribute('aria-expanded',!saved[mod.dataset.module]);
      localStorage.setItem('nutriscope-collapsed',JSON.stringify(saved));
      if(!mod.classList.contains('closed')){
        mod.classList.remove('animating');void mod.offsetWidth;mod.classList.add('animating');
@@ -347,7 +347,7 @@ applyOrder();
 // Mobile bottom-tab navigation (desktop keeps the full dashboard).
 function setTab(tab){
   document.body.dataset.tab=tab;
-  document.querySelectorAll('.tabbar button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
+  document.querySelectorAll('.tabbar button').forEach(b=>{b.classList.toggle('active',b.dataset.tab===tab);b.setAttribute('aria-selected',b.dataset.tab===tab)});
   localStorage.setItem('nutriscope-tab',tab);
   if(innerWidth<=820)scrollTo({top:0});
   render();if(tab==='mine')drawWeight();

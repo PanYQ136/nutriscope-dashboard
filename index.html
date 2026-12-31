@@ -3,13 +3,20 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>食衡 NutriScope · 本地营养仪表盘</title>
 <meta name="description" content="本地优先、开源的营养管理仪表盘：指标公式、趋势图、食谱推荐与拍照估算。">
-<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#f4efe4">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%234d6b4f'/%3E%3Ctext x='50' y='68' font-size='56' text-anchor='middle' fill='%23f4efe4' font-family='serif'%3E%E8%A1%A1%3C/text%3E%3C/svg%3E">
+<meta property="og:title" content="食衡 NutriScope · 本地营养仪表盘">
+<meta property="og:description" content="本地优先、开源的营养管理仪表盘：指标公式、趋势图、食谱推荐与拍照估算，数据不出本机。">
+<meta property="og:type" content="website">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="食衡"><meta name="theme-color" content="#f4efe4">
 <link rel="stylesheet" href="css/style.css">
 </head><body>
+<a class="skip-link" href="#todayWrap">跳到主要内容</a>
 <header class="top">
   <div><p class="kicker">LOCAL-FIRST · OPEN SOURCE</p><h1>食衡 <span>NutriScope</span></h1></div>
 </header>
-<main>
+<main id="main">
   <div id="todayWrap" data-page="today">
     <div class="today-tools">
       <div class="period-bar" role="tablist" aria-label="统计周期">
@@ -31,8 +38,8 @@
       <div class="panel-head"><h3>营养素达成率</h3><span class="muted">今日 / 目标</span></div><div id="nutrientBars"></div>
     </section>
     <section class="grid two module" data-module="charts" data-label="趋势与宏量">
-      <article class="panel"><div class="panel-head"><h3 id="chartTitle">近 7 天能量</h3><span class="muted">摄入 vs 目标</span></div><canvas id="weekChart" height="220"></canvas></article>
-      <article class="panel"><div class="panel-head"><h3>宏量营养素供能</h3><span class="muted">中国 AMDR 对照</span></div><div class="donut-wrap"><canvas id="macroChart" width="220" height="220"></canvas><ul id="macroLegend"></ul></div></article>
+      <article class="panel"><div class="panel-head"><h3 id="chartTitle">近 7 天能量</h3><span class="muted">摄入 vs 目标</span></div><canvas id="weekChart" height="220" role="img" aria-label="能量摄入趋势柱状图"></canvas></article>
+      <article class="panel"><div class="panel-head"><h3>宏量营养素供能</h3><span class="muted">中国 AMDR 对照</span></div><div class="donut-wrap"><canvas id="macroChart" width="220" height="220" role="img" aria-label="宏量营养素供能占比环图"></canvas><ul id="macroLegend"></ul></div></article>
     </section>
     <section class="panel module" data-module="pagoda" data-label="膳食宝塔对照">
       <div class="panel-head"><h3>膳食宝塔对照</h3><span class="muted">食物类别克数</span></div><div id="pagoda"></div>
@@ -47,7 +54,7 @@
     <div class="form-row">
       <input id="foodSearch" placeholder="搜食物：米饭 / chicken / 西兰花（本地约 1 万种，中文优先）" aria-label="搜索食物" autocomplete="off">
       <label>克数 <input id="foodGrams" type="number" min="1" max="2000" value="150"></label>
-      <select id="mealSelect"><option>早餐</option><option selected>午餐</option><option>晚餐</option><option>加餐</option></select>
+      <select id="mealSelect" aria-label="餐次"><option>早餐</option><option selected>午餐</option><option>晚餐</option><option>加餐</option></select>
       <button id="addFood" class="primary">加入今日</button><button id="copyYesterday" class="ghost">复制昨日</button><button id="onlineSearch" class="ghost">联网多源搜索</button>
     </div>
     <div id="foodResults" class="food-results"></div><p id="selectedFood" class="muted small"></p><ul id="entryList" class="entries"></ul>
@@ -109,10 +116,10 @@
     </details>
     <details class="fold"><summary>奶茶热量</summary><div class="panel-head" style="display:none"><h3>奶茶热量</h3><span class="muted">隐形热量</span></div>
     <div class="form-row">
-      <select id="teaSize"><option value="350">中杯</option><option value="500">大杯</option></select>
-      <select id="teaSugar"><option value="0">不另外加糖</option><option value="60">三分糖</option>
+      <select id="teaSize" aria-label="奶茶杯型"><option value="350">中杯</option><option value="500">大杯</option></select>
+      <select id="teaSugar" aria-label="奶茶糖度"><option value="0">不另外加糖</option><option value="60">三分糖</option>
       <option value="110" selected>五分糖</option><option value="170">七分糖</option><option value="230">全糖</option></select>
-      <select id="teaTopping"><option value="0">无小料</option><option value="90">珍珠</option>
+      <select id="teaTopping" aria-label="奶茶小料"><option value="0">无小料</option><option value="90">珍珠</option>
       <option value="60">椰果/布丁</option><option value="140">奶盖</option></select>
       <button id="teaBtn" class="ghost">算并加入</button>
     </div>
@@ -193,10 +200,10 @@
     <div class="panel-head" style="margin-top:20px"><h3>平台期诊断</h3><span class="muted">看周均，不看单日</span></div>
     <p id="plateauNote" class="muted small"></p>
     <div class="panel-head" style="margin-top:20px"><h3>USDA API Key</h3><span class="muted">可选，免费</span></div>
-    <div class="form-row"><input id="usdaKey" placeholder="留空用 DEMO_KEY（限流）；自己的 key 在 api.data.gov 免费申请" style="flex:1">
+    <div class="form-row"><input id="usdaKey" aria-label="USDA API Key" autocomplete="off" placeholder="留空用 DEMO_KEY（限流）；自己的 key 在 api.data.gov 免费申请" style="flex:1">
     <button id="usdaKeyBtn" class="ghost">保存</button></div>
     <div class="panel-head" style="margin-top:20px"><h3>忌口 / 过敏</h3><span class="muted">推荐时避开</span></div>
-    <div class="form-row"><input id="avoidInput" placeholder="如：虾 花生 牛奶（空格分隔）" style="flex:1">
+    <div class="form-row"><input id="avoidInput" aria-label="忌口食物" placeholder="如：虾 花生 牛奶（空格分隔）" style="flex:1">
     <button id="avoidBtn" class="ghost">保存</button></div>
     <div class="panel-head" style="margin-top:20px"><h3>安装到主屏幕</h3><button id="installBtn" class="ghost small-btn">安装</button></div>
     <p id="installNote" class="muted small">iPhone：浏览器分享按钮 → 添加到主屏幕。安卓/电脑 Chrome/Edge：点上方安装。</p>
@@ -207,7 +214,7 @@
       <label>目标体重 kg<input id="weightGoal" type="number" step="0.1" min="30" max="250"></label>
       <button id="weightBtn" class="primary">记录</button>
     </div>
-    <canvas id="weightChart" height="180"></canvas>
+    <canvas id="weightChart" height="180" role="img" aria-label="体重趋势折线图"></canvas>
     <div class="panel-head" style="margin-top:20px"><h3>提醒</h3><span class="muted">页面打开时生效</span></div>
     <div class="form-row">
       <label>喝水提醒（小时）<input id="remindWater" type="number" min="0" max="12" step="0.5" value="0"></label>
@@ -220,7 +227,7 @@
       <button id="syncOut" class="ghost">生成同步码</button>
       <button id="syncIn" class="ghost">用同步码恢复</button>
     </div>
-    <textarea id="syncText" rows="3" style="width:100%;margin-top:10px" placeholder="同步码粘贴到这里（生成后复制走，另一台粘贴后点恢复）"></textarea>
+    <textarea id="syncText" aria-label="同步码" rows="3" style="width:100%;margin-top:10px" placeholder="同步码粘贴到这里（生成后复制走，另一台粘贴后点恢复）"></textarea>
     <div class="panel-head" style="margin-top:20px"><h3>数据备份</h3><span class="muted">JSON 导入 / 导出</span></div>
     <div class="form-row"><button id="clearDemo" class="ghost">清除演示记录</button>
     <h3>云同步（GitHub Gist，免费）</h3>
@@ -233,7 +240,7 @@
   </section>
 </main>
 <footer>食衡 NutriScope · 数据默认不出本机 · 公式与来源见 <code>docs/indicators.md</code></footer>
-<nav class="tabbar" aria-label="页面切换">
+<nav class="tabbar" role="tablist" aria-label="页面切换">
   <button data-tab="today" class="active"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>今日</button>
   <button data-tab="log"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>记录</button>
   <button data-tab="recipes"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>食谱</button>
