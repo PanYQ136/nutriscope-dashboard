@@ -477,3 +477,38 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--green)}
 #clearDemo{color:var(--accent);border-color:transparent}
 #clearDemo:hover{border-color:var(--accent)}
 #syncText{font-family:monospace;font-size:12px;line-height:1.5}
+
+/* ===== Layout 31-40: 全局系统 ===== */
+/* 31 按钮层级统一 */
+button{min-height:44px;transition:background .18s ease,color .18s ease,border-color .18s ease,transform .12s ease}
+button:active{transform:scale(.98)}
+.primary:hover{opacity:.88}
+.ghost:hover{border-color:var(--ink)}
+.small-btn{min-height:40px;padding:6px 14px;font-size:13px}
+/* 32 焦点态可见 */
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+/* 33 输入框统一 */
+input,select,textarea{border-radius:var(--radius)}
+input:focus,select:focus,textarea:focus{border-color:var(--green);outline:none;box-shadow:0 0 0 3px rgba(77,107,79,.15)}
+/* 34 面板统一圆角与间距 */
+.panel{border-radius:var(--radius);margin:0 0 var(--sp2)}
+main{padding-top:var(--sp3)}
+/* 35 标题层级 */
+h3{letter-spacing:.01em}
+.panel-head{align-items:baseline}
+.panel-head .muted{font-size:13px;text-align:right}
+/* 36 页脚与 Dock 不重叠 */
+footer{padding-bottom:110px;text-align:center;font-size:13px}
+/* 37 链接样式 */
+a{color:var(--green);text-underline-offset:3px}
+a:hover{color:var(--accent)}
+/* 38 选中文本色 */
+::selection{background:rgba(185,138,47,.35)}
+/* 39 滚动条克制 */
+.food-results{scrollbar-width:thin}
+.food-results::-webkit-scrollbar{width:6px}
+.food-results::-webkit-scrollbar-thumb{background:var(--line);border-radius:3px}
+/* 40 深色模式面板/输入一致 */
+body.dark input,body.dark select,body.dark textarea{background:#24281f}
+body.dark .period-bar{background:var(--card)}
+body.dark #selectedFood:not(:empty){background:rgba(77,107,79,.18)}
