@@ -320,3 +320,11 @@ section[data-page="log"] .food-results{max-height:300px;overflow:auto}
   [data-module="charts"] .module-inner{gap:140px;grid-template-columns:1.2fr .8fr}
   [data-module="charts"] .panel:last-child{justify-self:end;width:100%}
 }
+@media(min-width:1024px){
+  [data-module="charts"] .module-inner{gap:48px;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
+  [data-module="charts"] .panel{min-width:0;overflow:visible}
+  [data-module="charts"] .panel:last-child{justify-self:stretch}
+  #macroChart{width:230px!important;height:230px!important}
+  #macroLegend{flex-direction:column;gap:6px;align-items:flex-start}
+  .module-body>*{overflow:visible}
+}
