@@ -9,6 +9,7 @@ const defaultState={profile:{sex:'male',age:23,heightCm:175,weightKg:70,waistCm:
 let state=JSON.parse(localStorage.getItem('nutriscope')||'null')||structuredClone(defaultState);
 const save=()=>localStorage.setItem('nutriscope',JSON.stringify(state));
 state.customFoods=state.customFoods||[];
+state.customTargets=state.customTargets||{kcal:600,protein:40,fiber:10,calcium:300,iron:5,vitC:50};
 let ALL_FOODS=[...FOODS];let selectedFoodId='rice';
 const foodById=id=>ALL_FOODS.find(f=>f.id===id)||state.customFoods.find(f=>f.id===id)||FOODS[0];
 function computed(){
@@ -67,6 +68,7 @@ function render(){
  $('#recipes').innerHTML=ranked.map(({r,n})=>`<article class="recipe"><h4>${r.name}</h4><div>${r.tags.map(t=>`<span class="tag">${t}</span>`).join('')}<span class="muted">${r.time} 分钟</span></div><p>${Math.round(n.kcal)} kcal · 蛋白 ${n.protein.toFixed(0)}g · 纤维 ${n.fiber.toFixed(1)}g · 钙 ${Math.round(n.calcium)}mg</p><p class="muted small">${r.steps}</p><button class="ghost" data-recipe="${r.id}">整份加入今日</button></article>`).join('');
  document.querySelectorAll('[data-recipe]').forEach(btn=>btn.onclick=()=>{const r=RECIPES.find(v=>v.id===btn.dataset.recipe);r.items.forEach(([foodId,grams])=>state.entries.push({foodId,grams,meal:'晚餐',date:today}));save();render()});
  const form=$('#profileForm');Object.entries(x.p).forEach(([k,v])=>{if(form.elements[k])form.elements[k].value=v});
+ renderCustom(x);
  drawWeek(x);drawMacro(x);
 }
 function showFoodResults(q=''){
@@ -106,6 +108,83 @@ $('#importFile').onchange=async e=>{state=JSON.parse(await e.target.files[0].tex
 addEventListener('resize',()=>render());
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 render();
+
+// --- Custom-target recommendations: user sets desired intake, we rank
+// recipes, single foods/ingredients, and greedily assemble a menu. ---
+const CT_KEYS=['protein','fiber','calcium','iron','vitC'];
+const CT_LABEL={kcal:'热量',protein:'蛋白质',fiber:'纤维',calcium:'钙',iron:'铁',vitC:'维生素C'};
+const CT_UNIT={kcal:'kcal',protein:'g',fiber:'g',calcium:'mg',iron:'mg',vitC:'mg'};
+function coverage(n,t){ // 0..1 mean capped coverage of nutrient targets
+ const ks=CT_KEYS.filter(k=>t[k]>0); if(!ks.length)return 0;
+ return ks.reduce((a,k)=>a+Math.min(1,(n[k]||0)/t[k]),0)/ks.length;}
+function matchScore(n,t){ // coverage minus calorie overshoot penalty
+ let s=coverage(n,t);
+ if(t.kcal>0&&n.kcal>t.kcal)s-=Math.min(.5,(n.kcal-t.kcal)/t.kcal*.6);
+ return s;}
+function renderCustom(x){
+ const t=state.customTargets, el=$('#customRec'); if(!el)return;
+ const recs=RECIPES.map(r=>{const n=recipeNutrition(r);return{r,n,s:matchScore(n,t)}})
+   .sort((a,b)=>b.s-a.s).slice(0,3);
+ // Single foods/ingredients: nutrient yield toward targets per 100 kcal.
+ const foods=ALL_FOODS.filter(f=>f.kcal>=20&&f.kcal<=450&&f.category!=='fat')
+   .map(f=>{const per100=100/f.kcal;
+     const y=CT_KEYS.filter(k=>t[k]>0).reduce((a,k)=>a+Math.min(1,(f[k]||0)*per100/t[k]),0);
+     return{f,y}}).sort((a,b)=>b.y-a.y).slice(0,8);
+ // Greedy menu: best recipe + ingredient portions that most raise coverage
+ // without blowing the calorie target by more than 10%.
+ const menu=[]; let tot={kcal:0,protein:0,fiber:0,calcium:0,iron:0,vitC:0};
+ const add=(label,n,foodId,grams)=>{menu.push({label,n,foodId,grams});
+   Object.keys(tot).forEach(k=>tot[k]+=n[k]||0);};
+ if(recs.length&&coverage(recs[0].n,t)>0)add(recs[0].r.name+'（整份）',recs[0].n,recs[0].r.id,null);
+ for(let step=0;step<4;step++){
+   let best=null;
+   for(const {f} of foods.slice(0,8))for(const g of [50,100,150,200]){
+     const n=C.scaleFood(f,g);
+     if(t.kcal>0&&tot.kcal+n.kcal>t.kcal*1.1)continue;
+     const gain=coverage({...tot,protein:tot.protein+n.protein,fiber:tot.fiber+n.fiber,
+       calcium:tot.calcium+n.calcium,iron:tot.iron+n.iron,vitC:tot.vitC+n.vitC},t)-coverage(tot,t);
+     if(gain>0.01&&(!best||gain>best.gain))best={f,g,n,gain};}
+   if(!best)break;
+   add(`${best.f.name} ${best.g}g`,best.n,best.f.id,best.g);}
+ const pct=k=>t[k]>0?Math.round(tot[k]/t[k]*100)+'%':'—';
+ el.innerHTML=`
+  <h4 class="rec-h">推荐菜单（自动拼配）</h4>
+  ${menu.length?`<article class="recipe"><p>${menu.map(m=>m.label).join(' ＋ ')}</p>
+    <p class="muted">${['kcal',...CT_KEYS].map(k=>`${CT_LABEL[k]} ${Math.round(tot[k])}${CT_UNIT[k]}（${pct(k)}）`).join(' · ')}</p>
+    <button class="ghost" id="addMenu">整套加入今日</button></article>`:'<p class="muted">目标太低或为 0，调高一点试试。</p>'}
+  <h4 class="rec-h">最匹配的食谱</h4>
+  ${recs.map(({r,n,s})=>`<article class="recipe"><h4>${r.name} <span class="tag">匹配 ${Math.max(0,Math.round(s*100))}%</span></h4>
+    <p>${Math.round(n.kcal)} kcal · 蛋白 ${n.protein.toFixed(0)}g · 纤维 ${n.fiber.toFixed(1)}g · 钙 ${Math.round(n.calcium)}mg · 铁 ${n.iron.toFixed(1)}mg · 维C ${Math.round(n.vitC)}mg</p>
+    <p class="muted small">${r.steps}</p><button class="ghost" data-recipe="${r.id}">整份加入今日</button></article>`).join('')}
+  <h4 class="rec-h">高收益食物 / 原料（每 100 kcal 补得最多）</h4>
+  <div class="food-hits">${foods.map(({f})=>`<button class="ghost food-hit" data-ing="${f.id}">${f.name}<span class="muted">蛋白 ${f.protein}g · 纤维 ${f.fiber}g · 钙 ${Math.round(f.calcium)}mg /100g</span></button>`).join('')}</div>`;
+ const addMenu=$('#addMenu');
+ if(addMenu)addMenu.onclick=()=>{menu.forEach(m=>{
+   if(m.grams)state.entries.push({foodId:m.foodId,grams:m.grams,meal:'晚餐',date:today});
+   else{const r=RECIPES.find(v=>v.id===m.foodId);r.items.forEach(([foodId,grams])=>state.entries.push({foodId,grams,meal:'晚餐',date:today}));}});
+   save();render();};
+ el.querySelectorAll('[data-recipe]').forEach(btn=>btn.onclick=()=>{
+   const r=RECIPES.find(v=>v.id===btn.dataset.recipe);
+   r.items.forEach(([foodId,grams])=>state.entries.push({foodId,grams,meal:'晚餐',date:today}));
+   save();render();});
+ el.querySelectorAll('[data-ing]').forEach(btn=>btn.onclick=()=>{
+   selectedFoodId=btn.dataset.ing;setTab('log');showFoodResults('');});
+}
+function syncTargetInputs(){document.querySelectorAll('[data-ct]').forEach(i=>i.value=state.customTargets[i.dataset.ct]);}
+document.querySelectorAll('[data-ct]').forEach(i=>i.oninput=()=>{
+ state.customTargets[i.dataset.ct]=Math.max(0,+i.value||0);save();render();});
+document.querySelectorAll('[data-preset]').forEach(b=>b.onclick=()=>{
+ const x=computed();
+ const presets={
+  gap:{kcal:Math.max(0,Math.round(x.kcal-x.totals.kcal)),protein:Math.max(0,Math.round(x.targets.proteinG-x.totals.protein)),
+       fiber:Math.max(0,Math.round(28-x.totals.fiber)),calcium:Math.max(0,Math.round(800-x.totals.calcium)),
+       iron:Math.max(0,Math.round(x.targets.iron-x.totals.iron)),vitC:Math.max(0,Math.round(100-x.totals.vitC))},
+  protein:{kcal:650,protein:55,fiber:8,calcium:300,iron:6,vitC:40},
+  fiber:{kcal:550,protein:30,fiber:16,calcium:450,iron:6,vitC:80},
+  light:{kcal:380,protein:28,fiber:9,calcium:250,iron:4,vitC:70}};
+ state.customTargets=presets[b.dataset.preset];save();syncTargetInputs();render();});
+syncTargetInputs();
+
 // Mobile bottom-tab navigation (desktop keeps the full dashboard).
 function setTab(tab){
   document.body.dataset.tab=tab;

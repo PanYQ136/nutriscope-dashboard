@@ -56,3 +56,10 @@ footer{color:var(--muted);border-top:1px solid var(--line)}
 .hero::before{content:"";position:absolute;inset:0;width:var(--p,0%);z-index:-1;
   background:linear-gradient(90deg,rgba(77,107,79,.22),rgba(77,107,79,.08));
   transition:width .7s ease}
+.target-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}
+.target-grid label{font-size:13px;color:var(--muted);display:flex;flex-direction:column;gap:4px}
+.target-grid input{padding:10px;border:1px solid var(--line);background:#fff;font-size:16px}
+.rec-h{margin:18px 0 8px;font-size:15px}
+.food-hits{display:flex;flex-direction:column;gap:8px}
+.food-hit{text-align:left;display:flex;justify-content:space-between;gap:10px}
+@media(max-width:520px){.target-grid{grid-template-columns:repeat(2,1fr)}}

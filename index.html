@@ -49,7 +49,23 @@
       <p id="photoResult" class="result"></p>
     </article>
     <article class="panel" data-page="recipes">
-      <div class="panel-head"><h3>为你补齐的食谱</h3><span class="muted">按今日缺口排序</span></div>
+      <div class="panel-head"><h3>按我的目标推荐</h3><span class="muted">填你想摄入的量</span></div>
+      <div class="target-grid" id="targetForm">
+        <label>热量 kcal<input type="number" min="0" data-ct="kcal"></label>
+        <label>蛋白质 g<input type="number" min="0" data-ct="protein"></label>
+        <label>膳食纤维 g<input type="number" min="0" data-ct="fiber"></label>
+        <label>钙 mg<input type="number" min="0" data-ct="calcium"></label>
+        <label>铁 mg<input type="number" min="0" data-ct="iron"></label>
+        <label>维生素C mg<input type="number" min="0" data-ct="vitC"></label>
+      </div>
+      <div class="form-row">
+        <button class="ghost" data-preset="gap">补齐今日缺口</button>
+        <button class="ghost" data-preset="protein">高蛋白一餐</button>
+        <button class="ghost" data-preset="fiber">高纤维高钙</button>
+        <button class="ghost" data-preset="light">轻食低卡</button>
+      </div>
+      <div id="customRec"></div>
+      <div class="panel-head" style="margin-top:20px"><h3>为你补齐的食谱</h3><span class="muted">按今日缺口排序</span></div>
       <div id="recipes"></div>
     </article>
   </section>
