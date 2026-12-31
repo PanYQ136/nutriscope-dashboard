@@ -3,20 +3,23 @@ import * as C from './calc.js?v=42';
 import {recognizeLocally} from './photo.js?v=42';
 import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=42';
 const $=s=>document.querySelector(s);
-const today=new Date().toISOString().slice(0,10);
+function toast(msg){document.querySelector('#appToast')?.remove();const t=document.createElement('div');t.id='appToast';t.textContent=msg;t.setAttribute('role','status');document.body.appendChild(t);setTimeout(()=>t.remove(),3200)}
+const localDate=(d=new Date())=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const today=localDate();
 const defaultState={profile:{sex:'male',age:23,heightCm:175,weightKg:70,waistCm:82,activity:'light',goal:'maintain',waterMl:1200},
  entries:[{foodId:'oats',grams:50,meal:'早餐',date:today},{foodId:'milk',grams:250,meal:'早餐',date:today},{foodId:'rice',grams:200,meal:'午餐',date:today},{foodId:'chicken',grams:120,meal:'午餐',date:today},{foodId:'broccoli',grams:200,meal:'午餐',date:today}],
- history:[0.92,1.05,0.88,1.0,0.97,1.08].map((f,i)=>({date:new Date(Date.now()-(6-i)*864e5).toISOString().slice(0,10),factor:f}))};
-let state=JSON.parse(localStorage.getItem('nutriscope')||'null')||structuredClone(defaultState);
-const save=()=>localStorage.setItem('nutriscope',JSON.stringify(state));
+ history:[0.92,1.05,0.88,1.0,0.97,1.08].map((f,i)=>({date:localDate(new Date(Date.now()-(6-i)*864e5)),factor:f}))};
+let state;try{state=JSON.parse(localStorage.getItem('nutriscope')||'null')}catch{state=null}
+if(!state||!state.profile||!Array.isArray(state.entries))state=structuredClone(defaultState);
+const save=()=>{try{localStorage.setItem('nutriscope',JSON.stringify(state))}catch(e){console.warn('保存失败',e)}};
 state.customFoods=state.customFoods||[];
 state.customTargets=state.customTargets||{kcal:600,protein:40,fiber:10,calcium:300,iron:5,vitC:50};
 state.period=state.period||{type:'today'};
-state.period.start=state.period.start||new Date(Date.now()-13*864e5).toISOString().slice(0,10);
+state.period.start=state.period.start||localDate(new Date(Date.now()-13*864e5));
 state.period.end=state.period.end||today;
 if(!state.demoSeeded){ // demo history so week/month views have shape; clearable in 我的
  const pat=[['oats',50],['milk',250],['rice',220],['chicken',120],['broccoli',180],['egg',60],['apple',150],['tofu',120]];
- for(let d=29;d>=1;d--){const date=new Date(Date.now()-d*864e5).toISOString().slice(0,10);
+ for(let d=29;d>=1;d--){const date=localDate(new Date(Date.now()-d*864e5));
   const f=0.85+((d*37)%40)/100;
   pat.forEach(([foodId,g],i)=>{if((d+i)%5!==0)state.entries.push({foodId,grams:Math.round(g*f),meal:'演示',date,demo:true})});}
  state.demoSeeded=true;save();}
@@ -30,7 +33,7 @@ const CN_FOODS=CN_STAPLES.map(([name,category,kcal,protein,carbs,fat,fiber],i)=>
 let ALL_FOODS=[...FOODS,...BRAND_FOODS,...CN_FOODS];let selectedFoodId='rice';
 const foodById=id=>ALL_FOODS.find(f=>f.id===id)||state.customFoods.find(f=>f.id===id)||FOODS[0];
 function computed(){
- const p=state.profile,b=C.bmi(p.weightKg,p.heightCm),bmr=C.bmrMifflin(p),tdee=C.tdee(bmr,p.activity),kcal=C.targetCalories(tdee,p.goal);
+ const p=state.profile,b=C.bmi(p.weightKg,p.heightCm),bmr=C.bmrMifflin(p),tdee=C.tdee(bmr,p.activity);let kcal=C.targetCalories(tdee,p.goal);if(state.modes?.period)kcal+=150;if(state.modes?.night)kcal+=200;
  const protein=C.proteinTarget(p),macros=C.macroTargets(kcal,protein);
  const targets={kcal,proteinG:protein,fiber:28,sodium:2000,sugar:25,calcium:800,iron:p.sex==='female'?18:12,vitC:100,potassium:2000,water:p.sex==='female'?1500:1700,...macros};
  const scaled=state.entries.filter(e=>e.date===today).map(e=>({...C.scaleFood(foodById(e.foodId),e.grams),meal:e.meal,foodId:e.foodId}));
@@ -65,7 +68,7 @@ function periodRange(){
    days=Math.max(1,Math.round((new Date(p.end+'T00:00:00')-start)/864e5)+1);
    label=`${p.start.slice(5)} 至 ${p.end.slice(5)}`;}
  else{start=now;days=1;label='今日';}
- return{start:start.toISOString().slice(0,10),days,label};}
+ return{start:localDate(start),days,label};}
 function periodData(x){
  const{start,days,label}=periodRange();
  const endDate=state.period.type==='custom'?state.period.end:today;
@@ -75,7 +78,7 @@ function periodData(x){
  Object.keys(sum).forEach(k=>avg[k]=typeof sum[k]==='number'?sum[k]/days:sum[k]);
  const recorded=new Set(inRange.map(e=>e.date)).size;
  const endMs=state.period.type==='custom'?new Date(state.period.end+'T00:00:00').getTime():Date.now();
- const series=[];for(let i=days-1;i>=0;i--){const date=new Date(endMs-i*864e5).toISOString().slice(0,10);
+ const series=[];for(let i=days-1;i>=0;i--){const date=localDate(new Date(endMs-i*864e5));
    const v=state.entries.filter(e=>e.date===date).reduce((a,e)=>a+C.scaleFood(foodById(e.foodId),e.grams).kcal,0);
    series.push({label:i===0?'今日':date.slice(5),v});}
  return{avg,days,label,recorded,series};}
@@ -149,7 +152,7 @@ Promise.allSettled([fetch('data/foods-usda.json').then(r=>r.json()),fetch('data/
  const tw=t.status==='fulfilled'?t.value.map(f=>({...f,zh:f.alias||'',category:'other'})):[];
  ALL_FOODS=[...FOODS,...BRAND_FOODS,...CN_FOODS,...tw,...usda];showFoodResults();render()});
 showFoodResults();
-$('#addFood').onclick=()=>{state.entries.push({foodId:selectedFoodId,grams:+$('#foodGrams').value||100,meal:$('#mealSelect').value,date:today});save();render();
+$('#addFood').onclick=()=>{let g=Math.min(2000,Math.max(1,+$('#foodGrams').value||100));if($('#rawCooked').checked)g=Math.round(g/0.75);state.entries.push({foodId:selectedFoodId,grams:g,meal:$('#mealSelect').value,date:today});save();render();toast('已加入今日');
  const f=foodById(selectedFoodId),kcal=f.kcal*(+$('#foodGrams').value)/100,u=C.photoUncertainty(kcal);
  $('#photoResult').textContent=`已入账 ${f.name}：约 ${Math.round(kcal)} kcal。若来自照片估算，合理区间约 ${u.low}–${u.high} kcal（±25%）。`;};
 $('#localModel').onclick=async()=>{
@@ -173,8 +176,8 @@ $('#analyzePhoto').onclick=async()=>{const url=$('#photoEndpoint').value.trim();
   $('#photoResult').textContent='识别候选：'+(data.items||[]).map(i=>`${i.name} ${i.grams}g（置信度 ${Math.round((i.confidence||0)*100)}%）`).join('；')+'。请校正后入账。';
  }catch(err){$('#photoResult').textContent='识别服务调用失败：'+err.message}};
 $('#exportBtn').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'}));a.download='nutriscope-data.json';a.click()};
-$('#importFile').onchange=async e=>{state=JSON.parse(await e.target.files[0].text());save();render()};
-addEventListener('resize',()=>render());
+$('#importFile').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());if(!d.profile||!Array.isArray(d.entries))throw new Error('不是 NutriScope 备份文件');state=d;save();location.reload()}catch(err){alert('导入失败：'+err.message)}};
+let _rzT;addEventListener('resize',()=>{clearTimeout(_rzT);_rzT=setTimeout(()=>render(),180)});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 // First render happens in setTab() at the end, after all consts initialize.
 
@@ -501,7 +504,7 @@ $('#themeBtn').onclick=()=>{
  document.body.classList.toggle('dark');
  localStorage.setItem('nutriscope-theme',document.body.classList.contains('dark')?'dark':'light');};
 $('#copyYesterday').onclick=()=>{
- const y=new Date(Date.now()-864e5).toISOString().slice(0,10);
+ const y=localDate(new Date(Date.now()-864e5));
  const items=state.entries.filter(e=>e.date===y&&!e.demo);
  if(!items.length){alert('昨天没有可复制的记录（演示记录不复制）');return}
  items.forEach(e=>state.entries.push({...e,date:today,demo:false}));

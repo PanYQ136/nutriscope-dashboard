@@ -45,7 +45,7 @@
   <section class="panel" data-page="log">
     <div class="panel-head"><h3>记录一餐</h3><span class="muted">手动 / 拍照后校正</span></div>
     <div class="form-row">
-      <input id="foodSearch" placeholder="搜食物：米饭 / chicken / 西兰花（7842 种 USDA 全量 + 内置）" aria-label="搜索食物" autocomplete="off">
+      <input id="foodSearch" placeholder="搜食物：米饭 / chicken / 西兰花（本地约 1 万种，中文优先）" aria-label="搜索食物" autocomplete="off">
       <label>克数 <input id="foodGrams" type="number" min="1" max="2000" value="150"></label>
       <select id="mealSelect"><option>早餐</option><option selected>午餐</option><option>晚餐</option><option>加餐</option></select>
       <button id="addFood" class="primary">加入今日</button><button id="copyYesterday" class="ghost">复制昨日</button><button id="onlineSearch" class="ghost">联网多源搜索</button>
@@ -126,7 +126,7 @@
       <img id="photoPreview" alt="食物照片预览" hidden>
       <p class="muted small">单张照片热量估算研究误差约 ±25%。本页不伪造 AI 结果：点「本地模型识别」会在浏览器内运行 Food-101 模型（Swin，Apache-2.0），照片不出设备；首次需下载约 93MB 并缓存，建议 WiFi。识别只给菜名候选，克数仍需你校正。也可填自己的识别服务地址。</p>
       <div class="form-row"><button id="localModel" class="primary">本地模型识别（首次下载约 93MB）</button><button id="clipBtn" class="ghost online-only">中文菜识别（CLIP）</button></div><div id="photoCandidates"></div><div class="form-row"><input id="photoEndpoint" placeholder="可选：http://localhost:8000/analyze" aria-label="识别服务地址"><button id="analyzePhoto" class="ghost">调用识别服务</button></div>
-      <p id="photoCandidates" class="result"></p>
+      <p id="photoResult" class="result" aria-live="polite"></p>
       <div class="panel-head" style="margin-top:16px"><h3>中式菜快速选</h3><span class="muted">模型认不准时点这里</span></div>
       <input id="dishSearch" placeholder="搜中式菜：麻婆豆腐 / 红烧肉 / 宫保鸡丁" aria-label="搜索中式菜" style="width:100%">
       <div id="dishResults" class="food-results"></div>
