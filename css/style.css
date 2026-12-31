@@ -98,3 +98,47 @@ section.hero.module .module-body{display:grid;grid-template-columns:1fr auto;gap
 .module.closed .collapse-btn{transform:rotate(-90deg)}
 .panel-head .collapse-btn{margin-left:10px}
 .kicker .collapse-btn{margin-left:10px;vertical-align:middle}
+
+/* ===== Today page redesign: quiet editorial hierarchy ===== */
+#todayWrap{max-width:760px;margin:0 auto}
+.today-tools{justify-content:flex-end;margin:0 0 4px}
+.today-tools .small-btn{border:0;color:var(--muted);font-size:13px;padding:6px 2px}
+#todayModules{gap:34px;margin-top:6px}
+#todayModules .module{margin:0;padding:0;background:transparent;border:0}
+#todayModules .panel{background:transparent;border:0;padding:0;margin:0}
+#todayModules .panel-head{border:0;padding:0;margin:0 0 14px;align-items:baseline}
+#todayModules .panel-head h3{font-size:17px;font-weight:700;letter-spacing:.02em}
+#todayModules .panel-head .muted{font-size:12px}
+#todayModules .module-body{margin-top:0}
+.collapse-btn{border:0;background:transparent;width:28px;height:28px;font-size:14px;color:var(--muted)}
+.collapse-btn.pin{top:-4px;right:-4px}
+/* Hero: conclusion first, score quiet at right */
+section.hero.module{border-bottom:2px solid var(--ink);padding-bottom:22px}
+section.hero.module .module-body{grid-template-columns:1fr auto;gap:18px}
+.hero .kicker{display:flex;align-items:center;gap:6px}
+.hero h2{font-size:clamp(28px,7vw,40px);line-height:1.25;margin:8px 0}
+#verdictSub{font-size:15px;line-height:1.7;margin:0}
+.score{border:0;padding:0;min-width:96px}
+.score strong{font-size:56px}
+.score span{font-size:12px}.score small{display:none}
+/* Core metrics: compact 2x2 / 4-col, value-led */
+#todayModules .metrics{grid-template-columns:repeat(4,1fr);gap:10px;margin:0}
+#todayModules .metric{border:1px solid var(--line);border-top:1px solid var(--line);padding:14px}
+#todayModules .metric b{font-size:24px;margin:4px 0 2px;white-space:nowrap}
+#todayModules .metric span{font-size:12px;line-height:1.5}
+@media(max-width:640px){#todayModules .metrics{grid-template-columns:1fr 1fr}
+  section.hero.module .module-body{grid-template-columns:1fr auto}
+  .score strong{font-size:44px}.score{min-width:76px}}
+/* Bars: slimmer, aligned */
+#todayModules .bar-row{grid-template-columns:76px 1fr 104px;margin:10px 0;font-size:13px}
+#todayModules .bar{height:6px;border-radius:3px;overflow:hidden}
+#todayModules .bar i{border-radius:3px}
+/* Charts: hairline-separated blocks, no boxes */
+[data-module="charts"] .module-body{gap:28px}
+[data-module="charts"] .panel-head{margin-bottom:8px}
+#macroLegend{font-size:13px;line-height:1.9;margin:0}
+/* Collapsed module: single quiet title line with hairline */
+#todayModules .module.closed{border-bottom:1px solid var(--line);padding-bottom:10px}
+#todayModules .module.closed .panel-head{margin:0}
+/* Order mode bar */
+.order-bar{margin:0 0 12px;border-radius:2px}
