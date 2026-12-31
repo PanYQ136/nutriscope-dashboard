@@ -50,6 +50,8 @@
       <select id="mealSelect"><option>早餐</option><option selected>午餐</option><option>晚餐</option><option>加餐</option></select>
       <button id="addFood" class="primary">加入今日</button><button id="copyYesterday" class="ghost">复制昨日</button><button id="onlineSearch" class="ghost">联网多源搜索</button>
     </div>
+    <div id="foodResults" class="food-results"></div><p id="selectedFood" class="muted small"></p><ul id="entryList" class="entries"></ul>
+    <details class="fold"><summary>扫条形码</summary>
     <div class="form-row" style="margin-top:12px">
       <button id="scanBtn" class="ghost">扫条形码</button>
       <input id="barcodeInput" inputmode="numeric" placeholder="或输入条形码数字" aria-label="条形码">
@@ -57,8 +59,8 @@
     </div>
     <video id="scanVideo" playsinline hidden style="width:100%;max-height:280px;object-fit:cover;margin-top:10px"></video>
     <p id="barcodeResult" class="result"></p>
-    <div id="foodResults" class="food-results"></div><p id="selectedFood" class="muted small"></p><ul id="entryList" class="entries"></ul>
-    <div class="panel-head" style="margin-top:18px"><h3>快速估量</h3><span class="muted">不称重也能记</span></div>
+    </details>
+    <details class="fold"><summary>快速估量</summary><div class="panel-head" style="display:none"><h3>快速估量</h3><span class="muted">不称重也能记</span></div>
     <div class="form-row" id="quickRow">
       <button class="ghost" data-quick="rice,150">一拳米饭 ~150g</button>
       <button class="ghost" data-quick="chicken,100">一掌鸡胸 ~100g</button>
@@ -69,14 +71,14 @@
     <div class="form-row">
       <label><input type="checkbox" id="oilTax"> 外食油税 +120 kcal</label>
       <label><input type="checkbox" id="rawCooked"> 按生重记（熟重×0.75 换算）</label>
-    </div>
-    <div class="panel-head" style="margin-top:18px"><h3>食堂 / 外食模板</h3><span class="muted">轻食平替</span></div>
+    </div></details>
+    <details class="fold"><summary>食堂 / 外食模板</summary><div class="panel-head" style="display:none"><h3>食堂 / 外食模板</h3><span class="muted">轻食平替</span></div>
     <div class="form-row">
       <button class="ghost" data-template="canteen">食堂自选（饭+鸡腿+青菜）</button>
       <button class="ghost" data-template="shaxian">沙县鸡腿饭</button>
       <button class="ghost" data-template="malatang">麻辣烫（清汤多菜）</button>
-    </div>
-    <div class="panel-head" style="margin-top:18px"><h3>奶茶热量</h3><span class="muted">隐形热量</span></div>
+    </div></details>
+    <details class="fold"><summary>奶茶热量</summary><div class="panel-head" style="display:none"><h3>奶茶热量</h3><span class="muted">隐形热量</span></div>
     <div class="form-row">
       <select id="teaSize"><option value="350">中杯</option><option value="500">大杯</option></select>
       <select id="teaSugar"><option value="0">不另外加糖</option><option value="60">三分糖</option>
@@ -85,7 +87,7 @@
       <option value="60">椰果/布丁</option><option value="140">奶盖</option></select>
       <button id="teaBtn" class="ghost">算并加入</button>
     </div>
-    <p id="teaResult" class="result"></p>
+    <p id="teaResult" class="result"></p></details>
   </section>
 
   <section class="grid two">
