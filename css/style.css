@@ -234,3 +234,6 @@ body.dark .score strong{color:#9dbb9f}
  animation:rise .3s ease both}
 #undoToast button{background:transparent;border:0;color:#e8b48f;font-weight:700;cursor:pointer}
 #offlineBar{background:#b5502a;color:#fff;text-align:center;padding:8px 12px;font-size:13px}
+.offline-disabled{opacity:.38;filter:grayscale(1);cursor:not-allowed!important}
+#offlineToast{position:fixed;left:50%;transform:translateX(-50%);bottom:84px;z-index:70;
+ background:#b5502a;color:#fff;padding:10px 18px;font-size:14px;animation:rise .3s ease both}

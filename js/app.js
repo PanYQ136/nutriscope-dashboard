@@ -701,3 +701,20 @@ $('#usdaKey').value=localStorage.getItem('nutriscope-usda-key')||'';
 $('#usdaKeyBtn').onclick=()=>{
  localStorage.setItem('nutriscope-usda-key',$('#usdaKey').value.trim());
  alert($('#usdaKey').value.trim()?'USDA API Key 已保存（只存本机）':'已清空，使用 DEMO_KEY（每小时限流）');};
+
+// ===== Offline mode: grey out online-only features with a clear toast =====
+const ONLINE_ONLY=['#onlineSearch','#barcodeBtn','#scanBtn','#localModel','#analyzePhoto'];
+function applyOfflineState(){
+ ONLINE_ONLY.forEach(sel=>{const el=$(sel);if(el)el.classList.toggle('offline-disabled',!navigator.onLine);});}
+document.addEventListener('click',e=>{
+ if(navigator.onLine)return;
+ const hit=e.target.closest(ONLINE_ONLY.join(','));
+ if(!hit)return;
+ e.preventDefault();e.stopImmediatePropagation();
+ document.querySelector('#offlineToast')?.remove();
+ const t=document.createElement('div');t.id='offlineToast';
+ t.textContent='离线不可用 · 联网后恢复';
+ document.body.appendChild(t);setTimeout(()=>t.remove(),2600);},true);
+window.addEventListener('online',applyOfflineState);
+window.addEventListener('offline',applyOfflineState);
+applyOfflineState();
