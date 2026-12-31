@@ -20,7 +20,9 @@ function computed(){
  scaled.forEach(e=>cat[e.category]=(cat[e.category]||0)+e.grams);
  return {p,b,bmr,tdee,kcal,targets,scaled,totals,cat,score:C.dietScore(totals,targets,cat)};
 }
-function metric(label,value,sub){return `<article class="metric"><span>${label}</span><b>${value}</b><span>${sub}</span></article>`}
+function metric(label,value,sub,ratio=0,status='ok'){
+ const pct=Math.max(0,Math.min(100,ratio*100));
+ return `<article class="metric ${status}" style="--p:${pct}%"><span>${label}</span><b>${value}</b><span>${sub} · <b class="pct">${Math.round(ratio*100)}%</b></span></article>`}
 function bars(rows){return rows.map(([n,v,t,u])=>{const pct=Math.min(100,v/t*100);return `<div class="bar-row"><span>${n}</span><div class="bar"><i class="${v>t?'over':''}" style="width:${pct}%"></i></div><span>${Math.round(v)} / ${Math.round(t)} ${u}</span></div>`}).join('')}
 function drawWeek(x){
  const c=$('#weekChart'),ctx=c.getContext('2d');c.width=c.clientWidth*2;c.height=440;ctx.scale(2,2);
@@ -42,15 +44,18 @@ function render(){
  $('#verdict').textContent=remain>250?`还可摄入约 ${Math.round(remain)} kcal`:remain<-150?`今日已超出约 ${Math.round(-remain)} kcal`:'今日能量接近目标';
  const gaps=[];if(x.totals.protein<x.targets.proteinG*.8)gaps.push('蛋白质');if(x.totals.fiber<20)gaps.push('膳食纤维');if((x.cat.vegetable||0)<300)gaps.push('蔬菜');if(x.totals.calcium<600)gaps.push('钙');
  $('#verdictSub').textContent=gaps.length?`优先补：${gaps.join('、')}。钠 ${Math.round(x.totals.sodium)}mg，糖 ${x.totals.sugar.toFixed(0)}g，GL ${x.totals.gl.toFixed(0)}。`:'主要缺口不明显，保持食物多样。';
+ const whtr=C.waistHeightRatio(x.p.waistCm,x.p.heightCm);
+ const density=x.totals.grams?x.totals.kcal/x.totals.grams:0;
+ document.querySelector('.hero').style.setProperty('--p',x.score+'%');
  $('#metricCards').innerHTML=[
-  metric('BMI',x.b.toFixed(1),`${C.bmiClassChina(x.b)} · 中国成人界值 18.5 / 24 / 28`),
-  metric('腰高比',C.waistHeightRatio(x.p.waistCm,x.p.heightCm).toFixed(2),'建议 < 0.50；腰围男 <90 / 女 <85 cm'),
-  metric('基础代谢 BMR',Math.round(x.bmr)+' kcal','Mifflin–St Jeor 公式估算'),
-  metric('每日总消耗 TDEE',Math.round(x.tdee)+' kcal',`目标摄入 ${Math.round(x.kcal)} kcal`),
-  metric('蛋白质目标',Math.round(x.targets.proteinG)+' g',`已摄入 ${x.totals.protein.toFixed(0)} g`),
-  metric('膳食纤维',x.totals.fiber.toFixed(1)+' g','目标 25–30 g'),
-  metric('饮水',x.p.waterMl+' ml',`目标 ${x.targets.water} ml`),
-  metric('能量密度',(x.totals.grams?x.totals.kcal/x.totals.grams:0).toFixed(2)+' kcal/g','越低通常饱腹感越划算')].join('');
+  metric('BMI',x.b.toFixed(1),`${C.bmiClassChina(x.b)} · 健康上限 24`,x.b/24,(x.b>=18.5&&x.b<24)?'ok':'over'),
+  metric('腰高比',whtr.toFixed(2),'建议 < 0.50',whtr/0.5,whtr<0.5?'ok':'over'),
+  metric('基础代谢 BMR',Math.round(x.bmr)+' kcal','占每日总消耗',x.bmr/x.tdee,'ok'),
+  metric('每日总消耗 TDEE',Math.round(x.tdee)+' kcal',`已摄入 ${Math.round(x.totals.kcal)} / 目标 ${Math.round(x.kcal)} kcal`,x.totals.kcal/x.kcal,x.totals.kcal<=x.kcal?'ok':'over'),
+  metric('蛋白质',x.totals.protein.toFixed(0)+' g',`目标 ${Math.round(x.targets.proteinG)} g`,x.totals.protein/x.targets.proteinG,x.totals.protein<=x.targets.proteinG*1.3?'ok':'over'),
+  metric('膳食纤维',x.totals.fiber.toFixed(1)+' g','目标 28 g（25–30）',x.totals.fiber/28,'ok'),
+  metric('饮水',x.p.waterMl+' ml',`目标 ${x.targets.water} ml`,x.p.waterMl/x.targets.water,'ok'),
+  metric('能量密度',density.toFixed(2)+' kcal/g','参考上限 1.5，越低越饱腹',density/1.5,density<=1.5?'ok':'over')].join('');
  $('#nutrientBars').innerHTML=bars([['能量',x.totals.kcal,x.kcal,'kcal'],['蛋白质',x.totals.protein,x.targets.proteinG,'g'],['碳水',x.totals.carbs,x.targets.carbG,'g'],['脂肪',x.totals.fat,x.targets.fatG,'g'],['纤维',x.totals.fiber,28,'g'],['钙',x.totals.calcium,800,'mg'],['铁',x.totals.iron,x.targets.iron,'mg'],['维生素C',x.totals.vitC,100,'mg'],['钾',x.totals.potassium,2000,'mg'],['钠（上限）',x.totals.sodium,2000,'mg'],['糖（控制）',x.totals.sugar,25,'g']]);
  const pagodaTarget={grain:300,vegetable:400,fruit:275,protein:160,dairy:400,fat:40};
  $('#pagoda').innerHTML=bars(Object.entries(pagodaTarget).map(([k,t])=>[CATEGORY_LABEL[k],x.cat[k]||0,t,'g']));

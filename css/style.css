@@ -44,3 +44,15 @@ footer{color:var(--muted);border-top:1px solid var(--line)}
   .tabbar svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
   .tabbar button.active{color:var(--accent)}
 }
+/* Progress-fill card backgrounds: fill width = value / recommended value */
+.metric{position:relative;overflow:hidden;isolation:isolate}
+.metric::before{content:"";position:absolute;inset:0;width:var(--p,0%);z-index:-1;
+  background:linear-gradient(90deg,rgba(77,107,79,.28),rgba(77,107,79,.14));
+  transition:width .7s ease}
+.metric.over::before{background:linear-gradient(90deg,rgba(181,80,42,.32),rgba(181,80,42,.16))}
+.metric .pct{font-size:13px;color:var(--green)}
+.metric.over .pct{color:var(--accent)}
+.hero{position:relative;overflow:hidden;isolation:isolate}
+.hero::before{content:"";position:absolute;inset:0;width:var(--p,0%);z-index:-1;
+  background:linear-gradient(90deg,rgba(77,107,79,.22),rgba(77,107,79,.08));
+  transition:width .7s ease}
