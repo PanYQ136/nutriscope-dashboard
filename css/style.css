@@ -225,3 +225,11 @@ body.first-load .metric::before,body.first-load .hero::before,
 .metric:nth-child(3)::before{animation-delay:.12s}
 .metric:nth-child(4)::before{animation-delay:.18s}
 .meal-head{font-weight:700;border-bottom:2px solid var(--ink)!important;margin-top:10px}
+body.dark{--paper:#171a16;--ink:#ece7d9;--muted:#a7ab9d;--line:#3a3f36;--card:#1f231e}
+body.dark input,body.dark select,body.dark textarea{background:#242822;color:var(--ink)}
+body.dark .bar{background:#33382f}
+body.dark .score strong{color:#9dbb9f}
+#undoToast{position:fixed;left:50%;transform:translateX(-50%);bottom:84px;z-index:60;
+ background:var(--ink);color:var(--paper);padding:10px 16px;display:flex;gap:14px;align-items:center;
+ animation:rise .3s ease both}
+#undoToast button{background:transparent;border:0;color:#e8b48f;font-weight:700;cursor:pointer}

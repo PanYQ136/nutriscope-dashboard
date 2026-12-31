@@ -476,3 +476,31 @@ $('#syncIn').onclick=()=>{
   state=data;save();location.reload();}
  catch(e){alert('同步码无效：'+e.message)}};
 drawWeight();
+
+// ===== Dark mode, copy yesterday, undo delete =====
+if(localStorage.getItem('nutriscope-theme')==='dark')document.body.classList.add('dark');
+$('#themeBtn').onclick=()=>{
+ document.body.classList.toggle('dark');
+ localStorage.setItem('nutriscope-theme',document.body.classList.contains('dark')?'dark':'light');};
+$('#copyYesterday').onclick=()=>{
+ const y=new Date(Date.now()-864e5).toISOString().slice(0,10);
+ const items=state.entries.filter(e=>e.date===y&&!e.demo);
+ if(!items.length){alert('昨天没有可复制的记录（演示记录不复制）');return}
+ items.forEach(e=>state.entries.push({...e,date:today,demo:false}));
+ save();render();};
+let lastDeleted=null;
+document.addEventListener('click',e=>{
+ const btn=e.target.closest('[data-del]');if(!btn)return;
+ const todays=state.entries.filter(en=>en.date===today);
+ const target=todays[+btn.dataset.del];if(!target)return;
+ lastDeleted={entry:target,index:state.entries.indexOf(target)};
+ setTimeout(()=>{
+  document.querySelector('#undoToast')?.remove();
+  const toast=document.createElement('div');toast.id='undoToast';
+  toast.innerHTML=`<span>已删除 ${target.meal}</span><button>撤销</button>`;
+  toast.querySelector('button').onclick=()=>{
+   if(lastDeleted){state.entries.splice(lastDeleted.index,0,lastDeleted.entry);
+    lastDeleted=null;save();render();}
+   toast.remove();};
+  document.body.appendChild(toast);
+  setTimeout(()=>toast.remove(),5000);},50);},true);
