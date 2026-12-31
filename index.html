@@ -16,7 +16,7 @@
 </head><body>
 <a class="skip-link" href="#todayWrap">跳到主要内容</a>
 <header class="top">
-  <div><p class="kicker">LOCAL-FIRST · OPEN SOURCE</p><h1>食衡 <span>NutriScope</span></h1></div>
+  <div><p class="kicker">LOCAL-FIRST · OPEN SOURCE</p><h1>食衡 <span>NutriScope</span></h1></div><p class="muted small" id="todayLabel"></p>
 </header>
 <main id="main">
   <div id="todayWrap" data-page="today">
@@ -57,7 +57,7 @@
       <input id="foodSearch" placeholder="搜食物：米饭 / chicken / 西兰花（本地约 1 万种，中文优先）" aria-label="搜索食物" autocomplete="off">
       <label>克数 <input id="foodGrams" type="number" min="1" max="2000" value="150" inputmode="numeric"></label>
       <select id="mealSelect" aria-label="餐次"><option>早餐</option><option selected>午餐</option><option>晚餐</option><option>加餐</option></select>
-      <button id="addFood" class="primary">加入今日</button><button id="copyYesterday" class="ghost">复制昨日</button><button id="onlineSearch" class="ghost">联网多源搜索</button>
+      <button id="addFood" class="primary">加入今日</button><button id="copyYesterday" class="ghost" title="把昨天的真实记录复制到今天">复制昨日</button><button id="onlineSearch" class="ghost" title="USDA 品牌库 + Open Food Facts + wger + Fruityvice">联网多源搜索</button>
     </div>
     <div id="foodResults" class="food-results"></div><p id="selectedFood" class="muted small"></p><ul id="entryList" class="entries"></ul>
     <details class="fold"><summary>扫条形码</summary>
@@ -125,7 +125,7 @@
       <option value="60">椰果/布丁</option><option value="140">奶盖</option></select>
       <button id="teaBtn" class="ghost">算并加入</button>
     </div>
-    <p id="teaResult" class="result"></p></details>
+    <p id="teaResult" class="result" aria-live="polite"></p><p class="muted small">估算值：品牌官方值在上方「品牌官方热量入口」核对。</p></details>
   </section>
 
   <section class="grid two">
@@ -242,7 +242,7 @@
     <p class="muted small">成人一般健康人群的规划工具，不替代医生/注册营养师建议。孕期、儿童、肾病、糖尿病用药等情况请先咨询专业人员。</p>
   </section>
 </main>
-<footer>食衡 NutriScope · 数据默认不出本机 · 公式与来源见 <code>docs/indicators.md</code></footer>
+<footer>食衡 NutriScope · 数据默认不出本机 · <a href="https://github.com/PanYQ136/nutriscope-dashboard" target="_blank" rel="noopener">GitHub 开源仓库</a> · 公式与来源见仓库 docs/</footer>
 <nav class="tabbar" role="tablist" aria-label="页面切换">
   <button data-tab="today" class="active"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>今日</button>
   <button data-tab="log"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>记录</button>

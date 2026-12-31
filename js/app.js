@@ -85,7 +85,7 @@ function periodData(x){
    series.push({label:i===0?'今日':date.slice(5),v});}
  return{avg,days,label,recorded,series};}
 function render(){
- const x=computed(),remain=x.kcal-x.totals.kcal;
+ const x=computed(),remain=x.kcal-x.totals.kcal;document.title=`食衡 · 还可摄入 ${Math.max(0,Math.round(remain))} kcal`;
  const pd=periodData(x),pt=state.period.type==='today'?x.totals:pd.avg;
  const suf=state.period.type==='today'?'':'（日均）';
  const _sc=$('#score'),_from=+_sc.dataset.v||0;_sc.dataset.v=x.score;
@@ -111,7 +111,7 @@ function render(){
   metric('能量密度',density.toFixed(2)+' kcal/g','参考上限 1.5，越低越饱腹',density/1.5,density<=1.5?'ok':'over')];
  $('#metricMain').innerHTML=[_cards[3],_cards[4],_cards[5],_cards[6]].join('');
  const _wc=$('#metricMain .metric:last-child');
- if(_wc){_wc.title='点一下 +250ml';_wc.style.cursor='pointer';
+ if(_wc){_wc.title='点一下 +250ml';_wc.style.cursor='pointer';_wc.tabIndex=0;_wc.setAttribute('role','button');_wc.setAttribute('aria-label','饮水，点按增加 250 毫升');_wc.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();_wc.click()}};
   _wc.onclick=()=>{state.profile.waterMl=Math.min(6000,(+state.profile.waterMl||0)+250);save();render();};}
  $('#metricSub').innerHTML=[_cards[0],_cards[1],_cards[2],_cards[7]].join('');
  $('#nutrientBars').innerHTML=bars([['能量',pt.kcal,x.kcal,'kcal'],['蛋白质',pt.protein,x.targets.proteinG,'g'],['碳水',pt.carbs,x.targets.carbG,'g'],['脂肪',pt.fat,x.targets.fatG,'g'],['纤维',pt.fiber,28,'g'],['钙',pt.calcium,800,'mg'],['铁',pt.iron,x.targets.iron,'mg'],['维生素C',pt.vitC,100,'mg'],['钾',pt.potassium,2000,'mg'],['钠（上限）',pt.sodium,2000,'mg'],['糖（控制）',pt.sugar,25,'g']]);
@@ -128,7 +128,7 @@ function render(){
    if(x.totals.protein<x.targets.proteinG)s+=Math.min(30,n.protein); if(x.totals.fiber<28)s+=n.fiber*2; if(x.totals.calcium<800)s+=n.calcium/20;
    if(remain>0&&n.kcal>remain)s-=20; return {r,n,s}}).sort((a,b)=>b.s-a.s).slice(0,3);
  $('#recipes').innerHTML=ranked.map(({r,n})=>`<article class="recipe"><h4>${r.name}</h4><div>${r.tags.map(t=>`<span class="tag">${t}</span>`).join('')}<span class="muted">${r.time} 分钟</span></div><p>${Math.round(n.kcal)} kcal · 蛋白 ${n.protein.toFixed(0)}g · 纤维 ${n.fiber.toFixed(1)}g · 钙 ${Math.round(n.calcium)}mg</p><p class="muted small">${r.steps}</p><button class="ghost" data-recipe="${r.id}">整份加入今日</button></article>`).join('');
- document.querySelectorAll('[data-recipe]').forEach(btn=>btn.onclick=()=>{const r=RECIPES.find(v=>v.id===btn.dataset.recipe);const k=+($('#servings')?.value||1);r.items.forEach(([foodId,grams])=>state.entries.push({foodId,grams:Math.round(grams*k),meal:'晚餐',date:today}));save();render()});
+ document.querySelectorAll('[data-recipe]').forEach(btn=>btn.onclick=()=>{const r=RECIPES.find(v=>v.id===btn.dataset.recipe);const k=+($('#servings')?.value||1);r.items.forEach(([foodId,grams])=>state.entries.push({foodId,grams:Math.round(grams*k),meal:'晚餐',date:today}));save();render();toast('食谱已加入今日晚餐')});
  const form=$('#profileForm');Object.entries(x.p).forEach(([k,v])=>{if(form.elements[k])form.elements[k].value=v});
  renderCustom(x);
  $('#chartTitle').textContent=pd.label+'能量';
@@ -367,6 +367,7 @@ document.addEventListener('keydown',e=>{
  if(e.key>='1'&&e.key<='4')setTab(tabs[+e.key-1]);
  if(e.key==='/'){e.preventDefault();setTab('log');setTimeout(()=>$('#foodSearch').focus(),50)}});
 setTab(localStorage.getItem('nutriscope-tab')||'today');
+{const d=new Date();$('#todayLabel').textContent=`${d.getFullYear()} 年 ${d.getMonth()+1} 月 ${d.getDate()} 日 · 星期${'日一二三四五六'[d.getDay()]}`;const hr=d.getHours();$('#mealSelect').value=hr<10?'早餐':hr<15?'午餐':hr<21?'晚餐':'加餐';}
 
 // ===== Weight trend =====
 state.weights=state.weights||[];state.weightGoal=state.weightGoal||null;
@@ -564,7 +565,7 @@ let deferredInstall=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;});
 $('#installBtn').onclick=async()=>{
  if(deferredInstall){deferredInstall.prompt();await deferredInstall.userChoice;deferredInstall=null;}
- else $('#installNote').textContent='此浏览器没给出安装按钮：iPhone 用分享 → 添加到主屏幕；电脑 Edge/Chrome 看地址栏右侧安装图标。';};
+ else $('#installNote').textContent=/iPhone|iPad/.test(navigator.userAgent)?'iPhone：点浏览器分享按钮 → 添加到主屏幕。':'此浏览器没给出安装按钮：电脑 Edge/Chrome 看地址栏右侧安装图标，安卓看浏览器菜单「安装应用」。';};
 function offlineBanner(){
  document.querySelector('#offlineBar')?.remove();
  if(navigator.onLine)return;
@@ -747,7 +748,7 @@ document.querySelectorAll('[data-wxlink]').forEach(b=>b.onclick=async()=>{
   b.textContent='已复制，正在打开微信…';
   setTimeout(()=>{location.href='weixin://';},400);}
  catch{prompt('复制这个链接到微信发送：',link);}
- setTimeout(()=>b.textContent='复制'+b.dataset.wxlink+'小程序链接',3000);});
+ setTimeout(()=>b.textContent='小程序',3000);});
 
 // --- CLIP zero-shot Chinese dish recognition ---
 const CLIP_LABELS=[['a bowl of rice','米饭'],['noodles in soup','汤面'],['fried noodles','炒面'],['dumplings','饺子'],
