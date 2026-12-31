@@ -258,19 +258,27 @@ section[data-page="log"] .food-results{max-height:300px;overflow:auto}
  color:#fff;font-weight:800;border-radius:10px;font-size:19px;font-family:serif}
 .brand-img{width:44px;height:44px;object-fit:contain}
 
-/* Desktop layout ≥1024px */
+/* Desktop layout ≥1024px: tabbed pages, no waterfall */
 @media(min-width:1024px){
-  .top,main,footer{max-width:1320px}
+  .top,main,footer{max-width:1200px}
   .top{position:sticky;top:0;background:var(--paper);z-index:20;padding-top:14px;padding-bottom:14px}
-  main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:28px;align-items:start}
-  #todayWrap{max-width:none;margin:0;grid-row:span 4}
+  .tabbar{display:flex;gap:8px;max-width:1200px;margin:18px auto 0;padding:0 20px}
+  .tabbar button{border:1px solid var(--line);background:transparent;padding:10px 26px;font-size:16px;
+    color:var(--muted);cursor:pointer;display:flex;align-items:center;gap:8px;font-family:inherit}
+  .tabbar svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+  .tabbar button.active{color:var(--paper);background:var(--ink);border-color:var(--ink)}
+  main [data-page]{display:none!important}
+  body[data-tab="today"] main [data-page="today"],
+  body[data-tab="log"] main [data-page="log"],
+  body[data-tab="recipes"] main [data-page="recipes"],
+  body[data-tab="mine"] main [data-page="mine"]{display:block!important}
+  #todayWrap{max-width:900px}
   #todayModules .metrics{grid-template-columns:repeat(4,1fr)}
-  [data-page="log"],[data-page="recipes"],[data-page="mine"]{min-width:0}
-  section.grid.two{grid-template-columns:1fr}
-  .brand-grid{grid-template-columns:repeat(3,1fr)}
-  .panel{padding:22px}
+  section.grid.two{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+  body[data-tab="recipes"] section.grid.two{grid-template-columns:1fr}
+  .panel{padding:24px}
   body{font-size:16px}
   .hero h2{font-size:30px}
   #foodResults{max-height:420px}
+  .recipe-list{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 }
-@media(min-width:1500px){.top,main,footer{max-width:1440px}}
