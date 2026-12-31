@@ -1,6 +1,7 @@
 import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js?v=42';
 import * as C from './calc.js?v=42';
 import {recognizeLocally} from './photo.js?v=42';
+import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=42';
 const $=s=>document.querySelector(s);
 const today=new Date().toISOString().slice(0,10);
 const defaultState={profile:{sex:'male',age:23,heightCm:175,weightKg:70,waistCm:82,activity:'light',goal:'maintain',waterMl:1200},
