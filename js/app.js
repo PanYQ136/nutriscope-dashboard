@@ -19,7 +19,11 @@ if(!state.demoSeeded){ // demo history so week/month views have shape; clearable
   const f=0.85+((d*37)%40)/100;
   pat.forEach(([foodId,g],i)=>{if((d+i)%5!==0)state.entries.push({foodId,grams:Math.round(g*f),meal:'演示',date,demo:true})});}
  state.demoSeeded=true;save();}
-let ALL_FOODS=[...FOODS];let selectedFoodId='rice';
+const BRAND_FOODS=BRAND_ITEMS.map(([brand,name,g,kcal,protein,carbs,fat,sugar],i)=>({
+ id:'brand-'+i,name:`${brand} ${name}`,zh:name,category:'drink',source:'品牌公开热量（估算）',
+ kcal:kcal/g*100,protein:protein/g*100,carbs:carbs/g*100,fat:fat/g*100,sugar:sugar/g*100,
+ fiber:0,sodium:60,calcium:40,iron:0.5,vitC:2,potassium:120,gi:60,serving:g}));
+let ALL_FOODS=[...FOODS,...BRAND_FOODS];let selectedFoodId='rice';
 const foodById=id=>ALL_FOODS.find(f=>f.id===id)||state.customFoods.find(f=>f.id===id)||FOODS[0];
 function computed(){
  const p=state.profile,b=C.bmi(p.weightKg,p.heightCm),bmr=C.bmrMifflin(p),tdee=C.tdee(bmr,p.activity),kcal=C.targetCalories(tdee,p.goal);
@@ -128,14 +132,14 @@ function showFoodResults(q=''){
  let hits=ALL_FOODS.filter(f=>!avoided(f)&&(!q||f.name.toLowerCase().includes(q)||(f.zh||'').includes(q)));
  hits.sort((a,b)=>(state.favorites.includes(b.id)?1:0)-(state.favorites.includes(a.id)?1:0));
  hits=hits.slice(0,20);
- $('#foodResults').innerHTML=hits.map(f=>`<button class="ghost food-hit" data-food="${f.id}">${state.favorites.includes(f.id)?'★ ':''}${f.name}${f.zh?` <span class="muted">${f.zh.split(' ')[0]}</span>`:''} <span class="muted">${Math.round(f.kcal)} kcal · 蛋白 ${f.protein}g · 纤维 ${f.fiber}g /100g</span></button>`).join('')||'<p class="muted small">没找到，换个关键词试试（中英文都可以）</p>';
+ $('#foodResults').innerHTML=hits.map(f=>`<button class="ghost food-hit" data-food="${f.id}">${state.favorites.includes(f.id)?'★ ':''}${f.name}${f.zh?` <span class="muted">${f.zh.split(' ')[0]}</span>`:''} <span class="muted">${Math.round(f.kcal)} kcal · 蛋白 ${(+f.protein).toFixed(1)}g · 纤维 ${(+f.fiber).toFixed(1)}g /100g${f.source?' · '+f.source:''}</span></button>`).join('')||'<p class="muted small">没找到，换个关键词试试（中英文都可以）</p>';
  document.querySelectorAll('[data-food]').forEach(b=>b.onclick=()=>{selectedFoodId=b.dataset.food;const f=foodById(selectedFoodId);
   $('#selectedFood').innerHTML=`已选：${f.name} · 蛋白 ${f.protein}g 碳水 ${f.carbs}g 脂肪 ${f.fat}g /100g${f.fdcId?' · USDA FDC '+f.fdcId:''} <button class="ghost small-btn" id="favBtn">${state.favorites.includes(f.id)?'★ 已收藏':'☆ 收藏'}</button>`;
   $('#favBtn').onclick=()=>{state.favorites=state.favorites.includes(f.id)?
    state.favorites.filter(v=>v!==f.id):[...state.favorites,f.id];save();showFoodResults($('#foodSearch').value.trim().toLowerCase());};});
 }
 $('#foodSearch').oninput=e=>showFoodResults(e.target.value.trim().toLowerCase());
-fetch('data/foods-usda.json').then(r=>r.json()).then(d=>{ALL_FOODS=[...FOODS,...d.foods];showFoodResults();render()}).catch(()=>showFoodResults());
+fetch('data/foods-usda.json').then(r=>r.json()).then(d=>{ALL_FOODS=[...FOODS,...BRAND_FOODS,...d.foods.map(f=>({...f,source:'USDA SR Legacy'}))];showFoodResults();render()}).catch(()=>showFoodResults());
 showFoodResults();
 $('#addFood').onclick=()=>{state.entries.push({foodId:selectedFoodId,grams:+$('#foodGrams').value||100,meal:$('#mealSelect').value,date:today});save();render();
  const f=foodById(selectedFoodId),kcal=f.kcal*(+$('#foodGrams').value)/100,u=C.photoUncertainty(kcal);
@@ -633,3 +637,38 @@ cheatPlan();
 document.querySelectorAll('[data-snack]').forEach(b=>b.onclick=()=>{
  const [foodId,g]=b.dataset.snack.split(',');
  state.entries.push({foodId,grams:+g,meal:'加餐',date:today});save();render();});
+
+// ===== Multi-source online search: Open Food Facts + wger (merged, source-tagged) =====
+$('#onlineSearch').onclick=async()=>{
+ const q=$('#foodSearch').value.trim();
+ if(!q){alert('先在搜索框输入食物名（如 霸王茶姬 / cola / 鸡胸）');return}
+ const box=$('#foodResults');box.innerHTML='<p class="muted small">多源联网搜索中（Open Food Facts + wger）…</p>';
+ const found=[];
+ // Open Food Facts search
+ try{
+  const r=await fetch(`https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&page_size=8&fields=product_name,brands,nutriments,code`);
+  const d=await r.json();
+  (d.products||[]).forEach(p=>{const n=p.nutriments||{};
+   if(p.product_name&&n['energy-kcal_100g'])found.push({id:'off-'+p.code,
+    name:(p.brands?p.brands+' ':'')+p.product_name,category:'protein',source:'Open Food Facts',
+    kcal:n['energy-kcal_100g'],protein:n.proteins_100g||0,carbs:n.carbohydrates_100g||0,
+    fat:n.fat_100g||0,fiber:n.fiber_100g||0,sodium:(n.sodium_100g||0)*1000,sugar:n.sugars_100g||0,
+    calcium:(n.calcium_100g||0)*1000,iron:(n.iron_100g||0)*1000,vitC:(n['vitamin-c_100g']||0)*1000,
+    potassium:(n.potassium_100g||0)*1000,gi:55});});
+ }catch(e){}
+ // wger ingredient search
+ try{
+  const r=await fetch(`https://wger.de/api/v2/ingredient/search/?term=${encodeURIComponent(q)}`);
+  const d=await r.json();
+  (d.suggestions||[]).slice(0,8).forEach(sg=>{const v=sg.data||sg;
+   if(v.name&&v.energy)found.push({id:'wger-'+v.id,name:v.name,category:'protein',source:'wger',
+    kcal:v.energy,protein:v.protein||0,carbs:v.carbohydrates||0,fat:v.fat||0,
+    fiber:v.fiber||0,sodium:v.sodium||0,sugar:v.sugar||0,calcium:0,iron:0,vitC:0,potassium:0,gi:55});});
+ }catch(e){}
+ if(!found.length){box.innerHTML='<p class="muted small">联网源没查到（Open Food Facts 中国商品覆盖少，匿名搜索可能被限流）。本地库结果：</p>';
+  showFoodResults(q.toLowerCase());return}
+ // merge into custom foods + dedupe by name
+ found.forEach(f=>{state.customFoods=state.customFoods.filter(v=>v.id!==f.id);state.customFoods.push(f);});
+ ALL_FOODS=[...ALL_FOODS.filter(f=>!found.some(v=>v.id===f.id)),...found];
+ save();showFoodResults(q.toLowerCase());
+ box.insertAdjacentHTML('afterbegin',`<p class="muted small">联网合并 ${found.length} 条（来源已标注），与本地 USDA/品牌库一起显示：</p>`);};
