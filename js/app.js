@@ -101,3 +101,13 @@ $('#importFile').onchange=async e=>{state=JSON.parse(await e.target.files[0].tex
 addEventListener('resize',()=>render());
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 render();
+// Mobile bottom-tab navigation (desktop keeps the full dashboard).
+function setTab(tab){
+  document.body.dataset.tab=tab;
+  document.querySelectorAll('.tabbar button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
+  localStorage.setItem('nutriscope-tab',tab);
+  if(innerWidth<=820)scrollTo({top:0});
+  render();
+}
+document.querySelectorAll('.tabbar button').forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
+setTab(localStorage.getItem('nutriscope-tab')||'today');

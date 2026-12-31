@@ -11,24 +11,24 @@
   <div class="top-actions"><button id="exportBtn" class="ghost">导出数据</button><label class="ghost file">导入<input id="importFile" type="file" accept="application/json" hidden></label></div>
 </header>
 <main>
-  <section class="hero panel">
+  <section class="hero panel" data-page="today">
     <div><p class="kicker">今日结论</p><h2 id="verdict">—</h2><p id="verdictSub" class="muted">—</p></div>
     <div class="score"><strong id="score">—</strong><span>膳食评分 / 100</span><small>透明公式 · 非临床诊断</small></div>
   </section>
 
-  <section class="grid metrics" id="metricCards"></section>
+  <section class="grid metrics" id="metricCards" data-page="today"></section>
 
-  <section class="grid two">
+  <section class="grid two" data-page="today">
     <article class="panel"><div class="panel-head"><h3>近 7 天能量</h3><span class="muted">摄入 vs 目标</span></div><canvas id="weekChart" height="220"></canvas></article>
     <article class="panel"><div class="panel-head"><h3>宏量营养素供能</h3><span class="muted">中国 AMDR 对照</span></div><div class="donut-wrap"><canvas id="macroChart" width="220" height="220"></canvas><ul id="macroLegend"></ul></div></article>
   </section>
 
-  <section class="grid two">
+  <section class="grid two" data-page="today">
     <article class="panel"><div class="panel-head"><h3>营养素达成率</h3><span class="muted">今日 / 目标</span></div><div id="nutrientBars"></div></article>
     <article class="panel"><div class="panel-head"><h3>膳食宝塔对照</h3><span class="muted">食物类别克数</span></div><div id="pagoda"></div></article>
   </section>
 
-  <section class="panel">
+  <section class="panel" data-page="log">
     <div class="panel-head"><h3>记录一餐</h3><span class="muted">手动 / 拍照后校正</span></div>
     <div class="form-row">
       <input id="foodSearch" placeholder="搜食物：米饭 / chicken / 西兰花（787 种 USDA + 内置）" aria-label="搜索食物" autocomplete="off">
@@ -40,7 +40,7 @@
   </section>
 
   <section class="grid two">
-    <article class="panel">
+    <article class="panel" data-page="log">
       <div class="panel-head"><h3>拍照估算</h3><span class="muted">先识别候选，再人工校正克数</span></div>
       <label class="drop">📷 拍摄 / 选择食物照片<input id="photoInput" type="file" accept="image/*" capture="environment" hidden></label>
       <img id="photoPreview" alt="食物照片预览" hidden>
@@ -48,13 +48,13 @@
       <div class="form-row"><button id="localModel" class="primary">本地模型识别（首次下载约 93MB）</button></div><div id="photoCandidates"></div><div class="form-row"><input id="photoEndpoint" placeholder="可选：http://localhost:8000/analyze" aria-label="识别服务地址"><button id="analyzePhoto" class="ghost">调用识别服务</button></div>
       <p id="photoResult" class="result"></p>
     </article>
-    <article class="panel">
+    <article class="panel" data-page="recipes">
       <div class="panel-head"><h3>为你补齐的食谱</h3><span class="muted">按今日缺口排序</span></div>
       <div id="recipes"></div>
     </article>
   </section>
 
-  <section class="panel">
+  <section class="panel" data-page="mine">
     <div class="panel-head"><h3>个人参数</h3><span class="muted">只存本机浏览器</span></div>
     <form id="profileForm" class="profile">
       <label>性别<select name="sex"><option value="male">男</option><option value="female">女</option></select></label>
@@ -71,5 +71,11 @@
   </section>
 </main>
 <footer>食衡 NutriScope · 数据默认不出本机 · 公式与来源见 <code>docs/indicators.md</code></footer>
+<nav class="tabbar" aria-label="页面切换">
+  <button data-tab="today" class="active"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>今日</button>
+  <button data-tab="log"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>记录</button>
+  <button data-tab="recipes"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>食谱</button>
+  <button data-tab="mine"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>我的</button>
+</nav>
 <script type="module" src="js/app.js"></script>
 </body></html>
