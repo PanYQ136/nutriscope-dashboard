@@ -512,3 +512,38 @@ a:hover{color:var(--accent)}
 body.dark input,body.dark select,body.dark textarea{background:#24281f}
 body.dark .period-bar{background:var(--card)}
 body.dark #selectedFood:not(:empty){background:rgba(77,107,79,.18)}
+
+/* ===== Layout 41-50: 双端细节 ===== */
+/* 41 Dock 不挡内容：主区底部留白 */
+main{padding-bottom:120px}
+/* 42 手机搜索行堆叠顺序 */
+@media(max-width:640px){
+  #foodSearch{flex-basis:100%}
+  #addFood{flex:1}
+  .period-bar button{padding:9px 13px}
+  .brand-grid{grid-template-columns:repeat(3,1fr)}
+  .entries li{flex-wrap:wrap}
+}
+/* 43 桌面内容最大宽与呼吸 */
+@media(min-width:1024px){
+  [data-page="log"],[data-page="recipes"],[data-page="mine"]{max-width:980px;margin-left:auto;margin-right:auto}
+  .panel{padding:28px}
+}
+/* 44 空状态文案样式 */
+.entries:empty::after{content:"今天还没记录，搜一个食物加入吧";color:var(--muted);font-size:14px;display:block;padding:16px 0}
+#weekMenu:empty::after{content:"点「生成一周」得到菜单和购物清单";color:var(--muted);font-size:14px}
+#photoCandidates:empty{display:none}
+/* 45 toast 位置避 Dock */
+.toast{bottom:104px!important}
+/* 46 图片圆角 */
+#photoPreview{border-radius:var(--radius)}
+/* 47 表格/列表数字右对齐感 */
+.entries li span:last-child{font-variant-numeric:tabular-nums;white-space:nowrap}
+/* 48 减少动画偏好 */
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* 49 打印样式 */
+@media print{.tabbar,.today-tools,footer{display:none!important}main{padding:0}}
+/* 50 顶栏日期与标题对齐 */
+.top{align-items:flex-end}
+#todayLabel{white-space:nowrap;padding-bottom:6px}
+@media(max-width:640px){#todayLabel{padding-bottom:0}}
