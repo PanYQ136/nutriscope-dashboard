@@ -93,9 +93,9 @@ function render(){
    _sc.textContent=Math.round(_from+(x.score-_from)*(1-Math.pow(1-k,3)));
    if(k<1)requestAnimationFrame(tick)};requestAnimationFrame(tick);}
  else _sc.textContent=x.score;
- $('#verdict').textContent=remain>250?`还可摄入约 ${Math.round(remain)} kcal`:remain<-150?`今日已超出约 ${Math.round(-remain)} kcal`:'今日能量接近目标';
+ $('#verdict').textContent=x.totals.kcal<1?'今日还没开始记录':remain>250?`还可摄入约 ${Math.round(remain)} kcal`:remain<-150?`今日已超出约 ${Math.round(-remain)} kcal`:'今日能量接近目标';
  const gaps=[];if(x.totals.protein<x.targets.proteinG*.8)gaps.push('蛋白质');if(x.totals.fiber<20)gaps.push('膳食纤维');if((x.cat.vegetable||0)<300)gaps.push('蔬菜');if(x.totals.calcium<600)gaps.push('钙');
- $('#verdictSub').textContent=gaps.length?`优先补：${gaps.join('、')}。钠 ${Math.round(x.totals.sodium)}mg，糖 ${x.totals.sugar.toFixed(0)}g，GL ${x.totals.gl.toFixed(0)}。`:'主要缺口不明显，保持食物多样。';
+ $('#verdictSub').textContent=(x.totals.sodium>2000?'钠已超 2000mg 上限，下一餐清淡些。':'')+(gaps.length?`优先补：${gaps.join('、')}。钠 ${Math.round(x.totals.sodium)}mg，糖 ${x.totals.sugar.toFixed(0)}g，GL ${x.totals.gl.toFixed(0)}。`:'主要缺口不明显，保持食物多样。');
  const whtr=C.waistHeightRatio(x.p.waistCm,x.p.heightCm);
  const density=x.totals.grams?x.totals.kcal/x.totals.grams:0;
  document.querySelector('.hero').style.setProperty('--p',x.score+'%');
@@ -121,7 +121,7 @@ function render(){
    if(!items.length)return '';
    const sub=items.reduce((a,o)=>a+o.e.kcal,0);
    return `<li class="meal-head"><span>${m}</span><span>${Math.round(sub)} kcal</span></li>`+
-     items.map(({e,i})=>`<li><span>${e.name} ${e.grams}g</span><span>${Math.round(e.kcal)} kcal <button data-del="${i}" class="ghost">删除</button></span></li>`).join('')}).join('')||'<li>暂无记录</li>';
+     items.map(({e,i})=>`<li><span>${e.name} ${e.grams}g</span><span>${Math.round(e.kcal)} kcal <button data-del="${i}" class="ghost">删除</button></span></li>`).join('')}).join('')||'<li class="muted">今日暂无记录——上方搜食物加入，或用快速估量一键记。</li>';
  document.querySelectorAll('[data-del]').forEach(btn=>btn.onclick=()=>{const todays=state.entries.filter(e=>e.date===today);const target=todays[+btn.dataset.del];state.entries.splice(state.entries.indexOf(target),1);save();render()});
  const ranked=RECIPES.map(r=>{const n=recipeNutrition(r);let s=0;
    if(x.totals.protein<x.targets.proteinG)s+=Math.min(30,n.protein); if(x.totals.fiber<28)s+=n.fiber*2; if(x.totals.calcium<800)s+=n.calcium/20;
@@ -142,9 +142,9 @@ function showFoodResults(q=''){
  const _pre=f=>q&&(f.name.toLowerCase().startsWith(q)||(f.zh||'').startsWith(q))?0:1;
  hits.sort((a,b)=>(state.favorites.includes(b.id)?1:0)-(state.favorites.includes(a.id)?1:0)||_pre(a)-_pre(b)||_rank(a)-_rank(b)||a.name.length-b.name.length);
  hits=hits.slice(0,20);
- $('#foodResults').innerHTML=(q?`<p class="muted small" style="flex-basis:100%">找到 ${hits.length} 条（中文/品牌优先，★收藏置顶）</p>`:'')+hits.map(f=>`<button class="ghost food-hit" data-food="${f.id}">${state.favorites.includes(f.id)?'★ ':''}${f.name}${f.zh?` <span class="muted">${f.zh.split(' ')[0]}</span>`:''} <span class="muted">${Math.round(f.kcal)} kcal · 蛋白 ${(+f.protein).toFixed(1)}g · 纤维 ${(+f.fiber).toFixed(1)}g /100g${f.source?' · '+f.source:''}</span></button>`).join('')||'<p class="muted small">没找到，换个关键词试试（中英文都可以）</p>';
+ $('#foodResults').innerHTML=(q?`<p class="muted small" style="flex-basis:100%">找到 ${hits.length} 条（中文/品牌优先，★收藏置顶）</p>`:'')+hits.map(f=>`<button class="ghost food-hit" data-food="${f.id}">${state.favorites.includes(f.id)?'★ ':''}${f.name}${f.zh?` <span class="muted">${f.zh.split(' ')[0]}</span>`:''} <span class="muted">${Math.round(f.kcal)} kcal · 蛋白 ${(+f.protein).toFixed(1)}g · 纤维 ${(+f.fiber).toFixed(1)}g /100g${f.serving?' · 一份约 '+f.serving+'g':''}${f.source?' · '+f.source:''}</span></button>`).join('')||'<p class="muted small">没找到，换个关键词试试（中英文都可以）</p>';
  document.querySelectorAll('[data-food]').forEach(b=>b.onclick=()=>{selectedFoodId=b.dataset.food;const f=foodById(selectedFoodId);
-  $('#selectedFood').innerHTML=`已选：${f.name} · 蛋白 ${f.protein}g 碳水 ${f.carbs}g 脂肪 ${f.fat}g /100g${f.fdcId?' · USDA FDC '+f.fdcId:''} <button class="ghost small-btn" id="favBtn">${state.favorites.includes(f.id)?'★ 已收藏':'☆ 收藏'}</button>`;
+  $('#selectedFood').innerHTML=`已选：${f.name} · 蛋白 ${(+f.protein).toFixed(1)}g 碳水 ${(+f.carbs).toFixed(1)}g 脂肪 ${(+f.fat).toFixed(1)}g /100g${f.source?' · 来源：'+f.source:''}${f.fdcId?' · USDA FDC '+f.fdcId:''} <button class="ghost small-btn" id="favBtn">${state.favorites.includes(f.id)?'★ 已收藏':'☆ 收藏'}</button>`;
   $('#favBtn').onclick=()=>{state.favorites=state.favorites.includes(f.id)?
    state.favorites.filter(v=>v!==f.id):[...state.favorites,f.id];save();showFoodResults($('#foodSearch').value.trim().toLowerCase());};});
 }
@@ -172,7 +172,7 @@ $('#localModel').onclick=async()=>{
    state.entries.push({foodId:c.food.id,grams:+document.querySelector('#cand-'+b.dataset.cand).value||c.grams,meal:$('#mealSelect').value,date:today});
    save();render();$('#photoResult').textContent=`已入账 ${c.name}（拍照估算，±25% 区间）。`;});
  }catch(err){$('#photoResult').textContent='本地模型加载/推理失败：'+err.message+'（首次需联网下载模型，之后离线可用）'}};
-$('#profileForm').onsubmit=e=>{e.preventDefault();const fd=new FormData(e.target);state.profile={sex:fd.get('sex'),age:+fd.get('age'),heightCm:+fd.get('heightCm'),weightKg:+fd.get('weightKg'),waistCm:+fd.get('waistCm'),activity:fd.get('activity'),goal:fd.get('goal'),waterMl:+fd.get('waterMl')};save();render()};
+$('#profileForm').onsubmit=e=>{e.preventDefault();const fd=new FormData(e.target);const p={sex:fd.get('sex'),age:+fd.get('age'),heightCm:+fd.get('heightCm'),weightKg:+fd.get('weightKg'),waistCm:+fd.get('waistCm'),activity:fd.get('activity'),goal:fd.get('goal'),waterMl:+fd.get('waterMl')};if(!(p.age>=18&&p.age<=100&&p.heightCm>=120&&p.heightCm<=220&&p.weightKg>=30&&p.weightKg<=250)){toast('年龄/身高/体重超出合理范围，未保存');return}state.profile=p;save();render();toast('已重新计算')};
 let photoFile=null;
 $('#photoInput').onchange=e=>{photoFile=e.target.files[0];if(!photoFile)return;const img=$('#photoPreview');if(img.dataset.url)URL.revokeObjectURL(img.dataset.url);img.dataset.url=URL.createObjectURL(photoFile);img.src=img.dataset.url;img.hidden=false;$('#photoResult').textContent='照片已载入。识别候选出现后，请校正食物与克数再入账。'};
 $('#analyzePhoto').onclick=async()=>{const url=$('#photoEndpoint').value.trim();
@@ -229,7 +229,7 @@ function renderCustom(x){
   <h4 class="rec-h">推荐菜单（自动拼配）</h4>
   ${menu.length?`<article class="recipe"><p>${menu.map(m=>m.label).join(' ＋ ')}</p>
     <p class="muted">${['kcal',...CT_KEYS].map(k=>`${CT_LABEL[k]} ${Math.round(tot[k])}${CT_UNIT[k]}（${pct(k)}）`).join(' · ')}</p>
-    <button class="ghost" id="addMenu">整套加入今日</button></article>`:'<p class="muted">目标太低或为 0，调高一点试试。</p>'}
+    <button class="ghost" id="addMenu">整套加入今日</button></article>`:'<p class="muted">目标太低或为 0——填上你想摄入的量，或点上方预设（补齐今日缺口等）。</p>'}
   <h4 class="rec-h">最匹配的食谱</h4>
   ${recs.map(({r,n,s})=>`<article class="recipe"><h4>${r.name} <span class="tag">匹配 ${Math.max(0,Math.round(s*100))}%</span></h4>
     <p>${Math.round(n.kcal)} kcal · 蛋白 ${n.protein.toFixed(0)}g · 纤维 ${n.fiber.toFixed(1)}g · 钙 ${Math.round(n.calcium)}mg · 铁 ${n.iron.toFixed(1)}mg · 维C ${Math.round(n.vitC)}mg</p>
@@ -382,7 +382,7 @@ function drawWeight(){
    ctx.fillText(d.date.slice(5)+' '+d.kg,X(i)-18,h-8);}});
 }
 $('#weightBtn').onclick=()=>{
- const kg=+$('#weightInput').value;if(!kg)return;
+ const kg=+$('#weightInput').value;if(!kg||kg<30||kg>250){toast('体重填 30–250 kg');return}
  state.weights=state.weights.filter(w=>w.date!==today);state.weights.push({date:today,kg});
  if(+$('#weightGoal').value)state.weightGoal=+$('#weightGoal').value;
  state.profile.weightKg=kg;save();render();drawWeight();};
@@ -472,7 +472,7 @@ $('#weekBtn').onclick=()=>{
   return `<article class="recipe"><h4>${days[i]} · ${r.name}</h4>
    <p>${Math.round(n.kcal)} kcal · 蛋白 ${n.protein.toFixed(0)}g · 纤维 ${n.fiber.toFixed(1)}g · 钙 ${Math.round(n.calcium)}mg</p>
    <button class="ghost" data-recipe="${r.id}">整份加入今日</button></article>`}).join('')+
-  `<h4 class="rec-h">一周购物清单</h4><p class="muted">${Object.entries(shop)
+  `<p class="muted small">菜单按食谱轮换生成，营养为原料估算；忌口食物请自行替换。</p><h4 class="rec-h">一周购物清单</h4><p class="muted">${Object.entries(shop)
    .map(([id,g])=>`${foodById(id).name} ${g}g`).join(' · ')}</p>`;
  document.querySelectorAll('#weekMenu [data-recipe]').forEach(btn=>btn.onclick=()=>{
   const r=RECIPES.find(v=>v.id===btn.dataset.recipe);
