@@ -91,3 +91,10 @@ section.hero.module .module-body{display:grid;grid-template-columns:1fr auto;gap
 @media(max-width:640px){section.hero.module .module-body{grid-template-columns:1fr}}
 [data-module="charts"] .module-body{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 @media(max-width:820px){[data-module="charts"] .module-body{grid-template-columns:1fr}}
+.module{position:relative}
+.collapse-btn{margin-left:auto;width:32px;height:32px;border:1px solid var(--line);background:var(--card);
+  color:var(--muted);font-size:15px;cursor:pointer;transition:transform .25s;flex:none}
+.collapse-btn.pin{position:absolute;top:0;right:0;z-index:2}
+.module.closed .collapse-btn{transform:rotate(-90deg)}
+.panel-head .collapse-btn{margin-left:10px}
+.kicker .collapse-btn{margin-left:10px;vertical-align:middle}

@@ -195,12 +195,19 @@ function initCollapse(){
  document.querySelectorAll('#todayModules .module').forEach(mod=>{
    const body=document.createElement('div');body.className='module-body';
    [...mod.childNodes].forEach(n=>body.appendChild(n));
-   const head=document.createElement('button');head.className='module-head';
-   head.innerHTML=`<span>${mod.dataset.label}</span><span class="chev">▾</span>`;
-   mod.append(head,body);
+   const btn=document.createElement('button');btn.className='collapse-btn';
+   btn.setAttribute('aria-label','折叠/展开 '+mod.dataset.label);
+   btn.textContent='▾';
+   mod.append(body);
+   // Put the button beside the module's existing title when it has one;
+   // otherwise pin it to the module's top-right corner. No extra title bar.
+   const title=body.querySelector('.panel-head, .kicker');
+   if(title){mod.insertBefore(title,body);title.appendChild(btn);}
+   else{btn.classList.add('pin');mod.appendChild(btn);}
    const closed=saved[mod.dataset.module] ?? (mod.dataset.module==='sub');
    mod.classList.toggle('closed',!!closed);
-   head.onclick=()=>{
+   btn.onclick=e=>{
+     e.stopPropagation();
      mod.classList.toggle('closed');
      saved[mod.dataset.module]=mod.classList.contains('closed');
      localStorage.setItem('nutriscope-collapsed',JSON.stringify(saved));
