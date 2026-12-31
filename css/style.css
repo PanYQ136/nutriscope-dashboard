@@ -66,3 +66,17 @@ footer{color:var(--muted);border-top:1px solid var(--line)}
 
 .import-label{cursor:pointer}
 label.ghost{display:inline-flex;align-items:center;cursor:pointer}
+#todayModules{display:flex;flex-direction:column;gap:16px}
+#todayModules .module{margin:0}
+.today-tools{display:flex;justify-content:space-between;align-items:center;margin:4px 0 12px}
+.small-btn{padding:6px 12px;font-size:13px}
+.order-bar{display:flex;justify-content:space-between;align-items:center;background:var(--ink,#2b2b26);color:#f4efe4;
+  padding:8px 12px;margin:-18px -18px 14px;font-size:14px}
+.grid.metrics .order-bar{margin:0;grid-column:1/-1}
+.order-bar button{background:transparent;border:1px solid rgba(255,255,255,.4);color:inherit;
+  width:36px;height:32px;font-size:16px;margin-left:8px;cursor:pointer}
+.sub-details summary{cursor:pointer;color:var(--muted);padding:14px 18px;background:var(--card);border:1px solid var(--line)}
+.sub-details .grid{margin-top:12px}
+.metrics.sub .metric b{font-size:26px}
+.metrics.sub .metric{opacity:.85}
+.hero h2{font-size:clamp(26px,6vw,40px)}

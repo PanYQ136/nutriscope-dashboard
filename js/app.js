@@ -48,7 +48,7 @@ function render(){
  const whtr=C.waistHeightRatio(x.p.waistCm,x.p.heightCm);
  const density=x.totals.grams?x.totals.kcal/x.totals.grams:0;
  document.querySelector('.hero').style.setProperty('--p',x.score+'%');
- $('#metricCards').innerHTML=[
+ const _cards=[
   metric('BMI',x.b.toFixed(1),`${C.bmiClassChina(x.b)} · 健康上限 24`,x.b/24,(x.b>=18.5&&x.b<24)?'ok':'over'),
   metric('腰高比',whtr.toFixed(2),'建议 < 0.50',whtr/0.5,whtr<0.5?'ok':'over'),
   metric('基础代谢 BMR',Math.round(x.bmr)+' kcal','占每日总消耗',x.bmr/x.tdee,'ok'),
@@ -56,7 +56,9 @@ function render(){
   metric('蛋白质',x.totals.protein.toFixed(0)+' g',`目标 ${Math.round(x.targets.proteinG)} g`,x.totals.protein/x.targets.proteinG,x.totals.protein<=x.targets.proteinG*1.3?'ok':'over'),
   metric('膳食纤维',x.totals.fiber.toFixed(1)+' g','目标 28 g（25–30）',x.totals.fiber/28,'ok'),
   metric('饮水',x.p.waterMl+' ml',`目标 ${x.targets.water} ml`,x.p.waterMl/x.targets.water,'ok'),
-  metric('能量密度',density.toFixed(2)+' kcal/g','参考上限 1.5，越低越饱腹',density/1.5,density<=1.5?'ok':'over')].join('');
+  metric('能量密度',density.toFixed(2)+' kcal/g','参考上限 1.5，越低越饱腹',density/1.5,density<=1.5?'ok':'over')];
+ $('#metricMain').innerHTML=[_cards[3],_cards[4],_cards[5],_cards[6]].join('');
+ $('#metricSub').innerHTML=[_cards[0],_cards[1],_cards[2],_cards[7]].join('');
  $('#nutrientBars').innerHTML=bars([['能量',x.totals.kcal,x.kcal,'kcal'],['蛋白质',x.totals.protein,x.targets.proteinG,'g'],['碳水',x.totals.carbs,x.targets.carbG,'g'],['脂肪',x.totals.fat,x.targets.fatG,'g'],['纤维',x.totals.fiber,28,'g'],['钙',x.totals.calcium,800,'mg'],['铁',x.totals.iron,x.targets.iron,'mg'],['维生素C',x.totals.vitC,100,'mg'],['钾',x.totals.potassium,2000,'mg'],['钠（上限）',x.totals.sodium,2000,'mg'],['糖（控制）',x.totals.sugar,25,'g']]);
  const pagodaTarget={grain:300,vegetable:400,fruit:275,protein:160,dairy:400,fat:40};
  $('#pagoda').innerHTML=bars(Object.entries(pagodaTarget).map(([k,t])=>[CATEGORY_LABEL[k],x.cat[k]||0,t,'g']));
@@ -184,6 +186,37 @@ document.querySelectorAll('[data-preset]').forEach(b=>b.onclick=()=>{
   light:{kcal:380,protein:28,fiber:9,calcium:250,iron:4,vitC:70}};
  state.customTargets=presets[b.dataset.preset];save();syncTargetInputs();render();});
 syncTargetInputs();
+
+
+// --- Custom module order for the Today page (persisted locally). ---
+const MODULES=['hero','main','nutrients','charts','pagoda','sub'];
+function applyOrder(){
+ let saved=[];try{saved=JSON.parse(localStorage.getItem('nutriscope-order')||'[]')}catch{}
+ const order=[...saved.filter(m=>MODULES.includes(m)),...MODULES.filter(m=>!saved.includes(m))];
+ const wrap=$('#todayModules');
+ order.forEach(m=>wrap.appendChild(wrap.querySelector(`[data-module="${m}"]`)));
+}
+function saveOrder(){
+ const order=[...document.querySelectorAll('#todayModules .module')].map(el=>el.dataset.module);
+ localStorage.setItem('nutriscope-order',JSON.stringify(order));}
+let ordering=false;
+$('#orderBtn').onclick=()=>{
+ ordering=!ordering;
+ $('#orderBtn').textContent=ordering?'完成':'调整顺序';
+ document.querySelectorAll('#todayModules .module').forEach(mod=>{
+   mod.querySelector('.order-bar')?.remove();
+   if(!ordering)return;
+   const bar=document.createElement('div');bar.className='order-bar';
+   bar.innerHTML=`<span>${mod.dataset.label}</span><span><button data-move="-1" aria-label="上移">↑</button><button data-move="1" aria-label="下移">↓</button></span>`;
+   bar.querySelectorAll('button').forEach(b=>b.onclick=()=>{
+     const sib=+b.dataset.move<0?mod.previousElementSibling:mod.nextElementSibling;
+     if(!sib)return;
+     if(+b.dataset.move<0)mod.parentNode.insertBefore(mod,sib);
+     else mod.parentNode.insertBefore(sib,mod);
+     saveOrder();render();});
+   mod.prepend(bar);});
+ if(!ordering)render();};
+applyOrder();
 
 // Mobile bottom-tab navigation (desktop keeps the full dashboard).
 function setTab(tab){

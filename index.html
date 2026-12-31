@@ -10,23 +10,30 @@
   <div><p class="kicker">LOCAL-FIRST · OPEN SOURCE</p><h1>食衡 <span>NutriScope</span></h1></div>
 </header>
 <main>
-  <section class="hero panel" data-page="today">
-    <div><p class="kicker">今日结论</p><h2 id="verdict">—</h2><p id="verdictSub" class="muted">—</p></div>
-    <div class="score"><strong id="score">—</strong><span>膳食评分 / 100</span><small>透明公式 · 非临床诊断</small></div>
-  </section>
-
-  <section class="grid metrics" id="metricCards" data-page="today"></section>
-
-  <section class="grid two" data-page="today">
-    <article class="panel"><div class="panel-head"><h3>近 7 天能量</h3><span class="muted">摄入 vs 目标</span></div><canvas id="weekChart" height="220"></canvas></article>
-    <article class="panel"><div class="panel-head"><h3>宏量营养素供能</h3><span class="muted">中国 AMDR 对照</span></div><div class="donut-wrap"><canvas id="macroChart" width="220" height="220"></canvas><ul id="macroLegend"></ul></div></article>
-  </section>
-
-  <section class="grid two" data-page="today">
-    <article class="panel"><div class="panel-head"><h3>营养素达成率</h3><span class="muted">今日 / 目标</span></div><div id="nutrientBars"></div></article>
-    <article class="panel"><div class="panel-head"><h3>膳食宝塔对照</h3><span class="muted">食物类别克数</span></div><div id="pagoda"></div></article>
-  </section>
-
+  <div id="todayWrap" data-page="today">
+    <div class="today-tools"><span class="muted small">重要数据在前 · 可自定义顺序</span><button id="orderBtn" class="ghost small-btn">调整顺序</button></div>
+    <div id="todayModules">
+    <section class="hero panel module" data-module="hero" data-label="今日结论">
+      <div><p class="kicker">今日结论</p><h2 id="verdict">—</h2><p id="verdictSub" class="muted">—</p></div>
+      <div class="score"><strong id="score">—</strong><span>膳食评分 / 100</span><small>透明公式 · 非临床诊断</small></div>
+    </section>
+    <section class="grid metrics module" id="metricMain" data-module="main" data-label="核心指标"></section>
+    <section class="panel module" data-module="nutrients" data-label="营养素达成率">
+      <div class="panel-head"><h3>营养素达成率</h3><span class="muted">今日 / 目标</span></div><div id="nutrientBars"></div>
+    </section>
+    <section class="grid two module" data-module="charts" data-label="趋势与宏量">
+      <article class="panel"><div class="panel-head"><h3>近 7 天能量</h3><span class="muted">摄入 vs 目标</span></div><canvas id="weekChart" height="220"></canvas></article>
+      <article class="panel"><div class="panel-head"><h3>宏量营养素供能</h3><span class="muted">中国 AMDR 对照</span></div><div class="donut-wrap"><canvas id="macroChart" width="220" height="220"></canvas><ul id="macroLegend"></ul></div></article>
+    </section>
+    <section class="panel module" data-module="pagoda" data-label="膳食宝塔对照">
+      <div class="panel-head"><h3>膳食宝塔对照</h3><span class="muted">食物类别克数</span></div><div id="pagoda"></div>
+    </section>
+    <section class="module" data-module="sub" data-label="次要指标">
+      <details class="sub-details"><summary>次要指标（BMI · 腰高比 · BMR · 能量密度）</summary>
+      <div class="grid metrics sub" id="metricSub"></div></details>
+    </section>
+    </div>
+  </div>
   <section class="panel" data-page="log">
     <div class="panel-head"><h3>记录一餐</h3><span class="muted">手动 / 拍照后校正</span></div>
     <div class="form-row">
