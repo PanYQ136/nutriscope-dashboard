@@ -238,15 +238,17 @@ function syncPeriodUI(){
  $('#periodStart').value=state.period.start;$('#periodEnd').value=state.period.end;
  $('#periodStart').max=today;$('#periodEnd').max=today;}
 document.querySelectorAll('[data-period]').forEach(b=>b.onclick=()=>{
- state.period.type=b.dataset.period;save();document.body.classList.add('first-load');
-setTimeout(()=>document.body.classList.remove('first-load'),1600);
-syncPeriodUI();render();});
+ state.period.type=b.dataset.period;save();syncPeriodUI();animateData();});
 $('#periodStart').onchange=e=>{if(e.target.value){state.period.start=e.target.value;
  if(state.period.start>state.period.end)state.period.end=state.period.start;save();syncPeriodUI();render();}};
 $('#periodEnd').onchange=e=>{if(e.target.value){state.period.end=e.target.value;
  if(state.period.end<state.period.start)state.period.start=state.period.end;save();syncPeriodUI();render();}};
 $('#clearDemo').onclick=()=>{state.entries=state.entries.filter(e=>!e.demo);save();render();};
+function animateData(){document.body.classList.add('first-load');render();
+ setTimeout(()=>document.body.classList.remove('first-load'),1600);}
 syncPeriodUI();
+document.body.classList.add('first-load');
+setTimeout(()=>document.body.classList.remove('first-load'),1600);
 
 // --- Collapsible Today modules: header stays, body folds. State persisted. ---
 function initCollapse(){
