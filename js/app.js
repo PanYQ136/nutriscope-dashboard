@@ -542,3 +542,54 @@ function offlineBanner(){
 window.addEventListener('online',offlineBanner);
 window.addEventListener('offline',offlineBanner);
 offlineBanner();
+
+// ===== Pain-point features from Xiaohongshu fitness research (116 posts) =====
+// 1) Quick portion estimate (fist/palm), oil tax, raw/cooked conversion
+document.querySelectorAll('[data-quick]').forEach(b=>b.onclick=()=>{
+ const [foodId,g]=b.dataset.quick.split(',');
+ state.entries.push({foodId,grams:+g,meal:$('#mealSelect').value,date:today});
+ save();render();});
+// oil tax + raw/cooked apply to manual add
+const _addFoodBtn=$('#addFood');
+_addFoodBtn.addEventListener('click',()=>{
+ if($('#oilTax').checked){state.entries.push({foodId:'oil',grams:13,meal:$('#mealSelect').value,date:today});save();render();}
+},true);
+// 2) Canteen / eating-out templates (light-food substitutes)
+const TEMPLATES={
+ canteen:[['rice',200],['chicken',120],['broccoli',200],['oil',10]],
+ shaxian:[['rice',220],['chicken',130],['broccoli',80],['egg',55],['oil',8]],
+ malatang:[['tofu',150],['spinach',150],['tomato',100],['shrimp',60],['oil',12]]};
+document.querySelectorAll('[data-template]').forEach(b=>b.onclick=()=>{
+ TEMPLATES[b.dataset.template].forEach(([foodId,grams])=>
+  state.entries.push({foodId,grams,meal:$('#mealSelect').value,date:today}));
+ save();render();});
+// 3) Milk-tea hidden calories
+$('#teaBtn').onclick=()=>{
+ const base=+$('#teaSize').value===350?180:260;
+ const kcal=base+ +$('#teaSugar').value+ +$('#teaTopping').value;
+ const food={id:'milktea',name:'奶茶（估算）',category:'drink',kcal:Math.round(kcal/3.5),
+  protein:1,carbs:12,fat:3,fiber:0,sodium:40,sugar:10,calcium:60,iron:0,vitC:0,potassium:80,gi:65};
+ state.customFoods=state.customFoods.filter(f=>f.id!=='milktea');state.customFoods.push(food);
+ state.entries.push({foodId:'milktea',grams:350,meal:'加餐',date:today});
+ save();render();
+ $('#teaResult').textContent=`这杯约 ${kcal} kcal，已加入今日加餐。降两档糖度能省约 60-110 kcal。`;};
+// 4) Protein cost-effectiveness (estimated prices, yuan per 100g)
+const PROTEIN_PRICES=[['鸡蛋',1.2,13],['豆腐',0.8,8],['牛奶',1.0,3.3],['鸡胸肉',2.4,23],
+ ['冷冻虾仁',6,18],['金枪鱼罐头',5,24],['瘦牛肉',7,20],['希腊酸奶',3.5,9],['大豆/豆浆',1.5,12],['蛋白粉',18,75]];
+$('#proteinValue').innerHTML=[...PROTEIN_PRICES]
+ .map(([name,price,protein])=>({name,per10:price/protein*10}))
+ .sort((a,b)=>a.per10-b.per10)
+ .map(v=>`<p class="muted small">${v.name}：每 10g 蛋白约 ¥${v.per10.toFixed(2)}</p>`).join('')+
+ '<p class="muted small">价格为常见零售估算，各地有差异；宿舍/食堂优先鸡蛋、豆腐、牛奶。</p>';
+// 5) Plateau diagnosis from weekly average weight + intake
+function plateauCheck(){
+ const el=$('#plateauNote');if(!el)return;
+ const ws=[...state.weights].sort((a,b)=>a.date.localeCompare(b.date));
+ if(ws.length<7){el.textContent='体重记录满 7 天后，这里会用周均值判断是不是平台期（单日波动多是水分）。';return}
+ const avg=a=>a.reduce((s,w)=>s+w.kg,0)/a.length;
+ const last7=avg(ws.slice(-7)),prev7=avg(ws.slice(-14,-7).length?ws.slice(-14,-7):ws.slice(0,-7));
+ const diff=last7-prev7;
+ el.textContent=Math.abs(diff)<0.2?
+  `近7天周均 ${last7.toFixed(1)}kg，与前一周差 ${diff.toFixed(2)}kg：像平台期。先查记录漏记（油/酱/零食）、睡眠和步数，别急着大砍热量；要调每次只动 100-150 kcal。`:
+  `近7天周均 ${last7.toFixed(1)}kg，比前一周 ${diff>0?'+':''}${diff.toFixed(2)}kg：趋势在动，不算平台期，继续看周均别被单日数字吓到。`;}
+plateauCheck();

@@ -58,6 +58,34 @@
     <video id="scanVideo" playsinline hidden style="width:100%;max-height:280px;object-fit:cover;margin-top:10px"></video>
     <p id="barcodeResult" class="result"></p>
     <div id="foodResults" class="food-results"></div><p id="selectedFood" class="muted small"></p><ul id="entryList" class="entries"></ul>
+    <div class="panel-head" style="margin-top:18px"><h3>快速估量</h3><span class="muted">不称重也能记</span></div>
+    <div class="form-row" id="quickRow">
+      <button class="ghost" data-quick="rice,150">一拳米饭 ~150g</button>
+      <button class="ghost" data-quick="chicken,100">一掌鸡胸 ~100g</button>
+      <button class="ghost" data-quick="broccoli,200">两捧蔬菜 ~200g</button>
+      <button class="ghost" data-quick="egg,55">一个鸡蛋</button>
+      <button class="ghost" data-quick="oil,10">一勺油 ~10g</button>
+    </div>
+    <div class="form-row">
+      <label><input type="checkbox" id="oilTax"> 外食油税 +120 kcal</label>
+      <label><input type="checkbox" id="rawCooked"> 按生重记（熟重×0.75 换算）</label>
+    </div>
+    <div class="panel-head" style="margin-top:18px"><h3>食堂 / 外食模板</h3><span class="muted">轻食平替</span></div>
+    <div class="form-row">
+      <button class="ghost" data-template="canteen">食堂自选（饭+鸡腿+青菜）</button>
+      <button class="ghost" data-template="shaxian">沙县鸡腿饭</button>
+      <button class="ghost" data-template="malatang">麻辣烫（清汤多菜）</button>
+    </div>
+    <div class="panel-head" style="margin-top:18px"><h3>奶茶热量</h3><span class="muted">隐形热量</span></div>
+    <div class="form-row">
+      <select id="teaSize"><option value="350">中杯</option><option value="500">大杯</option></select>
+      <select id="teaSugar"><option value="0">不另外加糖</option><option value="60">三分糖</option>
+      <option value="110" selected>五分糖</option><option value="170">七分糖</option><option value="230">全糖</option></select>
+      <select id="teaTopping"><option value="0">无小料</option><option value="90">珍珠</option>
+      <option value="60">椰果/布丁</option><option value="140">奶盖</option></select>
+      <button id="teaBtn" class="ghost">算并加入</button>
+    </div>
+    <p id="teaResult" class="result"></p>
   </section>
 
   <section class="grid two">
@@ -91,6 +119,8 @@
       <div id="customRec"></div>
       <div class="panel-head" style="margin-top:20px"><h3>一周菜单</h3><button id="weekBtn" class="ghost small-btn">生成一周</button></div>
       <div id="weekMenu"></div>
+      <div class="panel-head" style="margin-top:20px"><h3>蛋白质性价比</h3><span class="muted">每 10g 蛋白多少钱（估算）</span></div>
+      <div id="proteinValue"></div>
       <div class="panel-head" style="margin-top:20px"><h3>为你补齐的食谱</h3><span class="muted">按今日缺口排序</span></div>
       <div class="form-row"><label>份量倍数
       <select id="servings"><option value="0.5">0.5 份</option><option value="1" selected>1 份</option>
@@ -113,6 +143,8 @@
       <label>今日饮水 ml<input name="waterMl" type="number" min="0" max="6000" step="50"></label>
       <button class="primary" type="submit">重新计算</button>
     </form>
+    <div class="panel-head" style="margin-top:20px"><h3>平台期诊断</h3><span class="muted">看周均，不看单日</span></div>
+    <p id="plateauNote" class="muted small"></p>
     <div class="panel-head" style="margin-top:20px"><h3>忌口 / 过敏</h3><span class="muted">推荐时避开</span></div>
     <div class="form-row"><input id="avoidInput" placeholder="如：虾 花生 牛奶（空格分隔）" style="flex:1">
     <button id="avoidBtn" class="ghost">保存</button></div>
