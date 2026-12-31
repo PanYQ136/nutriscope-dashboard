@@ -382,7 +382,22 @@ async function lookupBarcode(code){
 $('#barcodeBtn').onclick=()=>{const v=$('#barcodeInput').value.trim();if(v)lookupBarcode(v)};
 $('#scanBtn').onclick=async()=>{
  const el=$('#barcodeResult'),video=$('#scanVideo');
- if(!('BarcodeDetector' in window)){el.textContent='此浏览器不支持扫码（iPhone Safari 暂不支持），请手动输入条形码数字查询。';return}
+ if(!('BarcodeDetector' in window)){
+  // Fallback: ZXing JS decoder (works in iOS Edge/Safari via camera frames).
+  el.textContent='正在加载扫码引擎…';
+  try{
+   if(!window.ZXingBrowser)await new Promise((res,rej)=>{
+     const sc=document.createElement('script');
+     sc.src='https://unpkg.com/@zxing/browser@0.1.5/umd/zxing-browser.min.js';
+     sc.onload=res;sc.onerror=rej;document.head.appendChild(sc);});
+   video.hidden=false;
+   const reader=new window.ZXingBrowser.BrowserMultiFormatReader();
+   const controls=await reader.decodeFromVideoDevice(undefined,video,(result)=>{
+     if(result){controls.stop();video.hidden=true;
+       $('#barcodeInput').value=result.getText();lookupBarcode(result.getText());}});
+   el.textContent='把条形码对准摄像头…';
+  }catch(e){el.textContent='扫码引擎加载/摄像头失败：'+e.message+'，可手动输入条码数字。'}
+  return}
  try{
   const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});
   video.srcObject=stream;video.hidden=false;await video.play();
