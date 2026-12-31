@@ -410,3 +410,33 @@ img,canvas,video{max-width:100%}
 /* 10 已选食物提示条 */
 #selectedFood{min-height:20px;margin:4px 0 0}
 #selectedFood:not(:empty){background:rgba(77,107,79,.08);padding:8px 12px;border-left:3px solid var(--green)}
+
+/* ===== Layout 11-20: 食谱页整理 ===== */
+/* 11 目标输入网格：3列对齐、标签在上 */
+.target-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:12px}
+.target-grid label{font-size:13px;color:var(--muted)}
+.target-grid input{min-height:48px;font-size:16px;text-align:right;font-variant-numeric:tabular-nums}
+/* 12 预设按钮成组 */
+[data-preset]{min-height:44px;border-radius:20px;padding:8px 16px}
+[data-preset]:hover{border-color:var(--ink)}
+/* 13 推荐结果区与表单分隔 */
+#customRec{margin-top:var(--sp2);border-top:1px solid var(--line);padding-top:var(--sp2)}
+#customRec:empty{border:0;padding:0;margin:0}
+/* 14 食谱卡片：标题/标签/原料层级 */
+.recipe{padding:18px 0}
+.recipe h4{font-size:19px;margin-bottom:8px}
+.recipe p{margin:6px 0;line-height:1.65}
+.recipe button{min-height:44px;margin-top:8px}
+/* 15 周菜单表格感 */
+#weekMenu>div,#weekMenu li{padding:10px 0;border-bottom:1px solid var(--line);line-height:1.6}
+/* 16 蛋白性价比行对齐数字 */
+#proteinValue{font-variant-numeric:tabular-nums;line-height:1.9}
+/* 17 放纵/增肌区按钮组 */
+[data-snack]{min-height:44px}
+/* 18 份量选择行 */
+#servings{min-height:44px}
+/* 19 食谱页 panel-head 标题统一 20px */
+[data-page="recipes"] .panel-head h3{font-size:20px}
+/* 20 桌面食谱双列卡片间距 */
+@media(min-width:1024px){.recipe-list,#recipes{display:grid;grid-template-columns:1fr 1fr;gap:0 40px}}
+@media(max-width:640px){.target-grid{grid-template-columns:repeat(2,1fr)}}
