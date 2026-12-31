@@ -1,0 +1,81 @@
+import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js';
+import * as C from './calc.js';
+const $=s=>document.querySelector(s);
+const today=new Date().toISOString().slice(0,10);
+const defaultState={profile:{sex:'male',age:23,heightCm:175,weightKg:70,waistCm:82,activity:'light',goal:'maintain',waterMl:1200},
+ entries:[{foodId:'oats',grams:50,meal:'早餐',date:today},{foodId:'milk',grams:250,meal:'早餐',date:today},{foodId:'rice',grams:200,meal:'午餐',date:today},{foodId:'chicken',grams:120,meal:'午餐',date:today},{foodId:'broccoli',grams:200,meal:'午餐',date:today}],
+ history:[0.92,1.05,0.88,1.0,0.97,1.08].map((f,i)=>({date:new Date(Date.now()-(6-i)*864e5).toISOString().slice(0,10),factor:f}))};
+let state=JSON.parse(localStorage.getItem('nutriscope')||'null')||structuredClone(defaultState);
+const save=()=>localStorage.setItem('nutriscope',JSON.stringify(state));
+const foodById=id=>FOODS.find(f=>f.id===id);
+function computed(){
+ const p=state.profile,b=C.bmi(p.weightKg,p.heightCm),bmr=C.bmrMifflin(p),tdee=C.tdee(bmr,p.activity),kcal=C.targetCalories(tdee,p.goal);
+ const protein=C.proteinTarget(p),macros=C.macroTargets(kcal,protein);
+ const targets={kcal,proteinG:protein,fiber:28,sodium:2000,sugar:25,calcium:800,iron:p.sex==='female'?18:12,vitC:100,potassium:2000,water:p.sex==='female'?1500:1700,...macros};
+ const scaled=state.entries.filter(e=>e.date===today).map(e=>({...C.scaleFood(foodById(e.foodId),e.grams),meal:e.meal,foodId:e.foodId}));
+ const totals=C.sumEntries(scaled),cat={};
+ scaled.forEach(e=>cat[e.category]=(cat[e.category]||0)+e.grams);
+ return {p,b,bmr,tdee,kcal,targets,scaled,totals,cat,score:C.dietScore(totals,targets,cat)};
+}
+function metric(label,value,sub){return `<article class="metric"><span>${label}</span><b>${value}</b><span>${sub}</span></article>`}
+function bars(rows){return rows.map(([n,v,t,u])=>{const pct=Math.min(100,v/t*100);return `<div class="bar-row"><span>${n}</span><div class="bar"><i class="${v>t?'over':''}" style="width:${pct}%"></i></div><span>${Math.round(v)} / ${Math.round(t)} ${u}</span></div>`}).join('')}
+function drawWeek(x){
+ const c=$('#weekChart'),ctx=c.getContext('2d');c.width=c.clientWidth*2;c.height=440;ctx.scale(2,2);
+ const w=c.clientWidth,h=220,max=x.kcal*1.25,data=[...state.history.map(d=>({label:d.date.slice(5),v:x.kcal*d.factor})),{label:'今日',v:x.totals.kcal}];
+ ctx.strokeStyle='#b5502a';ctx.setLineDash([5,5]);const ty=h-24-(x.kcal/max)*(h-50);ctx.beginPath();ctx.moveTo(34,ty);ctx.lineTo(w-8,ty);ctx.stroke();ctx.setLineDash([]);
+ data.forEach((d,i)=>{const bw=(w-52)/data.length,bh=(d.v/max)*(h-50),px=38+i*bw;ctx.fillStyle=i===6?'#b5502a':'#4d6b4f';ctx.fillRect(px+5,h-24-bh,bw-12,bh);ctx.fillStyle='#20241f';ctx.font='11px sans-serif';ctx.fillText(d.label,px+4,h-7);ctx.fillText(Math.round(d.v),px+4,h-30-bh)});
+}
+function drawMacro(x){
+ const c=$('#macroChart'),ctx=c.getContext('2d'),vals=[x.totals.protein*4,x.totals.carbs*4,x.totals.fat*9],sum=vals.reduce((a,b)=>a+b,0)||1,colors=['#4d6b4f','#b98a2f','#b5502a'];let a=-Math.PI/2;
+ ctx.clearRect(0,0,220,220);vals.forEach((v,i)=>{const sweep=v/sum*Math.PI*2;ctx.beginPath();ctx.moveTo(110,110);ctx.arc(110,110,96,a,a+sweep);ctx.closePath();ctx.fillStyle=colors[i];ctx.fill();a+=sweep});
+ ctx.beginPath();ctx.arc(110,110,56,0,Math.PI*2);ctx.fillStyle='#fbf8f0';ctx.fill();ctx.fillStyle='#20241f';ctx.font='700 24px Georgia';ctx.textAlign='center';ctx.fillText(Math.round(x.totals.kcal),110,112);ctx.font='12px sans-serif';ctx.fillText('kcal',110,132);
+ $('#macroLegend').innerHTML=[['蛋白质',x.totals.protein,vals[0]/sum*100,'10–20%'],['碳水',x.totals.carbs,vals[1]/sum*100,'50–65%'],['脂肪',x.totals.fat,vals[2]/sum*100,'20–30%']]
+  .map(([n,g,p,r],i)=>`<li><i style="color:${colors[i]}">■</i> ${n} ${g.toFixed(0)}g · ${p.toFixed(0)}% <span class="muted">AMDR ${r}</span></li>`).join('');
+}
+function recipeNutrition(r){return C.sumEntries(r.items.map(([id,g])=>C.scaleFood(foodById(id),g)))}
+function render(){
+ const x=computed(),remain=x.kcal-x.totals.kcal;
+ $('#score').textContent=x.score;
+ $('#verdict').textContent=remain>250?`还可摄入约 ${Math.round(remain)} kcal`:remain<-150?`今日已超出约 ${Math.round(-remain)} kcal`:'今日能量接近目标';
+ const gaps=[];if(x.totals.protein<x.targets.proteinG*.8)gaps.push('蛋白质');if(x.totals.fiber<20)gaps.push('膳食纤维');if((x.cat.vegetable||0)<300)gaps.push('蔬菜');if(x.totals.calcium<600)gaps.push('钙');
+ $('#verdictSub').textContent=gaps.length?`优先补：${gaps.join('、')}。钠 ${Math.round(x.totals.sodium)}mg，糖 ${x.totals.sugar.toFixed(0)}g，GL ${x.totals.gl.toFixed(0)}。`:'主要缺口不明显，保持食物多样。';
+ $('#metricCards').innerHTML=[
+  metric('BMI',x.b.toFixed(1),`${C.bmiClassChina(x.b)} · 中国成人界值 18.5 / 24 / 28`),
+  metric('腰高比',C.waistHeightRatio(x.p.waistCm,x.p.heightCm).toFixed(2),'建议 < 0.50；腰围男 <90 / 女 <85 cm'),
+  metric('基础代谢 BMR',Math.round(x.bmr)+' kcal','Mifflin–St Jeor 公式估算'),
+  metric('每日总消耗 TDEE',Math.round(x.tdee)+' kcal',`目标摄入 ${Math.round(x.kcal)} kcal`),
+  metric('蛋白质目标',Math.round(x.targets.proteinG)+' g',`已摄入 ${x.totals.protein.toFixed(0)} g`),
+  metric('膳食纤维',x.totals.fiber.toFixed(1)+' g','目标 25–30 g'),
+  metric('饮水',x.p.waterMl+' ml',`目标 ${x.targets.water} ml`),
+  metric('能量密度',(x.totals.grams?x.totals.kcal/x.totals.grams:0).toFixed(2)+' kcal/g','越低通常饱腹感越划算')].join('');
+ $('#nutrientBars').innerHTML=bars([['能量',x.totals.kcal,x.kcal,'kcal'],['蛋白质',x.totals.protein,x.targets.proteinG,'g'],['碳水',x.totals.carbs,x.targets.carbG,'g'],['脂肪',x.totals.fat,x.targets.fatG,'g'],['纤维',x.totals.fiber,28,'g'],['钙',x.totals.calcium,800,'mg'],['铁',x.totals.iron,x.targets.iron,'mg'],['维生素C',x.totals.vitC,100,'mg'],['钾',x.totals.potassium,2000,'mg'],['钠（上限）',x.totals.sodium,2000,'mg'],['糖（控制）',x.totals.sugar,25,'g']]);
+ const pagodaTarget={grain:300,vegetable:400,fruit:275,protein:160,dairy:400,fat:40};
+ $('#pagoda').innerHTML=bars(Object.entries(pagodaTarget).map(([k,t])=>[CATEGORY_LABEL[k],x.cat[k]||0,t,'g']));
+ $('#entryList').innerHTML=x.scaled.map((e,i)=>`<li><span>${e.meal} · ${e.name} ${e.grams}g</span><span>${Math.round(e.kcal)} kcal <button data-del="${i}" class="ghost">删除</button></span></li>`).join('')||'<li>暂无记录</li>';
+ document.querySelectorAll('[data-del]').forEach(btn=>btn.onclick=()=>{const todays=state.entries.filter(e=>e.date===today);const target=todays[+btn.dataset.del];state.entries.splice(state.entries.indexOf(target),1);save();render()});
+ const ranked=RECIPES.map(r=>{const n=recipeNutrition(r);let s=0;
+   if(x.totals.protein<x.targets.proteinG)s+=Math.min(30,n.protein); if(x.totals.fiber<28)s+=n.fiber*2; if(x.totals.calcium<800)s+=n.calcium/20;
+   if(remain>0&&n.kcal>remain)s-=20; return {r,n,s}}).sort((a,b)=>b.s-a.s).slice(0,3);
+ $('#recipes').innerHTML=ranked.map(({r,n})=>`<article class="recipe"><h4>${r.name}</h4><div>${r.tags.map(t=>`<span class="tag">${t}</span>`).join('')}<span class="muted">${r.time} 分钟</span></div><p>${Math.round(n.kcal)} kcal · 蛋白 ${n.protein.toFixed(0)}g · 纤维 ${n.fiber.toFixed(1)}g · 钙 ${Math.round(n.calcium)}mg</p><p class="muted small">${r.steps}</p><button class="ghost" data-recipe="${r.id}">整份加入今日</button></article>`).join('');
+ document.querySelectorAll('[data-recipe]').forEach(btn=>btn.onclick=()=>{const r=RECIPES.find(v=>v.id===btn.dataset.recipe);r.items.forEach(([foodId,grams])=>state.entries.push({foodId,grams,meal:'晚餐',date:today}));save();render()});
+ const form=$('#profileForm');Object.entries(x.p).forEach(([k,v])=>{if(form.elements[k])form.elements[k].value=v});
+ drawWeek(x);drawMacro(x);
+}
+$('#foodSelect').innerHTML=FOODS.map(f=>`<option value="${f.id}">${f.name} · ${f.kcal} kcal/100g</option>`).join('');
+$('#addFood').onclick=()=>{state.entries.push({foodId:$('#foodSelect').value,grams:+$('#foodGrams').value||100,meal:$('#mealSelect').value,date:today});save();render();
+ const f=foodById($('#foodSelect').value),kcal=f.kcal*(+$('#foodGrams').value)/100,u=C.photoUncertainty(kcal);
+ $('#photoResult').textContent=`已入账 ${f.name}：约 ${Math.round(kcal)} kcal。若来自照片估算，合理区间约 ${u.low}–${u.high} kcal（±25%）。`;};
+$('#profileForm').onsubmit=e=>{e.preventDefault();const fd=new FormData(e.target);state.profile={sex:fd.get('sex'),age:+fd.get('age'),heightCm:+fd.get('heightCm'),weightKg:+fd.get('weightKg'),waistCm:+fd.get('waistCm'),activity:fd.get('activity'),goal:fd.get('goal'),waterMl:+fd.get('waterMl')};save();render()};
+let photoFile=null;
+$('#photoInput').onchange=e=>{photoFile=e.target.files[0];if(!photoFile)return;const img=$('#photoPreview');img.src=URL.createObjectURL(photoFile);img.hidden=false;$('#photoResult').textContent='照片已载入。识别候选出现后，请校正食物与克数再入账。'};
+$('#analyzePhoto').onclick=async()=>{const url=$('#photoEndpoint').value.trim();
+ if(!photoFile){$('#photoResult').textContent='先选择一张食物照片。';return}
+ if(!url){$('#photoResult').textContent='未配置识别服务：请在上方手动选择最接近的食物并校正克数。本地模型接入格式见 docs/photo-recognition.md。';return}
+ try{const fd=new FormData();fd.append('image',photoFile);const res=await fetch(url,{method:'POST',body:fd});const data=await res.json();
+  $('#photoResult').textContent='识别候选：'+(data.items||[]).map(i=>`${i.name} ${i.grams}g（置信度 ${Math.round((i.confidence||0)*100)}%）`).join('；')+'。请校正后入账。';
+ }catch(err){$('#photoResult').textContent='识别服务调用失败：'+err.message}};
+$('#exportBtn').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'}));a.download='nutriscope-data.json';a.click()};
+$('#importFile').onchange=async e=>{state=JSON.parse(await e.target.files[0].text());save();render()};
+addEventListener('resize',()=>render());
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+render();

@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>食衡 NutriScope · 本地营养仪表盘</title>
+<meta name="description" content="本地优先、开源的营养管理仪表盘：指标公式、趋势图、食谱推荐与拍照估算。">
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#f4efe4">
+<link rel="stylesheet" href="css/style.css">
+</head><body>
+<header class="top">
+  <div><p class="kicker">LOCAL-FIRST · OPEN SOURCE</p><h1>食衡 <span>NutriScope</span></h1></div>
+  <div class="top-actions"><button id="exportBtn" class="ghost">导出数据</button><label class="ghost file">导入<input id="importFile" type="file" accept="application/json" hidden></label></div>
+</header>
+<main>
+  <section class="hero panel">
+    <div><p class="kicker">今日结论</p><h2 id="verdict">—</h2><p id="verdictSub" class="muted">—</p></div>
+    <div class="score"><strong id="score">—</strong><span>膳食评分 / 100</span><small>透明公式 · 非临床诊断</small></div>
+  </section>
+
+  <section class="grid metrics" id="metricCards"></section>
+
+  <section class="grid two">
+    <article class="panel"><div class="panel-head"><h3>近 7 天能量</h3><span class="muted">摄入 vs 目标</span></div><canvas id="weekChart" height="220"></canvas></article>
+    <article class="panel"><div class="panel-head"><h3>宏量营养素供能</h3><span class="muted">中国 AMDR 对照</span></div><div class="donut-wrap"><canvas id="macroChart" width="220" height="220"></canvas><ul id="macroLegend"></ul></div></article>
+  </section>
+
+  <section class="grid two">
+    <article class="panel"><div class="panel-head"><h3>营养素达成率</h3><span class="muted">今日 / 目标</span></div><div id="nutrientBars"></div></article>
+    <article class="panel"><div class="panel-head"><h3>膳食宝塔对照</h3><span class="muted">食物类别克数</span></div><div id="pagoda"></div></article>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><h3>记录一餐</h3><span class="muted">手动 / 拍照后校正</span></div>
+    <div class="form-row">
+      <select id="foodSelect" aria-label="食物"></select>
+      <label>克数 <input id="foodGrams" type="number" min="1" max="2000" value="150"></label>
+      <select id="mealSelect"><option>早餐</option><option selected>午餐</option><option>晚餐</option><option>加餐</option></select>
+      <button id="addFood" class="primary">加入今日</button>
+    </div>
+    <ul id="entryList" class="entries"></ul>
+  </section>
+
+  <section class="grid two">
+    <article class="panel">
+      <div class="panel-head"><h3>拍照估算</h3><span class="muted">先识别候选，再人工校正克数</span></div>
+      <label class="drop">📷 拍摄 / 选择食物照片<input id="photoInput" type="file" accept="image/*" capture="environment" hidden></label>
+      <img id="photoPreview" alt="食物照片预览" hidden>
+      <p class="muted small">单张照片热量估算研究误差约 ±25%。本页不伪造 AI 结果：可选填你自己的本地识别服务地址（返回 JSON items），否则用上方食物表校正后入账，区间会同步显示。</p>
+      <div class="form-row"><input id="photoEndpoint" placeholder="可选：http://localhost:8000/analyze" aria-label="识别服务地址"><button id="analyzePhoto" class="ghost">调用识别服务</button></div>
+      <p id="photoResult" class="result"></p>
+    </article>
+    <article class="panel">
+      <div class="panel-head"><h3>为你补齐的食谱</h3><span class="muted">按今日缺口排序</span></div>
+      <div id="recipes"></div>
+    </article>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><h3>个人参数</h3><span class="muted">只存本机浏览器</span></div>
+    <form id="profileForm" class="profile">
+      <label>性别<select name="sex"><option value="male">男</option><option value="female">女</option></select></label>
+      <label>年龄<input name="age" type="number" min="18" max="100"></label>
+      <label>身高 cm<input name="heightCm" type="number" min="120" max="220"></label>
+      <label>体重 kg<input name="weightKg" type="number" step="0.1" min="30" max="250"></label>
+      <label>腰围 cm<input name="waistCm" type="number" step="0.1" min="40" max="200"></label>
+      <label>活动<select name="activity"><option value="sedentary">久坐 1.2</option><option value="light">轻体力 1.4</option><option value="moderate">中体力 1.7</option><option value="heavy">重体力 2.0</option></select></label>
+      <label>目标<select name="goal"><option value="lose">减脂</option><option value="maintain">维持</option><option value="gain">增肌</option></select></label>
+      <label>今日饮水 ml<input name="waterMl" type="number" min="0" max="6000" step="50"></label>
+      <button class="primary" type="submit">重新计算</button>
+    </form>
+    <p class="muted small">成人一般健康人群的规划工具，不替代医生/注册营养师建议。孕期、儿童、肾病、糖尿病用药等情况请先咨询专业人员。</p>
+  </section>
+</main>
+<footer>食衡 NutriScope · 数据默认不出本机 · 公式与来源见 <code>docs/indicators.md</code></footer>
+<script type="module" src="js/app.js"></script>
+</body></html>

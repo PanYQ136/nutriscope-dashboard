@@ -1,0 +1,52 @@
+# 食衡 NutriScope
+
+本地优先、开源的营养管理仪表盘。手机和电脑都能用，数据默认只存本机浏览器，不注册、不上云。
+
+![status](https://img.shields.io/badge/status-MVP-green) ![license](https://img.shields.io/badge/license-MIT-blue)
+
+## 功能（MVP）
+
+- **指标计算**：BMI（中国界值）、腰高比、BMR（Mifflin–St Jeor）、TDEE、目标热量、蛋白质目标、宏量供能比（中国 AMDR 对照）。
+- **今日仪表盘**：膳食评分（透明公式）、能量/蛋白/纤维/钙/铁/维C/钾/钠/糖达成率、膳食宝塔类别对照、GL 血糖负荷、能量密度。
+- **趋势图**：近 7 天能量柱状图（目标虚线）、宏量供能环形图。
+- **记录饮食**：内置食物表选食物 + 克数入账；整份食谱一键加入；数据导出/导入 JSON。
+- **食谱推荐**：按今日缺口（蛋白/纤维/钙/剩余热量）给内置食谱排序，并显示每份营养。
+- **拍照估算**：拍摄/上传照片预览；可接入你自己的本地识别服务（接口见 `docs/photo-recognition.md`），结果以 ±25% 区间呈现并要求校正克数——不伪造 AI 精度。
+- **PWA**：可安装到手机主屏幕，离线可用（Service Worker 缓存）。
+
+## 本地运行
+
+任选一种：
+
+```bash
+# 方式一：Python 静态服务（电脑）
+python3 -m http.server 8080
+# 打开 http://localhost:8080
+
+# 方式二：Docker（电脑/家用服务器）
+docker compose up -d
+# 打开 http://localhost:8080
+```
+
+手机访问：同一局域网打开 `http://<电脑局域网IP>:8080`。注意浏览器对相机/PWA 安装要求 HTTPS 或 localhost；局域网 http 下可用相册选图，或用 Tailscale Serve / mkcert 自签证书开启 HTTPS。
+
+## 文档
+
+- [指标体系与公式](docs/indicators.md) — 一级/二级/三级指标、公式、图表设计、参考来源
+- [拍照识别方案](docs/photo-recognition.md) — 本地模型 / BYOK / 手动校正三条路线与接口
+- [数据来源与许可证](docs/data-sources.md) — USDA、Open Food Facts、中国食物成分表的使用边界
+- [路线图](docs/roadmap.md)
+
+## 测试
+
+```bash
+npm test   # node --test，覆盖 BMI/BMR/TDEE/食物缩放/GL/拍照区间
+```
+
+## 免责声明
+
+成人一般健康人群的规划工具，内置食物营养为取整估算值。不是医疗器械，不提供诊断或治疗建议；孕期、儿童、慢性病或用药人群请咨询医生/注册营养师。
+
+## License
+
+MIT
