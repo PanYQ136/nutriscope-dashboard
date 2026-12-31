@@ -138,20 +138,23 @@ function avoided(f){return state.avoid.some(a=>a&&(f.name.includes(a)||(f.zh||''
 function showFoodResults(q=''){
  let hits=ALL_FOODS.filter(f=>!avoided(f)&&(!q||f.name.toLowerCase().includes(q)||(f.zh||'').includes(q)));
  const _rank=f=>f.id.startsWith('cn-')||f.id.startsWith('brand-')?0:1;
- hits.sort((a,b)=>(state.favorites.includes(b.id)?1:0)-(state.favorites.includes(a.id)?1:0)||_rank(a)-_rank(b));
+ const _pre=f=>q&&(f.name.toLowerCase().startsWith(q)||(f.zh||'').startsWith(q))?0:1;
+ hits.sort((a,b)=>(state.favorites.includes(b.id)?1:0)-(state.favorites.includes(a.id)?1:0)||_pre(a)-_pre(b)||_rank(a)-_rank(b)||a.name.length-b.name.length);
  hits=hits.slice(0,20);
- $('#foodResults').innerHTML=hits.map(f=>`<button class="ghost food-hit" data-food="${f.id}">${state.favorites.includes(f.id)?'★ ':''}${f.name}${f.zh?` <span class="muted">${f.zh.split(' ')[0]}</span>`:''} <span class="muted">${Math.round(f.kcal)} kcal · 蛋白 ${(+f.protein).toFixed(1)}g · 纤维 ${(+f.fiber).toFixed(1)}g /100g${f.source?' · '+f.source:''}</span></button>`).join('')||'<p class="muted small">没找到，换个关键词试试（中英文都可以）</p>';
+ $('#foodResults').innerHTML=(q?`<p class="muted small" style="flex-basis:100%">找到 ${hits.length} 条（中文/品牌优先，★收藏置顶）</p>`:'')+hits.map(f=>`<button class="ghost food-hit" data-food="${f.id}">${state.favorites.includes(f.id)?'★ ':''}${f.name}${f.zh?` <span class="muted">${f.zh.split(' ')[0]}</span>`:''} <span class="muted">${Math.round(f.kcal)} kcal · 蛋白 ${(+f.protein).toFixed(1)}g · 纤维 ${(+f.fiber).toFixed(1)}g /100g${f.source?' · '+f.source:''}</span></button>`).join('')||'<p class="muted small">没找到，换个关键词试试（中英文都可以）</p>';
  document.querySelectorAll('[data-food]').forEach(b=>b.onclick=()=>{selectedFoodId=b.dataset.food;const f=foodById(selectedFoodId);
   $('#selectedFood').innerHTML=`已选：${f.name} · 蛋白 ${f.protein}g 碳水 ${f.carbs}g 脂肪 ${f.fat}g /100g${f.fdcId?' · USDA FDC '+f.fdcId:''} <button class="ghost small-btn" id="favBtn">${state.favorites.includes(f.id)?'★ 已收藏':'☆ 收藏'}</button>`;
   $('#favBtn').onclick=()=>{state.favorites=state.favorites.includes(f.id)?
    state.favorites.filter(v=>v!==f.id):[...state.favorites,f.id];save();showFoodResults($('#foodSearch').value.trim().toLowerCase());};});
 }
-$('#foodSearch').oninput=e=>showFoodResults(e.target.value.trim().toLowerCase());
+let _sqT;$('#foodSearch').oninput=e=>{clearTimeout(_sqT);const v=e.target.value.trim().toLowerCase();_sqT=setTimeout(()=>showFoodResults(v),120)};
 Promise.allSettled([fetch('data/foods-usda.json').then(r=>r.json()),fetch('data/foods-tw.json').then(r=>r.json())]).then(([u,t])=>{
  const usda=u.status==='fulfilled'?u.value.foods.map(f=>({...f,source:'USDA SR Legacy'})):[];
  const tw=t.status==='fulfilled'?t.value.map(f=>({...f,zh:f.alias||'',category:'other'})):[];
  ALL_FOODS=[...FOODS,...BRAND_FOODS,...CN_FOODS,...tw,...usda];showFoodResults();render()});
 showFoodResults();
+$('#foodSearch').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#addFood').click()}});
+$('#foodGrams').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#addFood').click()}});
 $('#addFood').onclick=()=>{let g=Math.min(2000,Math.max(1,+$('#foodGrams').value||100));if($('#rawCooked').checked)g=Math.round(g/0.75);state.entries.push({foodId:selectedFoodId,grams:g,meal:$('#mealSelect').value,date:today});save();render();toast('已加入今日');
  const f=foodById(selectedFoodId),kcal=f.kcal*(+$('#foodGrams').value)/100,u=C.photoUncertainty(kcal);
  $('#photoResult').textContent=`已入账 ${f.name}：约 ${Math.round(kcal)} kcal。若来自照片估算，合理区间约 ${u.low}–${u.high} kcal（±25%）。`;};
@@ -400,7 +403,7 @@ async function lookupBarcode(code){
   el.textContent=`${name}：${Math.round(food.kcal)} kcal · 蛋白 ${food.protein}g /100g，已选中，填克数加入今日。`;
   showFoodResults('');
  }catch(e){el.textContent='查询失败（网络或条码问题）：'+e.message}}
-$('#barcodeBtn').onclick=()=>{const v=$('#barcodeInput').value.trim();if(v)lookupBarcode(v)};
+$('#barcodeBtn').onclick=()=>{const v=$('#barcodeInput').value.trim();if(!/^\d{8,14}$/.test(v)){$('#barcodeResult').textContent='条形码应为 8–14 位数字。';return}lookupBarcode(v)};
 $('#scanBtn').onclick=async()=>{
  const el=$('#barcodeResult'),video=$('#scanVideo');
  if(!('BarcodeDetector' in window)){
@@ -453,7 +456,7 @@ function showDishes(q=''){
   state.customFoods=state.customFoods.filter(f=>f.id!==food.id);state.customFoods.push(food);
   selectedFoodId=food.id;save();setTab('log');showFoodResults('');
   $('#selectedFood').textContent='已选 '+d[0]+'，填克数加入今日（数值为规划估算）';});}
-$('#dishSearch').oninput=e=>showDishes(e.target.value.trim());
+let _dqT;$('#dishSearch').oninput=e=>{clearTimeout(_dqT);const v=e.target.value.trim();_dqT=setTimeout(()=>showDishes(v),120)};
 showDishes();
 
 // ===== Weekly menu + shopping list =====
@@ -492,7 +495,7 @@ $('#syncOut').onclick=async()=>{
  $('#syncText').value=code;
  try{await navigator.clipboard.writeText(code);$('#syncText').placeholder='同步码已复制';}catch{}};
 $('#syncIn').onclick=()=>{
- try{const data=JSON.parse(decodeURIComponent(escape(atob($('#syncText').value.trim()))));
+ try{if(!$('#syncText').value.trim())throw new Error('先粘贴同步码');const data=JSON.parse(decodeURIComponent(escape(atob($('#syncText').value.trim()))));
   if(!data.profile||!Array.isArray(data.entries))throw new Error('格式不对');
   state=data;save();location.reload();}
  catch(e){alert('同步码无效：'+e.message)}};
@@ -506,7 +509,7 @@ $('#themeBtn').onclick=()=>{
 $('#copyYesterday').onclick=()=>{
  const y=localDate(new Date(Date.now()-864e5));
  const items=state.entries.filter(e=>e.date===y&&!e.demo);
- if(!items.length){alert('昨天没有可复制的记录（演示记录不复制）');return}
+ if(!items.length){toast('昨天没有可复制的记录（演示记录不复制）');return}
  items.forEach(e=>state.entries.push({...e,date:today,demo:false}));
  save();render();};
 let lastDeleted=null;
@@ -531,7 +534,7 @@ $('#avoidInput').value=(state.avoid||[]).join(' ');
 $('#avoidBtn').onclick=()=>{
  state.avoid=$('#avoidInput').value.trim().split(/\s+/).filter(Boolean);save();
  showFoodResults('');render();
- alert(state.avoid.length?'已保存忌口：'+state.avoid.join('、')+'，搜索和推荐会避开':'忌口已清空');};
+ toast(state.avoid.length?'已保存忌口：'+state.avoid.join('、'):'忌口已清空');};
 $('#csvBtn').onclick=()=>{
  const rows=[['日期','餐次','食物','克数','热量kcal','蛋白质g','碳水g','脂肪g','纤维g','钠mg']];
  [...state.entries].sort((a,b)=>a.date.localeCompare(b.date)).forEach(e=>{
@@ -652,7 +655,7 @@ document.querySelectorAll('[data-snack]').forEach(b=>b.onclick=()=>{
 // ===== Multi-source online search: Open Food Facts + wger (merged, source-tagged) =====
 $('#onlineSearch').onclick=async()=>{
  const q=$('#foodSearch').value.trim();
- if(!q){alert('先在搜索框输入食物名（如 霸王茶姬 / cola / 鸡胸）');return}
+ if(!q){toast('先在搜索框输入食物名（如 霸王茶姬 / cola / 鸡胸）');$('#foodSearch').focus();return}
  const box=$('#foodResults');box.innerHTML='<p class="muted small">多源联网搜索中（USDA 全库含品牌食品 + Open Food Facts + wger + Fruityvice）…</p>';
  const found=[];
  // Open Food Facts search
@@ -706,7 +709,7 @@ $('#onlineSearch').onclick=async()=>{
 $('#usdaKey').value=localStorage.getItem('nutriscope-usda-key')||'';
 $('#usdaKeyBtn').onclick=()=>{
  localStorage.setItem('nutriscope-usda-key',$('#usdaKey').value.trim());
- alert($('#usdaKey').value.trim()?'USDA API Key 已保存（只存本机）':'已清空，使用 DEMO_KEY（每小时限流）');};
+ toast($('#usdaKey').value.trim()?'USDA API Key 已保存（只存本机）':'已清空，使用 DEMO_KEY（每小时限流）');};
 
 // ===== Offline mode: grey out online-only features with a clear toast =====
 const ONLINE_ONLY=['#onlineSearch','#barcodeBtn','#scanBtn','#localModel','#analyzePhoto'];
