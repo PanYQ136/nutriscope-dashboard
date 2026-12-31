@@ -23,7 +23,7 @@
     </div>
     <div id="todayModules">
     <section class="hero panel module" data-module="hero" data-label="今日结论">
-      <div><p class="kicker">今日结论</p><h2 id="verdict">—</h2><p id="verdictSub" class="muted">—</p></div>
+      <div><p class="kicker">今日结论</p><h2 id="verdict">—</h2><p id="verdictSub" class="muted">—</p><p id="satietyNote" class="muted small"></p></div>
       <div class="score"><strong id="score">—</strong><span>膳食评分 / 100</span><small>透明公式 · 非临床诊断</small></div>
     </section>
     <section class="module" data-module="main" data-label="核心指标"><div class="grid metrics" id="metricMain"></div></section>
@@ -121,6 +121,16 @@
       <div id="weekMenu"></div>
       <div class="panel-head" style="margin-top:20px"><h3>蛋白质性价比</h3><span class="muted">每 10g 蛋白多少钱（估算）</span></div>
       <div id="proteinValue"></div>
+      <div class="panel-head" style="margin-top:20px"><h3>放纵餐计划</h3><span class="muted">计划内放纵，不暴食</span></div>
+      <div id="cheatPlan"></div>
+      <div class="panel-head" style="margin-top:20px"><h3>增肌加餐</h3><span class="muted">3 正餐 + 3 加餐</span></div>
+      <div class="form-row">
+        <button class="ghost" data-snack="milk,300">加餐：牛奶 300ml</button>
+        <button class="ghost" data-snack="yogurt,200">加餐：酸奶 200g</button>
+        <button class="ghost" data-snack="banana,120">加餐：香蕉+花生酱</button>
+        <button class="ghost" data-snack="egg,110">加餐：2 个鸡蛋</button>
+      </div>
+      <p class="muted small">增肌吃不下时优先液体蛋白（牛奶/酸奶），单顿别硬塞；加餐间隔 2.5-3 小时。</p>
       <div class="panel-head" style="margin-top:20px"><h3>为你补齐的食谱</h3><span class="muted">按今日缺口排序</span></div>
       <div class="form-row"><label>份量倍数
       <select id="servings"><option value="0.5">0.5 份</option><option value="1" selected>1 份</option>
@@ -143,6 +153,12 @@
       <label>今日饮水 ml<input name="waterMl" type="number" min="0" max="6000" step="50"></label>
       <button class="primary" type="submit">重新计算</button>
     </form>
+    <div class="panel-head" style="margin-top:20px"><h3>特殊模式</h3><span class="muted">先满足，再控制</span></div>
+    <div class="form-row">
+      <label><input type="checkbox" id="modePeriod"> 经期模式（目标 +150 kcal）</label>
+      <label><input type="checkbox" id="modeNight"> 熬夜模式（预留夜宵 200 kcal）</label>
+    </div>
+    <p id="modeNote" class="muted small"></p>
     <div class="panel-head" style="margin-top:20px"><h3>平台期诊断</h3><span class="muted">看周均，不看单日</span></div>
     <p id="plateauNote" class="muted small"></p>
     <div class="panel-head" style="margin-top:20px"><h3>忌口 / 过敏</h3><span class="muted">推荐时避开</span></div>

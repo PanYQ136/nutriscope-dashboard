@@ -593,3 +593,43 @@ function plateauCheck(){
   `近7天周均 ${last7.toFixed(1)}kg，与前一周差 ${diff.toFixed(2)}kg：像平台期。先查记录漏记（油/酱/零食）、睡眠和步数，别急着大砍热量；要调每次只动 100-150 kcal。`:
   `近7天周均 ${last7.toFixed(1)}kg，比前一周 ${diff>0?'+':''}${diff.toFixed(2)}kg：趋势在动，不算平台期，继续看周均别被单日数字吓到。`;}
 plateauCheck();
+
+// ===== Satiety score, period/night modes, cheat plan, gain snacks =====
+state.modes=state.modes||{period:false,night:false};
+$('#modePeriod').checked=state.modes.period;$('#modeNight').checked=state.modes.night;
+function modeNote(){
+ const tips=[];
+ if(state.modes.period)tips.push('经期模式：目标已放宽 150 kcal，拉高碳水+脂肪稳食欲，热饮保暖；体重涨 1-2kg 多是水分，别砍热量。');
+ if(state.modes.night)tips.push('熬夜模式：预留 200 kcal 夜宵（温牛奶/鸡蛋/半根香蕉）；先喝温水等 10 分钟分真饿还是嘴馋。');
+ $('#modeNote').textContent=tips.join(' ')||'经期/熬夜时打开，目标自动放宽，先满足再控制，防暴食。';}
+$('#modePeriod').onchange=e=>{state.modes.period=e.target.checked;save();modeNote();render();};
+$('#modeNight').onchange=e=>{state.modes.night=e.target.checked;save();modeNote();render();};
+modeNote();
+// satiety: protein + fiber + food volume per 1000 kcal
+const _renderSatiety=()=>{
+ const x=computed();const t=x.totals;
+ const grams=state.entries.filter(e=>e.date===today).reduce((s,e)=>s+e.grams,0);
+ const per1000=t.kcal>0?1000/t.kcal:0;
+ const score=Math.min(100,Math.round((t.protein*per1000)*1.2+(t.fiber*per1000)*2.2+(grams*per1000)/18));
+ const el=$('#satietyNote');if(!el)return;
+ el.textContent=t.kcal<200?'饱腹感：记录太少还看不出。':
+  `饱腹感 ${score}/100（蛋白+纤维+食物体积）：${score>=70?'很顶饿，下午不容易找零食':score>=45?'中等，饿了先加蛋白或蔬菜体积':'偏低，容易饿馋——加蛋白、纤维和蔬菜体积，别只加热量'}`;};
+setInterval(_renderSatiety,4000);_renderSatiety();
+// cheat meal plan: weekly budget from daily deficit
+function cheatPlan(){
+ const x=computed();const daily=x.kcal;
+ const deficit=Math.max(0,x.tdee-daily);
+ const budget=Math.round(deficit*7*0.5/50)*50;
+ $('#cheatPlan').innerHTML=deficit>0?
+  `<p class="muted small">按当前缺口（约 ${Math.round(deficit)} kcal/天），每周可安排 1 顿放纵餐，预算约 <b>${budget} kcal</b>（用掉一周缺口的一半，仍保持减脂）。计划内吃，不补偿、不液断，第二天正常吃+走动。</p>
+   <button class="ghost" id="cheatBtn">记录一顿放纵餐（${budget} kcal）</button>`:
+  '<p class="muted small">当前不是减脂缺口状态，不需要放纵餐预算；想吃就正常吃，记下来即可。</p>';
+ const btn=$('#cheatBtn');if(btn)btn.onclick=()=>{
+  const food={id:'cheat',name:'放纵餐（计划内）',category:'protein',kcal:budget/5,protein:8,carbs:12,fat:6,
+   fiber:1,sodium:800,sugar:8,calcium:80,iron:2,vitC:5,potassium:300,gi:60};
+  state.customFoods=state.customFoods.filter(f=>f.id!=='cheat');state.customFoods.push(food);
+  state.entries.push({foodId:'cheat',grams:500,meal:'晚餐',date:today});save();render();};}
+cheatPlan();
+document.querySelectorAll('[data-snack]').forEach(b=>b.onclick=()=>{
+ const [foodId,g]=b.dataset.snack.split(',');
+ state.entries.push({foodId,grams:+g,meal:'加餐',date:today});save();render();});
