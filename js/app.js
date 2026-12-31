@@ -238,7 +238,9 @@ function syncPeriodUI(){
  $('#periodStart').value=state.period.start;$('#periodEnd').value=state.period.end;
  $('#periodStart').max=today;$('#periodEnd').max=today;}
 document.querySelectorAll('[data-period]').forEach(b=>b.onclick=()=>{
- state.period.type=b.dataset.period;save();syncPeriodUI();render();});
+ state.period.type=b.dataset.period;save();document.body.classList.add('first-load');
+setTimeout(()=>document.body.classList.remove('first-load'),1600);
+syncPeriodUI();render();});
 $('#periodStart').onchange=e=>{if(e.target.value){state.period.start=e.target.value;
  if(state.period.start>state.period.end)state.period.end=state.period.start;save();syncPeriodUI();render();}};
 $('#periodEnd').onchange=e=>{if(e.target.value){state.period.end=e.target.value;
@@ -270,7 +272,8 @@ function initCollapse(){
      mod.classList.toggle('closed');
      saved[mod.dataset.module]=mod.classList.contains('closed');
      localStorage.setItem('nutriscope-collapsed',JSON.stringify(saved));
-     if(!mod.classList.contains('closed'))render();};
+     if(!mod.classList.contains('closed')&&mod.dataset.module==='charts'){
+       const x=computed();drawWeek(x,periodData(x));drawMacro(x);}
    btn.onclick=e=>{e.stopPropagation();toggle();};
    const head=mod.querySelector('.panel-head, .module-tagrow');
    if(head){head.style.cursor='pointer';head.onclick=toggle;}});
