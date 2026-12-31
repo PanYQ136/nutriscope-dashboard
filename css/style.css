@@ -160,3 +160,6 @@ section.hero.module{display:flex;justify-content:space-between;align-items:cente
 .custom-period input{width:70px;padding:6px 8px}
 .custom-period select{padding:6px 8px}
 .custom-period input[type="date"]{width:auto;padding:8px 10px;font-size:15px}
+[hidden]{display:none!important}
+.custom-period{flex-wrap:wrap}
+#periodNote{flex-basis:100%}
