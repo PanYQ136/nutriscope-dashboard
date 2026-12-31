@@ -33,7 +33,7 @@ function computed(){
 function metric(label,value,sub,ratio=0,status='ok'){
  const pct=Math.max(0,Math.min(100,ratio*100));
  return `<article class="metric ${status}" style="--p:${pct}%"><span>${label}</span><b>${value}</b><span>${sub} · <b class="pct">${Math.round(ratio*100)}%</b></span></article>`}
-function bars(rows){return rows.map(([n,v,t,u])=>{const pct=Math.min(100,v/t*100);return `<div class="bar-row"><span>${n}</span><div class="bar"><i class="${v>t?'over':''}" style="width:${pct}%"></i></div><span>${Math.round(v)} / ${Math.round(t)} ${u}</span></div>`}).join('')}
+function bars(rows){return rows.map(([n,v,t,u])=>{const pct=Math.min(100,v/t*100);return `<div class="bar-row"><span>${n}</span><div class="bar"><i class="${v>t?'over':''}" style="--w:${pct}%"></i></div><span>${Math.round(v)} / ${Math.round(t)} ${u}</span></div>`}).join('')}
 function drawWeek(x,pd){
  const c=$('#weekChart'),ctx=c.getContext('2d');c.width=c.clientWidth*2;c.height=440;ctx.scale(2,2);
  const w=c.clientWidth,h=220,max=x.kcal*1.25,data=(pd?pd.series:[{label:'今日',v:x.totals.kcal}]);

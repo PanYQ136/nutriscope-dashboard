@@ -191,3 +191,24 @@ button:active{transform:scale(.97)}
 .score strong{display:inline-block}
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+@keyframes barGrow{from{width:0}to{width:var(--w,0%)}}
+.bar i{width:var(--w,0%);animation:barGrow .8s cubic-bezier(.22,1,.36,1) both}
+.bar-row{animation:rise .45s ease both}
+.bar-row:nth-child(2){animation-delay:.04s}.bar-row:nth-child(3){animation-delay:.08s}
+.bar-row:nth-child(4){animation-delay:.12s}.bar-row:nth-child(5){animation-delay:.16s}
+.bar-row:nth-child(6){animation-delay:.2s}.bar-row:nth-child(7){animation-delay:.24s}
+.bar-row:nth-child(8){animation-delay:.28s}.bar-row:nth-child(9){animation-delay:.32s}
+.bar-row:nth-child(10){animation-delay:.36s}.bar-row:nth-child(11){animation-delay:.4s}
+.bar-row:nth-child(2) .bar i{animation-delay:.04s}.bar-row:nth-child(3) .bar i{animation-delay:.08s}
+.bar-row:nth-child(4) .bar i{animation-delay:.12s}.bar-row:nth-child(5) .bar i{animation-delay:.16s}
+.bar-row:nth-child(6) .bar i{animation-delay:.2s}.bar-row:nth-child(7) .bar i{animation-delay:.24s}
+.bar-row:nth-child(8) .bar i{animation-delay:.28s}.bar-row:nth-child(9) .bar i{animation-delay:.32s}
+.bar-row:nth-child(10) .bar i{animation-delay:.36s}.bar-row:nth-child(11) .bar i{animation-delay:.4s}
+.metric{animation:rise .5s ease both}
+.metric:nth-child(2){animation-delay:.06s}.metric:nth-child(3){animation-delay:.12s}
+.metric:nth-child(4){animation-delay:.18s}
+.entries li,.recipe,.food-hit,.candidate{animation:rise .4s ease both}
+.entries li:nth-child(2),.recipe:nth-child(2){animation-delay:.05s}
+.entries li:nth-child(3),.recipe:nth-child(3){animation-delay:.1s}
+.entries li:nth-child(4),.recipe:nth-child(4){animation-delay:.15s}
+canvas{animation:rise .6s ease both}
