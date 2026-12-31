@@ -721,6 +721,7 @@ applyOfflineState();
 document.querySelectorAll('[data-wxlink]').forEach(b=>b.onclick=async()=>{
  const link='#小程序://'+b.dataset.wxlink;
  try{await navigator.clipboard.writeText(link);
-  b.textContent='已复制，去微信粘贴发送';}
+  b.textContent='已复制，正在打开微信…';
+  setTimeout(()=>{location.href='weixin://';},400);}
  catch{prompt('复制这个链接到微信发送：',link);}
  setTimeout(()=>b.textContent='复制'+b.dataset.wxlink+'小程序链接',3000);});
