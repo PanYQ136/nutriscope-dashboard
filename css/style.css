@@ -218,3 +218,9 @@ body.first-load canvas{animation:rise .6s ease both}
 .module.animating .bar-row{animation:rise .45s ease both}
 .module.animating .metric{animation:rise .5s ease both}
 .module.animating canvas{animation:rise .6s ease both}
+@keyframes fillGrow{from{width:0}to{width:var(--p,0%)}}
+body.first-load .metric::before,body.first-load .hero::before,
+.module.animating .metric::before{animation:fillGrow .9s cubic-bezier(.22,1,.36,1) both}
+.metric:nth-child(2)::before{animation-delay:.06s}
+.metric:nth-child(3)::before{animation-delay:.12s}
+.metric:nth-child(4)::before{animation-delay:.18s}
