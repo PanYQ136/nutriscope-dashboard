@@ -192,7 +192,7 @@ syncTargetInputs();
 // --- Collapsible Today modules: header stays, body folds. State persisted. ---
 function initCollapse(){
  let saved={};try{saved=JSON.parse(localStorage.getItem('nutriscope-collapsed')||'{}')}catch{}
- document.querySelectorAll('#todayModules .module').forEach(mod=>{
+ document.querySelectorAll('#todayModules .module:not([data-module="hero"])').forEach(mod=>{
    const body=document.createElement('div');body.className='module-body';
    [...mod.childNodes].forEach(n=>body.appendChild(n));
    const btn=document.createElement('button');btn.className='collapse-btn';
@@ -232,7 +232,7 @@ let ordering=false;
 $('#orderBtn').onclick=()=>{
  ordering=!ordering;
  $('#orderBtn').textContent=ordering?'完成':'调整顺序';
- document.querySelectorAll('#todayModules .module').forEach(mod=>{
+ document.querySelectorAll('#todayModules .module:not([data-module="hero"])').forEach(mod=>{
    mod.querySelector('.order-bar')?.remove();
    if(!ordering)return;
    const bar=document.createElement('div');bar.className='order-bar';
