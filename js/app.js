@@ -208,12 +208,14 @@ function initCollapse(){
      mod.insertBefore(row,body);}
    const closed=saved[mod.dataset.module] ?? (mod.dataset.module==='sub');
    mod.classList.toggle('closed',!!closed);
-   btn.onclick=e=>{
-     e.stopPropagation();
+   const toggle=()=>{
      mod.classList.toggle('closed');
      saved[mod.dataset.module]=mod.classList.contains('closed');
      localStorage.setItem('nutriscope-collapsed',JSON.stringify(saved));
-     if(!mod.classList.contains('closed'))render();};});
+     if(!mod.classList.contains('closed'))render();};
+   btn.onclick=e=>{e.stopPropagation();toggle();};
+   const head=mod.querySelector('.panel-head, .module-tagrow');
+   if(head){head.style.cursor='pointer';head.onclick=toggle;}});
 }
 initCollapse();
 
