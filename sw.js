@@ -1,5 +1,5 @@
-const CACHE='nutriscope-v57';
-const ASSETS=['.','index.html','css/style.css','js/app.js','js/calc.js','js/data.js','js/photo.js','js/brands.js','data/foods-usda.json','manifest.webmanifest'];
+const CACHE='nutriscope-v58';
+const ASSETS=['.','index.html','css/style.css','js/app.js','js/calc.js','js/data.js','js/photo.js','js/brands.js','data/foods-usda.json','data/foods-tw.json','manifest.webmanifest'];
 self.addEventListener('install',e=>e.waitUntil(
   caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(

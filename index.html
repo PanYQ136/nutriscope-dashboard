@@ -125,8 +125,8 @@
       <label class="drop">📷 拍摄 / 选择食物照片<input id="photoInput" type="file" accept="image/*" capture="environment" hidden></label>
       <img id="photoPreview" alt="食物照片预览" hidden>
       <p class="muted small">单张照片热量估算研究误差约 ±25%。本页不伪造 AI 结果：点「本地模型识别」会在浏览器内运行 Food-101 模型（Swin，Apache-2.0），照片不出设备；首次需下载约 93MB 并缓存，建议 WiFi。识别只给菜名候选，克数仍需你校正。也可填自己的识别服务地址。</p>
-      <div class="form-row"><button id="localModel" class="primary">本地模型识别（首次下载约 93MB）</button></div><div id="photoCandidates"></div><div class="form-row"><input id="photoEndpoint" placeholder="可选：http://localhost:8000/analyze" aria-label="识别服务地址"><button id="analyzePhoto" class="ghost">调用识别服务</button></div>
-      <p id="photoResult" class="result"></p>
+      <div class="form-row"><button id="localModel" class="primary">本地模型识别（首次下载约 93MB）</button><button id="clipBtn" class="ghost online-only">中文菜识别（CLIP）</button></div><div id="photoCandidates"></div><div class="form-row"><input id="photoEndpoint" placeholder="可选：http://localhost:8000/analyze" aria-label="识别服务地址"><button id="analyzePhoto" class="ghost">调用识别服务</button></div>
+      <p id="photoCandidates" class="result"></p>
       <div class="panel-head" style="margin-top:16px"><h3>中式菜快速选</h3><span class="muted">模型认不准时点这里</span></div>
       <input id="dishSearch" placeholder="搜中式菜：麻婆豆腐 / 红烧肉 / 宫保鸡丁" aria-label="搜索中式菜" style="width:100%">
       <div id="dishResults" class="food-results"></div>
@@ -222,7 +222,13 @@
     </div>
     <textarea id="syncText" rows="3" style="width:100%;margin-top:10px" placeholder="同步码粘贴到这里（生成后复制走，另一台粘贴后点恢复）"></textarea>
     <div class="panel-head" style="margin-top:20px"><h3>数据备份</h3><span class="muted">JSON 导入 / 导出</span></div>
-    <div class="form-row"><button id="clearDemo" class="ghost">清除演示记录</button><button id="exportBtn" class="ghost">导出数据</button><button id="csvBtn" class="ghost">导出 CSV 报表</button><label class="ghost file">导入数据<input id="importFile" type="file" accept="application/json" hidden></label></div>
+    <div class="form-row"><button id="clearDemo" class="ghost">清除演示记录</button>
+    <h3>云同步（GitHub Gist，免费）</h3>
+    <p class="muted small">在 GitHub 创建一个只有 gist 权限的 Token 粘贴到这里（只存本机），即可一键备份/恢复到你的私有 Gist，换手机粘贴同一 Token 恢复。</p>
+    <div class="form-row"><input id="gistToken" type="password" placeholder="GitHub Token（gist 权限）" style="flex:1">
+    <button id="gistUp" class="ghost online-only">备份到云端</button>
+    <button id="gistDown" class="ghost online-only">从云端恢复</button></div>
+    <p id="gistStatus" class="muted small"></p><button id="exportBtn" class="ghost">导出数据</button><button id="csvBtn" class="ghost">导出 CSV 报表</button><label class="ghost file">导入数据<input id="importFile" type="file" accept="application/json" hidden></label></div>
     <p class="muted small">成人一般健康人群的规划工具，不替代医生/注册营养师建议。孕期、儿童、肾病、糖尿病用药等情况请先咨询专业人员。</p>
   </section>
 </main>

@@ -144,7 +144,10 @@ function showFoodResults(q=''){
    state.favorites.filter(v=>v!==f.id):[...state.favorites,f.id];save();showFoodResults($('#foodSearch').value.trim().toLowerCase());};});
 }
 $('#foodSearch').oninput=e=>showFoodResults(e.target.value.trim().toLowerCase());
-fetch('data/foods-usda.json').then(r=>r.json()).then(d=>{ALL_FOODS=[...FOODS,...BRAND_FOODS,...CN_FOODS,...d.foods.map(f=>({...f,source:'USDA SR Legacy'}))];showFoodResults();render()}).catch(()=>showFoodResults());
+Promise.allSettled([fetch('data/foods-usda.json').then(r=>r.json()),fetch('data/foods-tw.json').then(r=>r.json())]).then(([u,t])=>{
+ const usda=u.status==='fulfilled'?u.value.foods.map(f=>({...f,source:'USDA SR Legacy'})):[];
+ const tw=t.status==='fulfilled'?t.value.map(f=>({...f,zh:f.alias||'',category:'other'})):[];
+ ALL_FOODS=[...FOODS,...BRAND_FOODS,...CN_FOODS,...tw,...usda];showFoodResults();render()});
 showFoodResults();
 $('#addFood').onclick=()=>{state.entries.push({foodId:selectedFoodId,grams:+$('#foodGrams').value||100,meal:$('#mealSelect').value,date:today});save();render();
  const f=foodById(selectedFoodId),kcal=f.kcal*(+$('#foodGrams').value)/100,u=C.photoUncertainty(kcal);
@@ -725,3 +728,56 @@ document.querySelectorAll('[data-wxlink]').forEach(b=>b.onclick=async()=>{
   setTimeout(()=>{location.href='weixin://';},400);}
  catch{prompt('复制这个链接到微信发送：',link);}
  setTimeout(()=>b.textContent='复制'+b.dataset.wxlink+'小程序链接',3000);});
+
+// --- CLIP zero-shot Chinese dish recognition ---
+const CLIP_LABELS=[['a bowl of rice','米饭'],['noodles in soup','汤面'],['fried noodles','炒面'],['dumplings','饺子'],
+['steamed buns','包子'],['congee porridge','粥'],['hot pot','火锅'],['barbecue skewers','烧烤串'],
+['stir fried vegetables','炒青菜'],['braised pork','红烧肉'],['steamed fish','清蒸鱼'],['fried chicken','炸鸡'],
+['hamburger','汉堡'],['pizza','披萨'],['salad bowl','沙拉'],['milk tea bubble tea','奶茶'],
+['coffee cup','咖啡'],['cake dessert','蛋糕'],['fruit plate','水果'],['fried rice','炒饭'],
+['malatang spicy soup','麻辣烫'],['luosifen rice noodles','螺蛳粉'],['jianbing crepe','煎饼果子'],['wonton soup','馄饨']];
+document.getElementById('clipBtn')?.addEventListener('click',async()=>{
+ const img=document.getElementById('photoPreview');
+ if(!img?.src){toast('先拍或选一张食物照片');return}
+ const btn=document.getElementById('clipBtn');btn.disabled=true;btn.textContent='模型加载中（首次约150MB）…';
+ try{
+  const {pipeline}=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3');
+  const clf=await pipeline('zero-shot-image-classification','Xenova/clip-vit-base-patch32');
+  const out=await clf(img.src,CLIP_LABELS.map(l=>l[0]));
+  const zh=Object.fromEntries(CLIP_LABELS);
+  document.getElementById('photoCandidates').innerHTML='<h3>中文菜识别（CLIP 零样本）</h3>'+
+   out.slice(0,5).map(o=>`<p><b>${zh[o.label]||o.label}</b> · ${(o.score*100).toFixed(1)}%
+    <button class="ghost" onclick="document.getElementById('foodSearch').value='${zh[o.label]||''}';document.getElementById('foodSearch').dispatchEvent(new Event('input'))">搜这个菜记录</button></p>`).join('')+
+   '<p class="muted small">零样本匹配仅供参考，确认菜品后按克数记录。</p>';
+ }catch(e){toast('识别失败：'+e.message)}
+ btn.disabled=false;btn.textContent='中文菜识别（CLIP）';
+});
+
+// --- GitHub Gist cloud sync ---
+const gistTokenEl=document.getElementById('gistToken');
+if(gistTokenEl)gistTokenEl.value=localStorage.getItem('nutriscope-gist-token')||'';
+async function gistFetch(method,body){
+ const token=gistTokenEl.value.trim();if(!token)throw new Error('先粘贴 GitHub Token');
+ localStorage.setItem('nutriscope-gist-token',token);
+ const gid=localStorage.getItem('nutriscope-gist-id');
+ const url=gid?`https://api.github.com/gists/${gid}`:'https://api.github.com/gists';
+ const r=await fetch(url,{method,headers:{Authorization:`Bearer ${token}`,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});
+ if(!r.ok)throw new Error('GitHub 返回 '+r.status);
+ return r.json();}
+document.getElementById('gistUp')?.addEventListener('click',async()=>{
+ const st=document.getElementById('gistStatus');st.textContent='备份中…';
+ try{const g=await gistFetch(localStorage.getItem('nutriscope-gist-id')?'PATCH':'POST',
+  {description:'NutriScope backup',public:false,files:{'nutriscope.json':{content:localStorage.getItem('nutriscope')||'{}'}}});
+  localStorage.setItem('nutriscope-gist-id',g.id);st.textContent='已备份到私有 Gist · '+new Date().toLocaleString();}
+ catch(e){st.textContent='备份失败：'+e.message}});
+document.getElementById('gistDown')?.addEventListener('click',async()=>{
+ const st=document.getElementById('gistStatus');st.textContent='恢复中…';
+ try{if(!localStorage.getItem('nutriscope-gist-id')){
+   const token=gistTokenEl.value.trim();
+   const r=await fetch('https://api.github.com/gists?per_page=50',{headers:{Authorization:`Bearer ${token}`}});
+   const list=await r.json();const g=list.find(x=>x.files?.['nutriscope.json']);
+   if(!g)throw new Error('没找到 NutriScope 备份');localStorage.setItem('nutriscope-gist-id',g.id);}
+  const g=await gistFetch('GET');
+  const content=g.files['nutriscope.json'].content;
+  localStorage.setItem('nutriscope',content);st.textContent='已恢复，刷新中…';setTimeout(()=>location.reload(),600);}
+ catch(e){st.textContent='恢复失败：'+e.message}});
