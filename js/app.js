@@ -170,16 +170,16 @@ $('#localModel').onclick=async()=>{
    return `<div class="candidate"><span><b>${c.name}</b> 置信度 ${Math.round(c.confidence*100)}% · 约 ${Math.round(kcal)} kcal（${u.low}–${u.high}）</span> <label>克数 <input type="number" value="${c.grams}" min="10" max="1500" id="cand-${i}"></label> <button class="ghost" data-cand="${i}">入账</button></div>`}).join('');
   document.querySelectorAll('[data-cand]').forEach(b=>b.onclick=()=>{const c=cands[+b.dataset.cand];
    if(!state.customFoods.find(f=>f.id===c.food.id))state.customFoods.push(c.food);
-   state.entries.push({foodId:c.food.id,grams:+document.querySelector('#cand-'+b.dataset.cand).value||c.grams,meal:$('#mealSelect').value,date:today});
+   state.entries.push({foodId:c.food.id,grams:Math.min(1500,Math.max(10,+document.querySelector('#cand-'+b.dataset.cand).value||c.grams)),meal:$('#mealSelect').value,date:today});
    save();render();$('#photoResult').textContent=`已入账 ${c.name}（拍照估算，±25% 区间）。`;});
  }catch(err){$('#photoResult').textContent='本地模型加载/推理失败：'+err.message+'（首次需联网下载模型，之后离线可用）'}};
 $('#profileForm').onsubmit=e=>{e.preventDefault();const fd=new FormData(e.target);const p={sex:fd.get('sex'),age:+fd.get('age'),heightCm:+fd.get('heightCm'),weightKg:+fd.get('weightKg'),waistCm:+fd.get('waistCm'),activity:fd.get('activity'),goal:fd.get('goal'),waterMl:+fd.get('waterMl')};if(!(p.age>=18&&p.age<=100&&p.heightCm>=120&&p.heightCm<=220&&p.weightKg>=30&&p.weightKg<=250)){toast('年龄/身高/体重超出合理范围，未保存');return}state.profile=p;save();render();toast('已重新计算')};
 let photoFile=null;
-$('#photoInput').onchange=e=>{photoFile=e.target.files[0];if(!photoFile)return;const img=$('#photoPreview');if(img.dataset.url)URL.revokeObjectURL(img.dataset.url);img.dataset.url=URL.createObjectURL(photoFile);img.src=img.dataset.url;img.hidden=false;$('#photoResult').textContent='照片已载入。识别候选出现后，请校正食物与克数再入账。'};
+$('#photoInput').onchange=e=>{photoFile=e.target.files[0];if(!photoFile)return;if(!photoFile.type.startsWith('image/')){$('#photoResult').textContent='请选择图片文件。';photoFile=null;return}if(photoFile.size>25*1024*1024){$('#photoResult').textContent='照片超过 25MB，请压缩或换一张。';photoFile=null;return}const img=$('#photoPreview');if(img.dataset.url)URL.revokeObjectURL(img.dataset.url);img.dataset.url=URL.createObjectURL(photoFile);img.src=img.dataset.url;img.hidden=false;$('#photoResult').textContent='照片已载入。识别候选出现后，请校正食物与克数再入账。'};
 $('#analyzePhoto').onclick=async()=>{const url=$('#photoEndpoint').value.trim();
  if(!photoFile){$('#photoResult').textContent='先选择一张食物照片。';return}
  if(!url){$('#photoResult').textContent='未配置识别服务：请在上方手动选择最接近的食物并校正克数。本地模型接入格式见 docs/photo-recognition.md。';return}
- try{const fd=new FormData();fd.append('image',photoFile);const res=await fetch(url,{method:'POST',body:fd});const data=await res.json();
+ try{new URL(url);const fd=new FormData();fd.append('image',photoFile);const res=await fetch(url,{method:'POST',body:fd});if(!res.ok)throw new Error('服务返回 '+res.status);const data=await res.json();
   $('#photoResult').textContent='识别候选：'+(data.items||[]).map(i=>`${i.name} ${i.grams}g（置信度 ${Math.round((i.confidence||0)*100)}%）`).join('；')+'。请校正后入账。';
  }catch(err){$('#photoResult').textContent='识别服务调用失败：'+err.message}};
 $('#exportBtn').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'}));a.download='nutriscope-data.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)};
@@ -261,7 +261,8 @@ document.querySelectorAll('[data-preset]').forEach(b=>b.onclick=()=>{
   protein:{kcal:650,protein:55,fiber:8,calcium:300,iron:6,vitC:40},
   fiber:{kcal:550,protein:30,fiber:16,calcium:450,iron:6,vitC:80},
   light:{kcal:380,protein:28,fiber:9,calcium:250,iron:4,vitC:70}};
- state.customTargets=presets[b.dataset.preset];save();syncTargetInputs();render();});
+ state.customTargets=presets[b.dataset.preset];save();syncTargetInputs();
+{const sv=localStorage.getItem('nutriscope-servings');if(sv&&$('#servings'))$('#servings').value=sv;$('#servings')?.addEventListener('change',e=>localStorage.setItem('nutriscope-servings',e.target.value));}render();});
 syncTargetInputs();
 
 
@@ -356,7 +357,7 @@ function setTab(tab){
   document.body.dataset.tab=tab;
   document.querySelectorAll('.tabbar button').forEach(b=>{b.classList.toggle('active',b.dataset.tab===tab);b.setAttribute('aria-selected',b.dataset.tab===tab)});
   localStorage.setItem('nutriscope-tab',tab);
-  if(innerWidth<=820)scrollTo({top:0});
+  scrollTo({top:0});
   render();if(tab==='mine')drawWeight();
 }
 document.querySelectorAll('.tabbar button').forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
@@ -498,7 +499,7 @@ $('#remindBtn').onclick=async()=>{
    new Notification(title,{body});else $('#remindNote').textContent=title+'：'+body;};
  if(water)remindTimers.push(setInterval(()=>notify('喝水提醒','起来喝杯水，顺手点一下今日页饮水卡 +250ml'),water*3600e3));
  if(log)remindTimers.push(setInterval(()=>notify('记录提醒','这一餐记了吗？打开记录页补一下'),log*3600e3));
- $('#remindNote').textContent=`提醒已开启（页面打开时生效）：${water?`喝水每 ${water} 小时 `:''}${log?`记录每 ${log} 小时`:''}。关掉页面后不推送——无服务器的本地优先取舍。`;};
+ localStorage.setItem('nutriscope-remind',JSON.stringify({water,log}));$('#remindNote').textContent=`提醒已开启（页面打开时生效）：${water?`喝水每 ${water} 小时 `:''}${log?`记录每 ${log} 小时`:''}。关掉页面后不推送——无服务器的本地优先取舍。`;};
 
 // ===== Sync code (copy/paste between devices, no cloud) =====
 $('#syncOut').onclick=async()=>{
@@ -512,6 +513,7 @@ $('#syncIn').onclick=()=>{
   state=data;save();location.reload();}
  catch(e){alert('同步码无效：'+e.message)}};
 drawWeight();
+try{const _rm=JSON.parse(localStorage.getItem('nutriscope-remind')||'null');if(_rm){$('#remindWater').value=_rm.water||0;$('#remindLog').value=_rm.log||0}}catch{}
 
 // ===== Dark mode, copy yesterday, undo delete =====
 if(localStorage.getItem('nutriscope-theme')==='dark'||(!localStorage.getItem('nutriscope-theme')&&matchMedia('(prefers-color-scheme: dark)').matches))document.body.classList.add('dark');
@@ -520,7 +522,7 @@ syncThemeBtn();
 $('#themeBtn').onclick=()=>{
  document.body.classList.toggle('dark');
  localStorage.setItem('nutriscope-theme',document.body.classList.contains('dark')?'dark':'light');
- syncThemeBtn();render();drawWeight();};
+ syncThemeBtn();document.querySelector('meta[name=theme-color]').content=document.body.classList.contains('dark')?'#171a16':'#f4efe4';render();drawWeight();};
 $('#copyYesterday').onclick=()=>{
  const y=localDate(new Date(Date.now()-864e5));
  const items=state.entries.filter(e=>e.date===y&&!e.demo);
@@ -727,7 +729,7 @@ $('#usdaKeyBtn').onclick=()=>{
  toast($('#usdaKey').value.trim()?'USDA API Key 已保存（只存本机）':'已清空，使用 DEMO_KEY（每小时限流）');};
 
 // ===== Offline mode: grey out online-only features with a clear toast =====
-const ONLINE_ONLY=['#onlineSearch','#barcodeBtn','#scanBtn','#localModel','#analyzePhoto'];
+const ONLINE_ONLY=['#onlineSearch','#barcodeBtn','#scanBtn','#localModel','#analyzePhoto','#clipBtn','#gistUp','#gistDown'];
 function applyOfflineState(){
  ONLINE_ONLY.forEach(sel=>{const el=$(sel);if(el)el.classList.toggle('offline-disabled',!navigator.onLine);});}
 document.addEventListener('click',e=>{
@@ -739,7 +741,7 @@ document.addEventListener('click',e=>{
  const t=document.createElement('div');t.id='offlineToast';
  t.textContent='离线不可用 · 联网后恢复';
  document.body.appendChild(t);setTimeout(()=>t.remove(),2600);},true);
-window.addEventListener('online',applyOfflineState);
+window.addEventListener('online',()=>{applyOfflineState();toast('已恢复联网')});
 window.addEventListener('offline',applyOfflineState);
 applyOfflineState();
 document.querySelectorAll('[data-wxlink]').forEach(b=>b.onclick=async()=>{
