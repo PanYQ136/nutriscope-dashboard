@@ -329,7 +329,135 @@ function setTab(tab){
   document.querySelectorAll('.tabbar button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
   localStorage.setItem('nutriscope-tab',tab);
   if(innerWidth<=820)scrollTo({top:0});
-  render();
+  render();if(tab==='mine')drawWeight();
 }
 document.querySelectorAll('.tabbar button').forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
 setTab(localStorage.getItem('nutriscope-tab')||'today');
+
+// ===== Weight trend =====
+state.weights=state.weights||[];state.weightGoal=state.weightGoal||null;
+function drawWeight(){
+ const c=$('#weightChart');if(!c)return;const ctx=c.getContext('2d');
+ c.width=c.clientWidth*2;c.height=360;ctx.scale(2,2);
+ const w=c.clientWidth,h=180,data=[...state.weights].sort((a,b)=>a.date.localeCompare(b.date)).slice(-30);
+ $('#weightNote').textContent=data.length?
+  `最新 ${data[data.length-1].kg} kg${state.weightGoal?` · 离目标 ${Math.abs(data[data.length-1].kg-state.weightGoal).toFixed(1)} kg`:''}`:'还没有记录';
+ if(data.length<2){ctx.fillStyle='#6b6f66';ctx.font='13px sans-serif';ctx.fillText('记录至少 2 天后显示趋势线',10,30);return}
+ const ks=data.map(d=>d.kg),min=Math.min(...ks,state.weightGoal||1e9)-1,max=Math.max(...ks,state.weightGoal||0)+1;
+ const X=i=>30+i*(w-50)/(data.length-1),Y=v=>h-26-(v-min)/(max-min)*(h-50);
+ if(state.weightGoal){ctx.strokeStyle='#b5502a';ctx.setLineDash([5,5]);ctx.beginPath();
+  ctx.moveTo(30,Y(state.weightGoal));ctx.lineTo(w-20,Y(state.weightGoal));ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle='#b5502a';ctx.font='11px sans-serif';ctx.fillText('目标 '+state.weightGoal,w-70,Y(state.weightGoal)-5);}
+ ctx.strokeStyle='#4d6b4f';ctx.lineWidth=2;ctx.beginPath();
+ data.forEach((d,i)=>i?ctx.lineTo(X(i),Y(d.kg)):ctx.moveTo(X(i),Y(d.kg)));ctx.stroke();
+ data.forEach((d,i)=>{ctx.fillStyle='#4d6b4f';ctx.beginPath();ctx.arc(X(i),Y(d.kg),3,0,7);ctx.fill();
+  if(i===0||i===data.length-1){ctx.fillStyle='#20241f';ctx.font='11px sans-serif';
+   ctx.fillText(d.date.slice(5)+' '+d.kg,X(i)-18,h-8);}});
+}
+$('#weightBtn').onclick=()=>{
+ const kg=+$('#weightInput').value;if(!kg)return;
+ state.weights=state.weights.filter(w=>w.date!==today);state.weights.push({date:today,kg});
+ if(+$('#weightGoal').value)state.weightGoal=+$('#weightGoal').value;
+ state.profile.weightKg=kg;save();render();drawWeight();};
+if(state.weightGoal)$('#weightGoal').value=state.weightGoal;
+
+// ===== Barcode: camera scan (BarcodeDetector) + Open Food Facts lookup =====
+async function lookupBarcode(code){
+ const el=$('#barcodeResult');el.textContent='查询中…';
+ try{
+  const r=await fetch(`https://world.openfoodfacts.org/api/v2/product/${code}.json?fields=product_name,nutriments`);
+  const d=await r.json();
+  if(d.status!==1){el.textContent='Open Food Facts 里没找到这个条码，可手动搜索食物。';return}
+  const n=d.product.nutriments||{},name=d.product.product_name||('条码 '+code);
+  const food={id:'off-'+code,name,category:'protein',kcal:n['energy-kcal_100g']||0,
+   protein:n.proteins_100g||0,carbs:n.carbohydrates_100g||0,fat:n.fat_100g||0,
+   fiber:n.fiber_100g||0,sodium:(n.sodium_100g||0)*1000,sugar:n.sugars_100g||0,
+   calcium:(n.calcium_100g||0)*1000,iron:(n.iron_100g||0)*1000,vitC:(n['vitamin-c_100g']||0)*1000,
+   potassium:(n.potassium_100g||0)*1000,gi:50};
+  state.customFoods=state.customFoods.filter(f=>f.id!==food.id);state.customFoods.push(food);
+  selectedFoodId=food.id;save();
+  el.textContent=`${name}：${Math.round(food.kcal)} kcal · 蛋白 ${food.protein}g /100g，已选中，填克数加入今日。`;
+  showFoodResults('');
+ }catch(e){el.textContent='查询失败（网络或条码问题）：'+e.message}}
+$('#barcodeBtn').onclick=()=>{const v=$('#barcodeInput').value.trim();if(v)lookupBarcode(v)};
+$('#scanBtn').onclick=async()=>{
+ const el=$('#barcodeResult'),video=$('#scanVideo');
+ if(!('BarcodeDetector' in window)){el.textContent='此浏览器不支持扫码（iPhone Safari 暂不支持），请手动输入条形码数字查询。';return}
+ try{
+  const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});
+  video.srcObject=stream;video.hidden=false;await video.play();
+  const det=new BarcodeDetector({formats:['ean_13','ean_8','upc_a','upc_e','code_128']});
+  const tick=async()=>{const codes=await det.detect(video).catch(()=>[]);
+   if(codes.length){stream.getTracks().forEach(t=>t.stop());video.hidden=true;
+    $('#barcodeInput').value=codes[0].rawValue;lookupBarcode(codes[0].rawValue);return}
+   if(!video.hidden)requestAnimationFrame(tick);};
+  tick();
+ }catch(e){el.textContent='摄像头打不开：'+e.message}};
+
+// ===== Chinese dishes quick-pick (per 100g planning estimates) =====
+const CN_DISHES=[['麻婆豆腐',110,7,5,7,1.5],['红烧肉',320,12,8,27,0],['宫保鸡丁',160,14,8,8,1],
+['鱼香肉丝',150,10,10,8,1.5],['回锅肉',290,11,6,25,1],['糖醋排骨',260,13,18,15,0],
+['西红柿炒鸡蛋',95,5,5,6,0.8],['青椒肉丝',130,11,5,8,1.2],['地三鲜',140,2,12,9,2],
+['干煸豆角',150,3,8,12,3],['蒜蓉西兰花',55,3,4,3,2.5],['清蒸鲈鱼',105,18,1,3,0],
+['白切鸡',170,20,0,9,0],['叉烧',280,16,20,15,0],['烧鸭',320,15,2,28,0],
+['牛肉面',95,6,13,2.5,1],['兰州拉面',90,5,14,2,1],['刀削面',120,4,20,2.5,1],
+['饺子（猪肉白菜）',210,8,24,9,1.5],['小笼包',230,9,25,10,1],['生煎包',250,8,27,12,1],
+['肠粉',110,3,18,3,0.5],['炒河粉',170,5,24,6,1],['扬州炒饭',160,5,24,5,1],
+['皮蛋瘦肉粥',55,3,7,1.5,0.3],['酸辣汤',45,2,5,2,0.8],['冬瓜排骨汤',60,4,2,4,0.5],
+['紫菜蛋花汤',30,2,2,1.5,0.5],['凉拌黄瓜',35,1,4,1.5,1],['拍黄瓜',40,1,4,2,1],
+['夫妻肺片',180,14,4,12,0.5],['口水鸡',190,18,3,12,0.3],['水煮鱼',150,13,4,9,0.8],
+['酸菜鱼',110,12,3,5,0.8],['辣子鸡',240,18,6,16,1],['东坡肉',340,10,10,30,0]];
+function showDishes(q=''){
+ const hits=CN_DISHES.filter(d=>!q||d[0].includes(q)).slice(0,12);
+ $('#dishResults').innerHTML=hits.map(d=>`<button class="ghost food-hit" data-dish="${d[0]}">${d[0]} <span class="muted">约 ${d[1]} kcal · 蛋白 ${d[2]}g /100g</span></button>`).join('');
+ document.querySelectorAll('[data-dish]').forEach(b=>b.onclick=()=>{
+  const d=CN_DISHES.find(v=>v[0]===b.dataset.dish);
+  const food={id:'cn-'+d[0],name:d[0],category:'protein',kcal:d[1],protein:d[2],carbs:d[3],fat:d[4],
+   fiber:d[5],sodium:600,sugar:3,calcium:60,iron:1.5,vitC:5,potassium:250,gi:55};
+  state.customFoods=state.customFoods.filter(f=>f.id!==food.id);state.customFoods.push(food);
+  selectedFoodId=food.id;save();setTab('log');showFoodResults('');
+  $('#selectedFood').textContent='已选 '+d[0]+'，填克数加入今日（数值为规划估算）';});}
+$('#dishSearch').oninput=e=>showDishes(e.target.value.trim());
+showDishes();
+
+// ===== Weekly menu + shopping list =====
+$('#weekBtn').onclick=()=>{
+ const days=['周一','周二','周三','周四','周五','周六','周日'];
+ const picks=days.map((d,i)=>RECIPES[i%RECIPES.length]);
+ const shop={};
+ picks.forEach(r=>r.items.forEach(([id,g])=>{shop[id]=(shop[id]||0)+g}));
+ $('#weekMenu').innerHTML=picks.map((r,i)=>{const n=recipeNutrition(r);
+  return `<article class="recipe"><h4>${days[i]} · ${r.name}</h4>
+   <p>${Math.round(n.kcal)} kcal · 蛋白 ${n.protein.toFixed(0)}g · 纤维 ${n.fiber.toFixed(1)}g · 钙 ${Math.round(n.calcium)}mg</p>
+   <button class="ghost" data-recipe="${r.id}">整份加入今日</button></article>`}).join('')+
+  `<h4 class="rec-h">一周购物清单</h4><p class="muted">${Object.entries(shop)
+   .map(([id,g])=>`${foodById(id).name} ${g}g`).join(' · ')}</p>`;
+ document.querySelectorAll('#weekMenu [data-recipe]').forEach(btn=>btn.onclick=()=>{
+  const r=RECIPES.find(v=>v.id===btn.dataset.recipe);
+  r.items.forEach(([foodId,grams])=>state.entries.push({foodId,grams,meal:'晚餐',date:today}));
+  save();render();});};
+
+// ===== Reminders (while page open; no push server) =====
+let remindTimers=[];
+$('#remindBtn').onclick=async()=>{
+ remindTimers.forEach(clearInterval);remindTimers=[];
+ const water=+$('#remindWater').value,log=+$('#remindLog').value;
+ if(!water&&!log){$('#remindNote').textContent='填一个间隔小时数再开启（0 = 关闭）。';return}
+ if('Notification' in window&&Notification.permission==='default')await Notification.requestPermission();
+ const notify=(title,body)=>{if('Notification' in window&&Notification.permission==='granted')
+   new Notification(title,{body});else $('#remindNote').textContent=title+'：'+body;};
+ if(water)remindTimers.push(setInterval(()=>notify('喝水提醒','起来喝杯水，顺手点一下今日页饮水卡 +250ml'),water*3600e3));
+ if(log)remindTimers.push(setInterval(()=>notify('记录提醒','这一餐记了吗？打开记录页补一下'),log*3600e3));
+ $('#remindNote').textContent=`提醒已开启（页面打开时生效）：${water?`喝水每 ${water} 小时 `:''}${log?`记录每 ${log} 小时`:''}。关掉页面后不推送——无服务器的本地优先取舍。`;};
+
+// ===== Sync code (copy/paste between devices, no cloud) =====
+$('#syncOut').onclick=async()=>{
+ const code=btoa(unescape(encodeURIComponent(JSON.stringify(state))));
+ $('#syncText').value=code;
+ try{await navigator.clipboard.writeText(code);$('#syncText').placeholder='同步码已复制';}catch{}};
+$('#syncIn').onclick=()=>{
+ try{const data=JSON.parse(decodeURIComponent(escape(atob($('#syncText').value.trim()))));
+  if(!data.profile||!Array.isArray(data.entries))throw new Error('格式不对');
+  state=data;save();location.reload();}
+ catch(e){alert('同步码无效：'+e.message)}};
+drawWeight();
