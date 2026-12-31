@@ -107,7 +107,7 @@ $('#exportBtn').onclick=()=>{const a=document.createElement('a');a.href=URL.crea
 $('#importFile').onchange=async e=>{state=JSON.parse(await e.target.files[0].text());save();render()};
 addEventListener('resize',()=>render());
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
-render();
+// First render happens in setTab() at the end, after all consts initialize.
 
 // --- Custom-target recommendations: user sets desired intake, we rank
 // recipes, single foods/ingredients, and greedily assemble a menu. ---
