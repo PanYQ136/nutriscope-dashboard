@@ -256,3 +256,4 @@ section[data-page="log"] .food-results{max-height:300px;overflow:auto}
  background:var(--ink);color:var(--paper);font-weight:700;border-radius:6px;font-size:14px;overflow:hidden}
 .brand-logo{width:40px;height:40px;display:inline-flex;align-items:center;justify-content:center;
  color:#fff;font-weight:800;border-radius:10px;font-size:19px;font-family:serif}
+.brand-img{width:44px;height:44px;object-fit:contain}
