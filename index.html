@@ -11,7 +11,17 @@
 </header>
 <main>
   <div id="todayWrap" data-page="today">
-    <div class="today-tools"><button id="orderBtn" class="ghost small-btn">调整顺序</button></div>
+    <div class="today-tools">
+      <div class="period-bar" role="tablist" aria-label="统计周期">
+        <button data-period="today">今日</button><button data-period="week">本周</button><button data-period="month">本月</button><button data-period="custom">自定义</button>
+      </div>
+      <button id="orderBtn" class="ghost small-btn">调整顺序</button>
+    </div>
+    <div class="custom-period" id="customPeriod" hidden>
+      <span>最近</span><input id="customN" type="number" min="1" max="365" value="14">
+      <select id="customUnit"><option value="day">天</option><option value="week">周</option><option value="month">月</option></select>
+      <span class="muted small" id="periodNote"></span>
+    </div>
     <div id="todayModules">
     <section class="hero panel module" data-module="hero" data-label="今日结论">
       <div><p class="kicker">今日结论</p><h2 id="verdict">—</h2><p id="verdictSub" class="muted">—</p></div>
@@ -22,7 +32,7 @@
       <div class="panel-head"><h3>营养素达成率</h3><span class="muted">今日 / 目标</span></div><div id="nutrientBars"></div>
     </section>
     <section class="grid two module" data-module="charts" data-label="趋势与宏量">
-      <article class="panel"><div class="panel-head"><h3>近 7 天能量</h3><span class="muted">摄入 vs 目标</span></div><canvas id="weekChart" height="220"></canvas></article>
+      <article class="panel"><div class="panel-head"><h3 id="chartTitle">近 7 天能量</h3><span class="muted">摄入 vs 目标</span></div><canvas id="weekChart" height="220"></canvas></article>
       <article class="panel"><div class="panel-head"><h3>宏量营养素供能</h3><span class="muted">中国 AMDR 对照</span></div><div class="donut-wrap"><canvas id="macroChart" width="220" height="220"></canvas><ul id="macroLegend"></ul></div></article>
     </section>
     <section class="panel module" data-module="pagoda" data-label="膳食宝塔对照">
@@ -89,7 +99,7 @@
       <button class="primary" type="submit">重新计算</button>
     </form>
     <div class="panel-head" style="margin-top:20px"><h3>数据备份</h3><span class="muted">JSON 导入 / 导出</span></div>
-    <div class="form-row"><button id="exportBtn" class="ghost">导出数据</button><label class="ghost file">导入数据<input id="importFile" type="file" accept="application/json" hidden></label></div>
+    <div class="form-row"><button id="clearDemo" class="ghost">清除演示记录</button><button id="exportBtn" class="ghost">导出数据</button><label class="ghost file">导入数据<input id="importFile" type="file" accept="application/json" hidden></label></div>
     <p class="muted small">成人一般健康人群的规划工具，不替代医生/注册营养师建议。孕期、儿童、肾病、糖尿病用药等情况请先咨询专业人员。</p>
   </section>
 </main>

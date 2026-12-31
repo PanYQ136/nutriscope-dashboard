@@ -152,3 +152,10 @@ section.hero.module .module-body{grid-template-columns:1fr auto;gap:18px}
 #macroChart{max-width:220px}
 .donut-wrap{justify-items:center}
 section.hero.module{display:flex;justify-content:space-between;align-items:center;gap:18px}
+.today-tools{justify-content:space-between;align-items:center}
+.period-bar{display:flex;gap:2px}
+.period-bar button{border:0;background:transparent;color:var(--muted);padding:6px 10px;font-size:14px;cursor:pointer}
+.period-bar button.active{color:var(--ink);font-weight:700;border-bottom:2px solid var(--accent)}
+.custom-period{display:flex;gap:8px;align-items:center;margin:6px 0 14px;font-size:14px}
+.custom-period input{width:70px;padding:6px 8px}
+.custom-period select{padding:6px 8px}

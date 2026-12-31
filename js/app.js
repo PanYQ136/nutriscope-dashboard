@@ -10,6 +10,13 @@ let state=JSON.parse(localStorage.getItem('nutriscope')||'null')||structuredClon
 const save=()=>localStorage.setItem('nutriscope',JSON.stringify(state));
 state.customFoods=state.customFoods||[];
 state.customTargets=state.customTargets||{kcal:600,protein:40,fiber:10,calcium:300,iron:5,vitC:50};
+state.period=state.period||{type:'today',n:14,unit:'day'};
+if(!state.demoSeeded){ // demo history so week/month views have shape; clearable in 我的
+ const pat=[['oats',50],['milk',250],['rice',220],['chicken',120],['broccoli',180],['egg',60],['apple',150],['tofu',120]];
+ for(let d=29;d>=1;d--){const date=new Date(Date.now()-d*864e5).toISOString().slice(0,10);
+  const f=0.85+((d*37)%40)/100;
+  pat.forEach(([foodId,g],i)=>{if((d+i)%5!==0)state.entries.push({foodId,grams:Math.round(g*f),meal:'演示',date,demo:true})});}
+ state.demoSeeded=true;save();}
 let ALL_FOODS=[...FOODS];let selectedFoodId='rice';
 const foodById=id=>ALL_FOODS.find(f=>f.id===id)||state.customFoods.find(f=>f.id===id)||FOODS[0];
 function computed(){
@@ -25,22 +32,44 @@ function metric(label,value,sub,ratio=0,status='ok'){
  const pct=Math.max(0,Math.min(100,ratio*100));
  return `<article class="metric ${status}" style="--p:${pct}%"><span>${label}</span><b>${value}</b><span>${sub} · <b class="pct">${Math.round(ratio*100)}%</b></span></article>`}
 function bars(rows){return rows.map(([n,v,t,u])=>{const pct=Math.min(100,v/t*100);return `<div class="bar-row"><span>${n}</span><div class="bar"><i class="${v>t?'over':''}" style="width:${pct}%"></i></div><span>${Math.round(v)} / ${Math.round(t)} ${u}</span></div>`}).join('')}
-function drawWeek(x){
+function drawWeek(x,pd){
  const c=$('#weekChart'),ctx=c.getContext('2d');c.width=c.clientWidth*2;c.height=440;ctx.scale(2,2);
- const w=c.clientWidth,h=220,max=x.kcal*1.25,data=[...state.history.map(d=>({label:d.date.slice(5),v:x.kcal*d.factor})),{label:'今日',v:x.totals.kcal}];
+ const w=c.clientWidth,h=220,max=x.kcal*1.25,data=(pd?pd.series:[{label:'今日',v:x.totals.kcal}]);
  ctx.strokeStyle='#b5502a';ctx.setLineDash([5,5]);const ty=h-24-(x.kcal/max)*(h-50);ctx.beginPath();ctx.moveTo(34,ty);ctx.lineTo(w-8,ty);ctx.stroke();ctx.setLineDash([]);
- data.forEach((d,i)=>{const bw=(w-52)/data.length,bh=(d.v/max)*(h-50),px=38+i*bw;ctx.fillStyle=i===6?'#b5502a':'#4d6b4f';ctx.fillRect(px+5,h-24-bh,bw-12,bh);ctx.fillStyle='#20241f';ctx.font='11px sans-serif';ctx.fillText(d.label,px+4,h-7);ctx.fillText(Math.round(d.v),px+4,h-30-bh)});
+ data.forEach((d,i)=>{const bw=(w-52)/data.length,bh=(d.v/max)*(h-50),px=38+i*bw;ctx.fillStyle=i===data.length-1?'#b5502a':'#4d6b4f';ctx.fillRect(px+5,h-24-bh,bw-12,bh);ctx.fillStyle='#20241f';ctx.font='11px sans-serif';if(data.length<=10||i%Math.ceil(data.length/10)===0||i===data.length-1)ctx.fillText(d.label,px+4,h-7);if(data.length<=10)ctx.fillText(Math.round(d.v),px+4,h-30-bh)});
 }
-function drawMacro(x){
- const c=$('#macroChart'),ctx=c.getContext('2d'),vals=[x.totals.protein*4,x.totals.carbs*4,x.totals.fat*9],sum=vals.reduce((a,b)=>a+b,0)||1,colors=['#4d6b4f','#b98a2f','#b5502a'];let a=-Math.PI/2;
+function drawMacro(x,pt){pt=pt||x.totals;
+ const c=$('#macroChart'),ctx=c.getContext('2d'),vals=[pt.protein*4,pt.carbs*4,pt.fat*9],sum=vals.reduce((a,b)=>a+b,0)||1,colors=['#4d6b4f','#b98a2f','#b5502a'];let a=-Math.PI/2;
  ctx.clearRect(0,0,220,220);vals.forEach((v,i)=>{const sweep=v/sum*Math.PI*2;ctx.beginPath();ctx.moveTo(110,110);ctx.arc(110,110,96,a,a+sweep);ctx.closePath();ctx.fillStyle=colors[i];ctx.fill();a+=sweep});
- ctx.beginPath();ctx.arc(110,110,56,0,Math.PI*2);ctx.fillStyle='#fbf8f0';ctx.fill();ctx.fillStyle='#20241f';ctx.font='700 24px Georgia';ctx.textAlign='center';ctx.fillText(Math.round(x.totals.kcal),110,112);ctx.font='12px sans-serif';ctx.fillText('kcal',110,132);
- $('#macroLegend').innerHTML=[['蛋白质',x.totals.protein,vals[0]/sum*100,'10–20%'],['碳水',x.totals.carbs,vals[1]/sum*100,'50–65%'],['脂肪',x.totals.fat,vals[2]/sum*100,'20–30%']]
+ ctx.beginPath();ctx.arc(110,110,56,0,Math.PI*2);ctx.fillStyle='#fbf8f0';ctx.fill();ctx.fillStyle='#20241f';ctx.font='700 24px Georgia';ctx.textAlign='center';ctx.fillText(Math.round(pt.kcal),110,112);ctx.font='12px sans-serif';ctx.fillText('kcal',110,132);
+ $('#macroLegend').innerHTML=[['蛋白质',pt.protein,vals[0]/sum*100,'10–20%'],['碳水',pt.carbs,vals[1]/sum*100,'50–65%'],['脂肪',pt.fat,vals[2]/sum*100,'20–30%']]
   .map(([n,g,p,r],i)=>`<li><i style="color:${colors[i]}">■</i> ${n} ${g.toFixed(0)}g · ${p.toFixed(0)}% <span class="muted">AMDR ${r}</span></li>`).join('');
 }
 function recipeNutrition(r){return C.sumEntries(r.items.map(([id,g])=>C.scaleFood(foodById(id),g)))}
+
+function periodRange(){
+ const now=new Date(),p=state.period;let start,days,label;
+ if(p.type==='week'){const dow=(now.getDay()+6)%7;start=new Date(now-dow*864e5);days=dow+1;label='本周';}
+ else if(p.type==='month'){start=new Date(now.getFullYear(),now.getMonth(),1);days=now.getDate();label='本月';}
+ else if(p.type==='custom'){days=Math.max(1,Math.min(365,p.n*(p.unit==='week'?7:p.unit==='month'?30:1)));
+   start=new Date(now-(days-1)*864e5);label=`最近 ${p.n} ${{day:'天',week:'周',month:'月'}[p.unit]}`;}
+ else{start=now;days=1;label='今日';}
+ return{start:start.toISOString().slice(0,10),days,label};}
+function periodData(x){
+ const{start,days,label}=periodRange();
+ const inRange=state.entries.filter(e=>e.date>=start&&e.date<=today);
+ const scaled=inRange.map(e=>C.scaleFood(foodById(e.foodId),e.grams));
+ const sum=C.sumEntries(scaled),avg={};
+ Object.keys(sum).forEach(k=>avg[k]=typeof sum[k]==='number'?sum[k]/days:sum[k]);
+ const recorded=new Set(inRange.map(e=>e.date)).size;
+ const series=[];for(let i=days-1;i>=0;i--){const date=new Date(Date.now()-i*864e5).toISOString().slice(0,10);
+   const v=state.entries.filter(e=>e.date===date).reduce((a,e)=>a+C.scaleFood(foodById(e.foodId),e.grams).kcal,0);
+   series.push({label:i===0?'今日':date.slice(5),v});}
+ return{avg,days,label,recorded,series};}
 function render(){
  const x=computed(),remain=x.kcal-x.totals.kcal;
+ const pd=periodData(x),pt=state.period.type==='today'?x.totals:pd.avg;
+ const suf=state.period.type==='today'?'':'（日均）';
  $('#score').textContent=x.score;
  $('#verdict').textContent=remain>250?`还可摄入约 ${Math.round(remain)} kcal`:remain<-150?`今日已超出约 ${Math.round(-remain)} kcal`:'今日能量接近目标';
  const gaps=[];if(x.totals.protein<x.targets.proteinG*.8)gaps.push('蛋白质');if(x.totals.fiber<20)gaps.push('膳食纤维');if((x.cat.vegetable||0)<300)gaps.push('蔬菜');if(x.totals.calcium<600)gaps.push('钙');
@@ -52,14 +81,14 @@ function render(){
   metric('BMI',x.b.toFixed(1),`${C.bmiClassChina(x.b)} · 健康上限 24`,x.b/24,(x.b>=18.5&&x.b<24)?'ok':'over'),
   metric('腰高比',whtr.toFixed(2),'建议 < 0.50',whtr/0.5,whtr<0.5?'ok':'over'),
   metric('基础代谢 BMR',Math.round(x.bmr)+' kcal','占每日总消耗',x.bmr/x.tdee,'ok'),
-  metric('每日总消耗 TDEE',Math.round(x.tdee)+' kcal',`已摄入 ${Math.round(x.totals.kcal)} / 目标 ${Math.round(x.kcal)} kcal`,x.totals.kcal/x.kcal,x.totals.kcal<=x.kcal?'ok':'over'),
-  metric('蛋白质',x.totals.protein.toFixed(0)+' g',`目标 ${Math.round(x.targets.proteinG)} g`,x.totals.protein/x.targets.proteinG,x.totals.protein<=x.targets.proteinG*1.3?'ok':'over'),
-  metric('膳食纤维',x.totals.fiber.toFixed(1)+' g','目标 28 g（25–30）',x.totals.fiber/28,'ok'),
+  metric('摄入能量'+suf,Math.round(pt.kcal)+' kcal',`目标 ${Math.round(x.kcal)} kcal · TDEE ${Math.round(x.tdee)}`,pt.kcal/x.kcal,pt.kcal<=x.kcal?'ok':'over'),
+  metric('蛋白质'+suf,pt.protein.toFixed(0)+' g',`目标 ${Math.round(x.targets.proteinG)} g`,pt.protein/x.targets.proteinG,pt.protein<=x.targets.proteinG*1.3?'ok':'over'),
+  metric('膳食纤维'+suf,pt.fiber.toFixed(1)+' g','目标 28 g（25–30）',pt.fiber/28,'ok'),
   metric('饮水',x.p.waterMl+' ml',`目标 ${x.targets.water} ml`,x.p.waterMl/x.targets.water,'ok'),
   metric('能量密度',density.toFixed(2)+' kcal/g','参考上限 1.5，越低越饱腹',density/1.5,density<=1.5?'ok':'over')];
  $('#metricMain').innerHTML=[_cards[3],_cards[4],_cards[5],_cards[6]].join('');
  $('#metricSub').innerHTML=[_cards[0],_cards[1],_cards[2],_cards[7]].join('');
- $('#nutrientBars').innerHTML=bars([['能量',x.totals.kcal,x.kcal,'kcal'],['蛋白质',x.totals.protein,x.targets.proteinG,'g'],['碳水',x.totals.carbs,x.targets.carbG,'g'],['脂肪',x.totals.fat,x.targets.fatG,'g'],['纤维',x.totals.fiber,28,'g'],['钙',x.totals.calcium,800,'mg'],['铁',x.totals.iron,x.targets.iron,'mg'],['维生素C',x.totals.vitC,100,'mg'],['钾',x.totals.potassium,2000,'mg'],['钠（上限）',x.totals.sodium,2000,'mg'],['糖（控制）',x.totals.sugar,25,'g']]);
+ $('#nutrientBars').innerHTML=bars([['能量',pt.kcal,x.kcal,'kcal'],['蛋白质',pt.protein,x.targets.proteinG,'g'],['碳水',pt.carbs,x.targets.carbG,'g'],['脂肪',pt.fat,x.targets.fatG,'g'],['纤维',pt.fiber,28,'g'],['钙',pt.calcium,800,'mg'],['铁',pt.iron,x.targets.iron,'mg'],['维生素C',pt.vitC,100,'mg'],['钾',pt.potassium,2000,'mg'],['钠（上限）',pt.sodium,2000,'mg'],['糖（控制）',pt.sugar,25,'g']]);
  const pagodaTarget={grain:300,vegetable:400,fruit:275,protein:160,dairy:400,fat:40};
  $('#pagoda').innerHTML=bars(Object.entries(pagodaTarget).map(([k,t])=>[CATEGORY_LABEL[k],x.cat[k]||0,t,'g']));
  $('#entryList').innerHTML=x.scaled.map((e,i)=>`<li><span>${e.meal} · ${e.name} ${e.grams}g</span><span>${Math.round(e.kcal)} kcal <button data-del="${i}" class="ghost">删除</button></span></li>`).join('')||'<li>暂无记录</li>';
@@ -71,7 +100,9 @@ function render(){
  document.querySelectorAll('[data-recipe]').forEach(btn=>btn.onclick=()=>{const r=RECIPES.find(v=>v.id===btn.dataset.recipe);r.items.forEach(([foodId,grams])=>state.entries.push({foodId,grams,meal:'晚餐',date:today}));save();render()});
  const form=$('#profileForm');Object.entries(x.p).forEach(([k,v])=>{if(form.elements[k])form.elements[k].value=v});
  renderCustom(x);
- drawWeek(x);drawMacro(x);
+ $('#chartTitle').textContent=pd.label+'能量';
+ const note=$('#periodNote');if(note)note.textContent=`${pd.days} 天 · 有记录 ${pd.recorded} 天（含演示记录，可在「我的」清除）`;
+ drawWeek(x,pd);drawMacro(x,pt);
 }
 function showFoodResults(q=''){
  const hits=ALL_FOODS.filter(f=>!q||f.name.toLowerCase().includes(q)||(f.zh||'').includes(q)).slice(0,20);
@@ -188,6 +219,19 @@ document.querySelectorAll('[data-preset]').forEach(b=>b.onclick=()=>{
 syncTargetInputs();
 
 
+
+
+// --- Period selector: today / this week / this month / custom span. ---
+function syncPeriodUI(){
+ document.querySelectorAll('[data-period]').forEach(b=>b.classList.toggle('active',b.dataset.period===state.period.type));
+ $('#customPeriod').hidden=state.period.type!=='custom';
+ $('#customN').value=state.period.n;$('#customUnit').value=state.period.unit;}
+document.querySelectorAll('[data-period]').forEach(b=>b.onclick=()=>{
+ state.period.type=b.dataset.period;save();syncPeriodUI();render();});
+$('#customN').oninput=e=>{state.period.n=Math.max(1,+e.target.value||1);save();render();};
+$('#customUnit').onchange=e=>{state.period.unit=e.target.value;save();render();};
+$('#clearDemo').onclick=()=>{state.entries=state.entries.filter(e=>!e.demo);save();render();};
+syncPeriodUI();
 
 // --- Collapsible Today modules: header stays, body folds. State persisted. ---
 function initCollapse(){
