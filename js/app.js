@@ -115,18 +115,24 @@ function render(){
    if(x.totals.protein<x.targets.proteinG)s+=Math.min(30,n.protein); if(x.totals.fiber<28)s+=n.fiber*2; if(x.totals.calcium<800)s+=n.calcium/20;
    if(remain>0&&n.kcal>remain)s-=20; return {r,n,s}}).sort((a,b)=>b.s-a.s).slice(0,3);
  $('#recipes').innerHTML=ranked.map(({r,n})=>`<article class="recipe"><h4>${r.name}</h4><div>${r.tags.map(t=>`<span class="tag">${t}</span>`).join('')}<span class="muted">${r.time} 分钟</span></div><p>${Math.round(n.kcal)} kcal · 蛋白 ${n.protein.toFixed(0)}g · 纤维 ${n.fiber.toFixed(1)}g · 钙 ${Math.round(n.calcium)}mg</p><p class="muted small">${r.steps}</p><button class="ghost" data-recipe="${r.id}">整份加入今日</button></article>`).join('');
- document.querySelectorAll('[data-recipe]').forEach(btn=>btn.onclick=()=>{const r=RECIPES.find(v=>v.id===btn.dataset.recipe);r.items.forEach(([foodId,grams])=>state.entries.push({foodId,grams,meal:'晚餐',date:today}));save();render()});
+ document.querySelectorAll('[data-recipe]').forEach(btn=>btn.onclick=()=>{const r=RECIPES.find(v=>v.id===btn.dataset.recipe);const k=+($('#servings')?.value||1);r.items.forEach(([foodId,grams])=>state.entries.push({foodId,grams:Math.round(grams*k),meal:'晚餐',date:today}));save();render()});
  const form=$('#profileForm');Object.entries(x.p).forEach(([k,v])=>{if(form.elements[k])form.elements[k].value=v});
  renderCustom(x);
  $('#chartTitle').textContent=pd.label+'能量';
  const note=$('#periodNote');if(note)note.textContent=`${pd.days} 天 · 有记录 ${pd.recorded} 天（含演示记录，可在「我的」清除）`;
  drawWeek(x,pd);drawMacro(x,pt);
 }
+state.favorites=state.favorites||[];state.avoid=state.avoid||[];
+function avoided(f){return state.avoid.some(a=>a&&(f.name.includes(a)||(f.zh||'').includes(a)))}
 function showFoodResults(q=''){
- const hits=ALL_FOODS.filter(f=>!q||f.name.toLowerCase().includes(q)||(f.zh||'').includes(q)).slice(0,20);
- $('#foodResults').innerHTML=hits.map(f=>`<button class="ghost food-hit" data-food="${f.id}">${f.name}${f.zh?` <span class="muted">${f.zh.split(' ')[0]}</span>`:''} <span class="muted">${Math.round(f.kcal)} kcal · 蛋白 ${f.protein}g · 纤维 ${f.fiber}g /100g</span></button>`).join('')||'<p class="muted small">没找到，换个关键词试试（中英文都可以）</p>';
+ let hits=ALL_FOODS.filter(f=>!avoided(f)&&(!q||f.name.toLowerCase().includes(q)||(f.zh||'').includes(q)));
+ hits.sort((a,b)=>(state.favorites.includes(b.id)?1:0)-(state.favorites.includes(a.id)?1:0));
+ hits=hits.slice(0,20);
+ $('#foodResults').innerHTML=hits.map(f=>`<button class="ghost food-hit" data-food="${f.id}">${state.favorites.includes(f.id)?'★ ':''}${f.name}${f.zh?` <span class="muted">${f.zh.split(' ')[0]}</span>`:''} <span class="muted">${Math.round(f.kcal)} kcal · 蛋白 ${f.protein}g · 纤维 ${f.fiber}g /100g</span></button>`).join('')||'<p class="muted small">没找到，换个关键词试试（中英文都可以）</p>';
  document.querySelectorAll('[data-food]').forEach(b=>b.onclick=()=>{selectedFoodId=b.dataset.food;const f=foodById(selectedFoodId);
-  $('#selectedFood').textContent=`已选：${f.name} · 蛋白 ${f.protein}g 碳水 ${f.carbs}g 脂肪 ${f.fat}g /100g${f.fdcId?' · USDA FDC '+f.fdcId:''}`;});
+  $('#selectedFood').innerHTML=`已选：${f.name} · 蛋白 ${f.protein}g 碳水 ${f.carbs}g 脂肪 ${f.fat}g /100g${f.fdcId?' · USDA FDC '+f.fdcId:''} <button class="ghost small-btn" id="favBtn">${state.favorites.includes(f.id)?'★ 已收藏':'☆ 收藏'}</button>`;
+  $('#favBtn').onclick=()=>{state.favorites=state.favorites.includes(f.id)?
+   state.favorites.filter(v=>v!==f.id):[...state.favorites,f.id];save();showFoodResults($('#foodSearch').value.trim().toLowerCase());};});
 }
 $('#foodSearch').oninput=e=>showFoodResults(e.target.value.trim().toLowerCase());
 fetch('data/foods-usda.json').then(r=>r.json()).then(d=>{ALL_FOODS=[...FOODS,...d.foods];showFoodResults();render()}).catch(()=>showFoodResults());
@@ -504,3 +510,35 @@ document.addEventListener('click',e=>{
    toast.remove();};
   document.body.appendChild(toast);
   setTimeout(()=>toast.remove(),5000);},50);},true);
+
+// ===== Avoid list, CSV export, install prompt, offline banner =====
+$('#avoidInput').value=(state.avoid||[]).join(' ');
+$('#avoidBtn').onclick=()=>{
+ state.avoid=$('#avoidInput').value.trim().split(/\s+/).filter(Boolean);save();
+ showFoodResults('');render();
+ alert(state.avoid.length?'已保存忌口：'+state.avoid.join('、')+'，搜索和推荐会避开':'忌口已清空');};
+$('#csvBtn').onclick=()=>{
+ const rows=[['日期','餐次','食物','克数','热量kcal','蛋白质g','碳水g','脂肪g','纤维g','钠mg']];
+ [...state.entries].sort((a,b)=>a.date.localeCompare(b.date)).forEach(e=>{
+  const f=foodById(e.foodId),k=e.grams/100;
+  rows.push([e.date,e.meal,f.name,e.grams,Math.round(f.kcal*k),
+   (f.protein*k).toFixed(1),(f.carbs*k).toFixed(1),(f.fat*k).toFixed(1),
+   (f.fiber*k).toFixed(1),Math.round(f.sodium*k)]);});
+ const csv='\ufeff'+rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+ a.download='nutriscope-报表.csv';a.click();};
+let deferredInstall=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;});
+$('#installBtn').onclick=async()=>{
+ if(deferredInstall){deferredInstall.prompt();await deferredInstall.userChoice;deferredInstall=null;}
+ else $('#installNote').textContent='此浏览器没给出安装按钮：iPhone 用分享 → 添加到主屏幕；电脑 Edge/Chrome 看地址栏右侧安装图标。';};
+function offlineBanner(){
+ document.querySelector('#offlineBar')?.remove();
+ if(navigator.onLine)return;
+ const bar=document.createElement('div');bar.id='offlineBar';
+ bar.textContent='当前离线：数据都在本机，记录和查看照常；联网功能（条码查询、模型下载）暂停。';
+ document.body.prepend(bar);}
+window.addEventListener('online',offlineBanner);
+window.addEventListener('offline',offlineBanner);
+offlineBanner();

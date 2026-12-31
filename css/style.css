@@ -233,3 +233,4 @@ body.dark .score strong{color:#9dbb9f}
  background:var(--ink);color:var(--paper);padding:10px 16px;display:flex;gap:14px;align-items:center;
  animation:rise .3s ease both}
 #undoToast button{background:transparent;border:0;color:#e8b48f;font-weight:700;cursor:pointer}
+#offlineBar{background:#b5502a;color:#fff;text-align:center;padding:8px 12px;font-size:13px}

@@ -92,7 +92,11 @@
       <div class="panel-head" style="margin-top:20px"><h3>一周菜单</h3><button id="weekBtn" class="ghost small-btn">生成一周</button></div>
       <div id="weekMenu"></div>
       <div class="panel-head" style="margin-top:20px"><h3>为你补齐的食谱</h3><span class="muted">按今日缺口排序</span></div>
-      <div id="recipes"></div>
+      <div class="form-row"><label>份量倍数
+      <select id="servings"><option value="0.5">0.5 份</option><option value="1" selected>1 份</option>
+      <option value="1.5">1.5 份</option><option value="2">2 份</option><option value="3">3 份（3 人）</option></select></label>
+      <span class="muted small">加入今日时原料克数按倍数缩放</span></div>
+    <div id="recipes"></div>
     </article>
   </section>
 
@@ -109,6 +113,11 @@
       <label>今日饮水 ml<input name="waterMl" type="number" min="0" max="6000" step="50"></label>
       <button class="primary" type="submit">重新计算</button>
     </form>
+    <div class="panel-head" style="margin-top:20px"><h3>忌口 / 过敏</h3><span class="muted">推荐时避开</span></div>
+    <div class="form-row"><input id="avoidInput" placeholder="如：虾 花生 牛奶（空格分隔）" style="flex:1">
+    <button id="avoidBtn" class="ghost">保存</button></div>
+    <div class="panel-head" style="margin-top:20px"><h3>安装到主屏幕</h3><button id="installBtn" class="ghost small-btn">安装</button></div>
+    <p id="installNote" class="muted small">iPhone：浏览器分享按钮 → 添加到主屏幕。安卓/电脑 Chrome/Edge：点上方安装。</p>
     <div class="panel-head" style="margin-top:20px"><h3>外观</h3><button id="themeBtn" class="ghost small-btn">深色模式</button></div>
     <div class="panel-head" style="margin-top:20px"><h3>体重趋势</h3><span class="muted" id="weightNote"></span></div>
     <div class="form-row">
@@ -131,7 +140,7 @@
     </div>
     <textarea id="syncText" rows="3" style="width:100%;margin-top:10px" placeholder="同步码粘贴到这里（生成后复制走，另一台粘贴后点恢复）"></textarea>
     <div class="panel-head" style="margin-top:20px"><h3>数据备份</h3><span class="muted">JSON 导入 / 导出</span></div>
-    <div class="form-row"><button id="clearDemo" class="ghost">清除演示记录</button><button id="exportBtn" class="ghost">导出数据</button><label class="ghost file">导入数据<input id="importFile" type="file" accept="application/json" hidden></label></div>
+    <div class="form-row"><button id="clearDemo" class="ghost">清除演示记录</button><button id="exportBtn" class="ghost">导出数据</button><button id="csvBtn" class="ghost">导出 CSV 报表</button><label class="ghost file">导入数据<input id="importFile" type="file" accept="application/json" hidden></label></div>
     <p class="muted small">成人一般健康人群的规划工具，不替代医生/注册营养师建议。孕期、儿童、肾病、糖尿病用药等情况请先咨询专业人员。</p>
   </section>
 </main>
