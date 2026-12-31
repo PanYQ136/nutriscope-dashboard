@@ -47,14 +47,14 @@ footer{color:var(--muted);border-top:1px solid var(--line)}
 /* Progress-fill card backgrounds: fill width = value / recommended value */
 .metric{position:relative;overflow:hidden;isolation:isolate}
 .metric::before{content:"";position:absolute;inset:0;width:var(--p,0%);z-index:-1;
-  background:linear-gradient(90deg,rgba(77,107,79,.28),rgba(77,107,79,.14));
+  background:linear-gradient(90deg,rgba(77,107,79,.18),rgba(77,107,79,.09));
   transition:width .7s ease}
-.metric.over::before{background:linear-gradient(90deg,rgba(181,80,42,.32),rgba(181,80,42,.16))}
+.metric.over::before{background:linear-gradient(90deg,rgba(181,80,42,.20),rgba(181,80,42,.10))}
 .metric .pct{font-size:13px;color:var(--green)}
 .metric.over .pct{color:var(--accent)}
 .hero{position:relative;overflow:hidden;isolation:isolate}
 .hero::before{content:"";position:absolute;inset:0;width:var(--p,0%);z-index:-1;
-  background:linear-gradient(90deg,rgba(77,107,79,.22),rgba(77,107,79,.08));
+  background:linear-gradient(90deg,rgba(77,107,79,.13),rgba(77,107,79,.05));
   transition:width .7s ease}
 .target-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}
 .target-grid label{font-size:13px;color:var(--muted);display:flex;flex-direction:column;gap:4px}
@@ -63,3 +63,6 @@ footer{color:var(--muted);border-top:1px solid var(--line)}
 .food-hits{display:flex;flex-direction:column;gap:8px}
 .food-hit{text-align:left;display:flex;justify-content:space-between;gap:10px}
 @media(max-width:520px){.target-grid{grid-template-columns:repeat(2,1fr)}}
+
+.import-label{cursor:pointer}
+label.ghost{display:inline-flex;align-items:center;cursor:pointer}
