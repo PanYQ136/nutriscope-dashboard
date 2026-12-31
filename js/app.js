@@ -251,7 +251,8 @@ function initCollapse(){
  let saved={};try{saved=JSON.parse(localStorage.getItem('nutriscope-collapsed')||'{}')}catch{}
  document.querySelectorAll('#todayModules .module:not([data-module="hero"])').forEach(mod=>{
    const body=document.createElement('div');body.className='module-body';
-   [...mod.childNodes].forEach(n=>body.appendChild(n));
+   const inner=document.createElement('div');inner.className='module-inner';
+   [...mod.childNodes].forEach(n=>inner.appendChild(n));body.appendChild(inner);
    const btn=document.createElement('button');btn.className='collapse-btn';
    btn.setAttribute('aria-label','折叠/展开 '+mod.dataset.label);
    btn.textContent='▾';
@@ -277,16 +278,16 @@ function initCollapse(){
 initCollapse();
 
 // --- Custom module order for the Today page (persisted locally). ---
-const MODULES=['hero','main','nutrients','charts','pagoda','sub'];
+const MODULES=['hero','main','sub','nutrients','charts','pagoda'];
 function applyOrder(){
- let saved=[];try{saved=JSON.parse(localStorage.getItem('nutriscope-order')||'[]')}catch{}
+ let saved=[];try{saved=JSON.parse(localStorage.getItem('nutriscope-order-v2')||'[]')}catch{}
  const order=[...saved.filter(m=>MODULES.includes(m)),...MODULES.filter(m=>!saved.includes(m))];
  const wrap=$('#todayModules');
  order.forEach(m=>wrap.appendChild(wrap.querySelector(`[data-module="${m}"]`)));
 }
 function saveOrder(){
  const order=[...document.querySelectorAll('#todayModules .module')].map(el=>el.dataset.module);
- localStorage.setItem('nutriscope-order',JSON.stringify(order));}
+ localStorage.setItem('nutriscope-order-v2',JSON.stringify(order));}
 let ordering=false;
 $('#orderBtn').onclick=()=>{
  ordering=!ordering;
