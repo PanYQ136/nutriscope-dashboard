@@ -1,5 +1,6 @@
 import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js';
 import * as C from './calc.js';
+import {recognizeLocally} from './photo.js';
 const $=s=>document.querySelector(s);
 const today=new Date().toISOString().slice(0,10);
 const defaultState={profile:{sex:'male',age:23,heightCm:175,weightKg:70,waistCm:82,activity:'light',goal:'maintain',waterMl:1200},
@@ -7,7 +8,9 @@ const defaultState={profile:{sex:'male',age:23,heightCm:175,weightKg:70,waistCm:
  history:[0.92,1.05,0.88,1.0,0.97,1.08].map((f,i)=>({date:new Date(Date.now()-(6-i)*864e5).toISOString().slice(0,10),factor:f}))};
 let state=JSON.parse(localStorage.getItem('nutriscope')||'null')||structuredClone(defaultState);
 const save=()=>localStorage.setItem('nutriscope',JSON.stringify(state));
-const foodById=id=>FOODS.find(f=>f.id===id);
+state.customFoods=state.customFoods||[];
+let ALL_FOODS=[...FOODS];let selectedFoodId='rice';
+const foodById=id=>ALL_FOODS.find(f=>f.id===id)||state.customFoods.find(f=>f.id===id)||FOODS[0];
 function computed(){
  const p=state.profile,b=C.bmi(p.weightKg,p.heightCm),bmr=C.bmrMifflin(p),tdee=C.tdee(bmr,p.activity),kcal=C.targetCalories(tdee,p.goal);
  const protein=C.proteinTarget(p),macros=C.macroTargets(kcal,protein);
@@ -61,10 +64,29 @@ function render(){
  const form=$('#profileForm');Object.entries(x.p).forEach(([k,v])=>{if(form.elements[k])form.elements[k].value=v});
  drawWeek(x);drawMacro(x);
 }
-$('#foodSelect').innerHTML=FOODS.map(f=>`<option value="${f.id}">${f.name} · ${f.kcal} kcal/100g</option>`).join('');
-$('#addFood').onclick=()=>{state.entries.push({foodId:$('#foodSelect').value,grams:+$('#foodGrams').value||100,meal:$('#mealSelect').value,date:today});save();render();
- const f=foodById($('#foodSelect').value),kcal=f.kcal*(+$('#foodGrams').value)/100,u=C.photoUncertainty(kcal);
+function showFoodResults(q=''){
+ const hits=ALL_FOODS.filter(f=>!q||f.name.toLowerCase().includes(q)||(f.zh||'').includes(q)).slice(0,20);
+ $('#foodResults').innerHTML=hits.map(f=>`<button class="ghost food-hit" data-food="${f.id}">${f.name} <span class="muted">${Math.round(f.kcal)} kcal/100g</span></button>`).join('');
+ document.querySelectorAll('[data-food]').forEach(b=>b.onclick=()=>{selectedFoodId=b.dataset.food;const f=foodById(selectedFoodId);
+  $('#selectedFood').textContent=`已选：${f.name} · 蛋白 ${f.protein}g 碳水 ${f.carbs}g 脂肪 ${f.fat}g /100g${f.fdcId?' · USDA FDC '+f.fdcId:''}`;});
+}
+$('#foodSearch').oninput=e=>showFoodResults(e.target.value.trim().toLowerCase());
+fetch('data/foods-usda.json').then(r=>r.json()).then(d=>{ALL_FOODS=[...FOODS,...d.foods];showFoodResults();render()}).catch(()=>showFoodResults());
+showFoodResults();
+$('#addFood').onclick=()=>{state.entries.push({foodId:selectedFoodId,grams:+$('#foodGrams').value||100,meal:$('#mealSelect').value,date:today});save();render();
+ const f=foodById(selectedFoodId),kcal=f.kcal*(+$('#foodGrams').value)/100,u=C.photoUncertainty(kcal);
  $('#photoResult').textContent=`已入账 ${f.name}：约 ${Math.round(kcal)} kcal。若来自照片估算，合理区间约 ${u.low}–${u.high} kcal（±25%）。`;};
+$('#localModel').onclick=async()=>{
+ if(!photoFile){$('#photoResult').textContent='先拍摄/选择一张食物照片。';return}
+ try{const cands=await recognizeLocally($('#photoPreview').src,t=>$('#photoResult').textContent=t);
+  $('#photoResult').textContent='本地识别完成。选最像的一个，改克数后入账（热量区间 ±25%）：';
+  $('#photoCandidates').innerHTML=cands.map((c,i)=>{const kcal=c.food.kcal*c.grams/100,u=C.photoUncertainty(kcal);
+   return `<div class="candidate"><span><b>${c.name}</b> 置信度 ${Math.round(c.confidence*100)}% · 约 ${Math.round(kcal)} kcal（${u.low}–${u.high}）</span> <label>克数 <input type="number" value="${c.grams}" min="10" max="1500" id="cand-${i}"></label> <button class="ghost" data-cand="${i}">入账</button></div>`}).join('');
+  document.querySelectorAll('[data-cand]').forEach(b=>b.onclick=()=>{const c=cands[+b.dataset.cand];
+   if(!state.customFoods.find(f=>f.id===c.food.id))state.customFoods.push(c.food);
+   state.entries.push({foodId:c.food.id,grams:+document.querySelector('#cand-'+b.dataset.cand).value||c.grams,meal:$('#mealSelect').value,date:today});
+   save();render();$('#photoResult').textContent=`已入账 ${c.name}（拍照估算，±25% 区间）。`;});
+ }catch(err){$('#photoResult').textContent='本地模型加载/推理失败：'+err.message+'（首次需联网下载模型，之后离线可用）'}};
 $('#profileForm').onsubmit=e=>{e.preventDefault();const fd=new FormData(e.target);state.profile={sex:fd.get('sex'),age:+fd.get('age'),heightCm:+fd.get('heightCm'),weightKg:+fd.get('weightKg'),waistCm:+fd.get('waistCm'),activity:fd.get('activity'),goal:fd.get('goal'),waterMl:+fd.get('waterMl')};save();render()};
 let photoFile=null;
 $('#photoInput').onchange=e=>{photoFile=e.target.files[0];if(!photoFile)return;const img=$('#photoPreview');img.src=URL.createObjectURL(photoFile);img.hidden=false;$('#photoResult').textContent='照片已载入。识别候选出现后，请校正食物与克数再入账。'};

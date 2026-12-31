@@ -31,12 +31,12 @@
   <section class="panel">
     <div class="panel-head"><h3>记录一餐</h3><span class="muted">手动 / 拍照后校正</span></div>
     <div class="form-row">
-      <select id="foodSelect" aria-label="食物"></select>
+      <input id="foodSearch" placeholder="搜食物：米饭 / chicken / 西兰花（787 种 USDA + 内置）" aria-label="搜索食物" autocomplete="off">
       <label>克数 <input id="foodGrams" type="number" min="1" max="2000" value="150"></label>
       <select id="mealSelect"><option>早餐</option><option selected>午餐</option><option>晚餐</option><option>加餐</option></select>
       <button id="addFood" class="primary">加入今日</button>
     </div>
-    <ul id="entryList" class="entries"></ul>
+    <div id="foodResults" class="food-results"></div><p id="selectedFood" class="muted small"></p><ul id="entryList" class="entries"></ul>
   </section>
 
   <section class="grid two">
@@ -44,8 +44,8 @@
       <div class="panel-head"><h3>拍照估算</h3><span class="muted">先识别候选，再人工校正克数</span></div>
       <label class="drop">📷 拍摄 / 选择食物照片<input id="photoInput" type="file" accept="image/*" capture="environment" hidden></label>
       <img id="photoPreview" alt="食物照片预览" hidden>
-      <p class="muted small">单张照片热量估算研究误差约 ±25%。本页不伪造 AI 结果：可选填你自己的本地识别服务地址（返回 JSON items），否则用上方食物表校正后入账，区间会同步显示。</p>
-      <div class="form-row"><input id="photoEndpoint" placeholder="可选：http://localhost:8000/analyze" aria-label="识别服务地址"><button id="analyzePhoto" class="ghost">调用识别服务</button></div>
+      <p class="muted small">单张照片热量估算研究误差约 ±25%。本页不伪造 AI 结果：点「本地模型识别」会在浏览器内运行 Food-101 模型（Swin，Apache-2.0），照片不出设备；首次需下载约 93MB 并缓存，建议 WiFi。识别只给菜名候选，克数仍需你校正。也可填自己的识别服务地址。</p>
+      <div class="form-row"><button id="localModel" class="primary">本地模型识别（首次下载约 93MB）</button></div><div id="photoCandidates"></div><div class="form-row"><input id="photoEndpoint" placeholder="可选：http://localhost:8000/analyze" aria-label="识别服务地址"><button id="analyzePhoto" class="ghost">调用识别服务</button></div>
       <p id="photoResult" class="result"></p>
     </article>
     <article class="panel">
