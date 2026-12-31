@@ -203,7 +203,9 @@ function initCollapse(){
    // otherwise pin it to the module's top-right corner. No extra title bar.
    const title=body.querySelector('.panel-head, .kicker');
    if(title){mod.insertBefore(title,body);title.appendChild(btn);}
-   else{btn.classList.add('pin');mod.appendChild(btn);}
+   else{const row=document.createElement('div');row.className='module-tagrow';
+     row.innerHTML=`<span>${mod.dataset.label}</span>`;row.appendChild(btn);
+     mod.insertBefore(row,body);}
    const closed=saved[mod.dataset.module] ?? (mod.dataset.module==='sub');
    mod.classList.toggle('closed',!!closed);
    btn.onclick=e=>{
