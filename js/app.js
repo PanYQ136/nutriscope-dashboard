@@ -10,7 +10,9 @@ let state=JSON.parse(localStorage.getItem('nutriscope')||'null')||structuredClon
 const save=()=>localStorage.setItem('nutriscope',JSON.stringify(state));
 state.customFoods=state.customFoods||[];
 state.customTargets=state.customTargets||{kcal:600,protein:40,fiber:10,calcium:300,iron:5,vitC:50};
-state.period=state.period||{type:'today',n:14,unit:'day'};
+state.period=state.period||{type:'today'};
+state.period.start=state.period.start||new Date(Date.now()-13*864e5).toISOString().slice(0,10);
+state.period.end=state.period.end||today;
 if(!state.demoSeeded){ // demo history so week/month views have shape; clearable in 我的
  const pat=[['oats',50],['milk',250],['rice',220],['chicken',120],['broccoli',180],['egg',60],['apple',150],['tofu',120]];
  for(let d=29;d>=1;d--){const date=new Date(Date.now()-d*864e5).toISOString().slice(0,10);
@@ -51,18 +53,21 @@ function periodRange(){
  const now=new Date(),p=state.period;let start,days,label;
  if(p.type==='week'){const dow=(now.getDay()+6)%7;start=new Date(now-dow*864e5);days=dow+1;label='本周';}
  else if(p.type==='month'){start=new Date(now.getFullYear(),now.getMonth(),1);days=now.getDate();label='本月';}
- else if(p.type==='custom'){days=Math.max(1,Math.min(365,p.n*(p.unit==='week'?7:p.unit==='month'?30:1)));
-   start=new Date(now-(days-1)*864e5);label=`最近 ${p.n} ${{day:'天',week:'周',month:'月'}[p.unit]}`;}
+ else if(p.type==='custom'){start=new Date(p.start+'T00:00:00');
+   days=Math.max(1,Math.round((new Date(p.end+'T00:00:00')-start)/864e5)+1);
+   label=`${p.start.slice(5)} 至 ${p.end.slice(5)}`;}
  else{start=now;days=1;label='今日';}
  return{start:start.toISOString().slice(0,10),days,label};}
 function periodData(x){
  const{start,days,label}=periodRange();
- const inRange=state.entries.filter(e=>e.date>=start&&e.date<=today);
+ const endDate=state.period.type==='custom'?state.period.end:today;
+ const inRange=state.entries.filter(e=>e.date>=start&&e.date<=endDate);
  const scaled=inRange.map(e=>C.scaleFood(foodById(e.foodId),e.grams));
  const sum=C.sumEntries(scaled),avg={};
  Object.keys(sum).forEach(k=>avg[k]=typeof sum[k]==='number'?sum[k]/days:sum[k]);
  const recorded=new Set(inRange.map(e=>e.date)).size;
- const series=[];for(let i=days-1;i>=0;i--){const date=new Date(Date.now()-i*864e5).toISOString().slice(0,10);
+ const endMs=state.period.type==='custom'?new Date(state.period.end+'T00:00:00').getTime():Date.now();
+ const series=[];for(let i=days-1;i>=0;i--){const date=new Date(endMs-i*864e5).toISOString().slice(0,10);
    const v=state.entries.filter(e=>e.date===date).reduce((a,e)=>a+C.scaleFood(foodById(e.foodId),e.grams).kcal,0);
    series.push({label:i===0?'今日':date.slice(5),v});}
  return{avg,days,label,recorded,series};}
@@ -225,11 +230,14 @@ syncTargetInputs();
 function syncPeriodUI(){
  document.querySelectorAll('[data-period]').forEach(b=>b.classList.toggle('active',b.dataset.period===state.period.type));
  $('#customPeriod').hidden=state.period.type!=='custom';
- $('#customN').value=state.period.n;$('#customUnit').value=state.period.unit;}
+ $('#periodStart').value=state.period.start;$('#periodEnd').value=state.period.end;
+ $('#periodStart').max=today;$('#periodEnd').max=today;}
 document.querySelectorAll('[data-period]').forEach(b=>b.onclick=()=>{
  state.period.type=b.dataset.period;save();syncPeriodUI();render();});
-$('#customN').oninput=e=>{state.period.n=Math.max(1,+e.target.value||1);save();render();};
-$('#customUnit').onchange=e=>{state.period.unit=e.target.value;save();render();};
+$('#periodStart').onchange=e=>{if(e.target.value){state.period.start=e.target.value;
+ if(state.period.start>state.period.end)state.period.end=state.period.start;save();syncPeriodUI();render();}};
+$('#periodEnd').onchange=e=>{if(e.target.value){state.period.end=e.target.value;
+ if(state.period.end<state.period.start)state.period.start=state.period.end;save();syncPeriodUI();render();}};
 $('#clearDemo').onclick=()=>{state.entries=state.entries.filter(e=>!e.demo);save();render();};
 syncPeriodUI();
 

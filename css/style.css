@@ -159,3 +159,4 @@ section.hero.module{display:flex;justify-content:space-between;align-items:cente
 .custom-period{display:flex;gap:8px;align-items:center;margin:6px 0 14px;font-size:14px}
 .custom-period input{width:70px;padding:6px 8px}
 .custom-period select{padding:6px 8px}
+.custom-period input[type="date"]{width:auto;padding:8px 10px;font-size:15px}
