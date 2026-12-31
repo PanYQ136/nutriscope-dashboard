@@ -46,15 +46,15 @@ function metric(label,value,sub,ratio=0,status='ok'){
  return `<article class="metric ${status}" style="--p:${pct}%"><span>${label}</span><b>${value}</b><span>${sub} · <b class="pct">${Math.round(ratio*100)}%</b></span></article>`}
 function bars(rows){return rows.map(([n,v,t,u])=>{const pct=Math.min(100,v/t*100);return `<div class="bar-row"><span>${n}</span><div class="bar"><i class="${v>t?'over':''}" style="--w:${pct}%"></i></div><span>${Math.round(v)} / ${Math.round(t)} ${u}</span></div>`}).join('')}
 function drawWeek(x,pd){
- const c=$('#weekChart'),ctx=c.getContext('2d');c.width=c.clientWidth*2;c.height=440;ctx.scale(2,2);
+ const c=$('#weekChart');if(!c.clientWidth)return;const ctx=c.getContext('2d');c.width=c.clientWidth*2;c.height=440;ctx.scale(2,2);
  const w=c.clientWidth,h=220,max=x.kcal*1.25,data=(pd?pd.series:[{label:'今日',v:x.totals.kcal}]);
- ctx.strokeStyle='#b5502a';ctx.setLineDash([5,5]);const ty=h-24-(x.kcal/max)*(h-50);ctx.beginPath();ctx.moveTo(34,ty);ctx.lineTo(w-8,ty);ctx.stroke();ctx.setLineDash([]);
- data.forEach((d,i)=>{const bw=(w-52)/data.length,bh=(d.v/max)*(h-50),px=38+i*bw;ctx.fillStyle=i===data.length-1?'#b5502a':'#4d6b4f';ctx.fillRect(px+5,h-24-bh,bw-12,bh);ctx.fillStyle='#20241f';ctx.font='11px sans-serif';if(data.length<=10||i%Math.ceil(data.length/10)===0||i===data.length-1)ctx.fillText(d.label,px+4,h-7);if(data.length<=10)ctx.fillText(Math.round(d.v),px+4,h-30-bh)});
+ ctx.strokeStyle='#b5502a';ctx.setLineDash([5,5]);const ty=h-24-(x.kcal/max)*(h-50);ctx.beginPath();ctx.moveTo(34,ty);ctx.lineTo(w-8,ty);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle='#b5502a';ctx.font='11px sans-serif';ctx.fillText('目标 '+Math.round(x.kcal),36,ty-5);
+ data.forEach((d,i)=>{const bw=(w-52)/data.length,bh=(d.v/max)*(h-50),px=38+i*bw;ctx.fillStyle=i===data.length-1?'#b5502a':'#4d6b4f';ctx.fillRect(px+5,h-24-bh,bw-12,bh);ctx.fillStyle=getComputedStyle(document.body).getPropertyValue('--ink')||'#20241f';ctx.font='11px sans-serif';if(data.length<=10||i%Math.ceil(data.length/10)===0||i===data.length-1)ctx.fillText(d.label,px+4,h-7);if(data.length<=10)ctx.fillText(Math.round(d.v),px+4,h-30-bh)});
 }
 function drawMacro(x,pt){pt=pt||x.totals;
  const c=$('#macroChart'),ctx=c.getContext('2d'),vals=[pt.protein*4,pt.carbs*4,pt.fat*9],sum=vals.reduce((a,b)=>a+b,0)||1,colors=['#4d6b4f','#b98a2f','#b5502a'];let a=-Math.PI/2;
  ctx.clearRect(0,0,220,220);vals.forEach((v,i)=>{const sweep=v/sum*Math.PI*2;ctx.beginPath();ctx.moveTo(110,110);ctx.arc(110,110,96,a,a+sweep);ctx.closePath();ctx.fillStyle=colors[i];ctx.fill();a+=sweep});
- ctx.beginPath();ctx.arc(110,110,56,0,Math.PI*2);ctx.fillStyle='#fbf8f0';ctx.fill();ctx.fillStyle='#20241f';ctx.font='700 24px Georgia';ctx.textAlign='center';ctx.fillText(Math.round(pt.kcal),110,112);ctx.font='12px sans-serif';ctx.fillText('kcal',110,132);
+ ctx.beginPath();ctx.arc(110,110,56,0,Math.PI*2);ctx.fillStyle=getComputedStyle(document.body).getPropertyValue('--card')||'#fbf8f0';ctx.fill();ctx.fillStyle=getComputedStyle(document.body).getPropertyValue('--ink')||'#20241f';ctx.font='700 24px Georgia';ctx.textAlign='center';ctx.fillText(Math.round(pt.kcal),110,112);ctx.font='12px sans-serif';ctx.fillText('kcal',110,132);
  $('#macroLegend').innerHTML=[['蛋白质',pt.protein,vals[0]/sum*100,'10–20%'],['碳水',pt.carbs,vals[1]/sum*100,'50–65%'],['脂肪',pt.fat,vals[2]/sum*100,'20–30%']]
   .map(([n,g,p,r],i)=>`<li><i style="color:${colors[i]}">■</i> ${n} ${g.toFixed(0)}g · ${p.toFixed(0)}% <span class="muted">AMDR ${r}</span></li>`).join('');
 }
@@ -88,7 +88,7 @@ function render(){
  const suf=state.period.type==='today'?'':'（日均）';
  const _sc=$('#score'),_from=+_sc.dataset.v||0;_sc.dataset.v=x.score;
  if(_from!==x.score&&!(typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches)){
-  const t0=performance.now();const tick=t=>{const k=Math.min(1,(t-t0)/600);
+  const t0=performance.now();const tick=t=>{if(+_sc.dataset.v!==x.score)return;const k=Math.min(1,(t-t0)/600);
    _sc.textContent=Math.round(_from+(x.score-_from)*(1-Math.pow(1-k,3)));
    if(k<1)requestAnimationFrame(tick)};requestAnimationFrame(tick);}
  else _sc.textContent=x.score;
@@ -114,7 +114,7 @@ function render(){
  $('#metricSub').innerHTML=[_cards[0],_cards[1],_cards[2],_cards[7]].join('');
  $('#nutrientBars').innerHTML=bars([['能量',pt.kcal,x.kcal,'kcal'],['蛋白质',pt.protein,x.targets.proteinG,'g'],['碳水',pt.carbs,x.targets.carbG,'g'],['脂肪',pt.fat,x.targets.fatG,'g'],['纤维',pt.fiber,28,'g'],['钙',pt.calcium,800,'mg'],['铁',pt.iron,x.targets.iron,'mg'],['维生素C',pt.vitC,100,'mg'],['钾',pt.potassium,2000,'mg'],['钠（上限）',pt.sodium,2000,'mg'],['糖（控制）',pt.sugar,25,'g']]);
  const pagodaTarget={grain:300,vegetable:400,fruit:275,protein:160,dairy:400,fat:40};
- $('#pagoda').innerHTML=bars(Object.entries(pagodaTarget).map(([k,t])=>[CATEGORY_LABEL[k],x.cat[k]||0,t,'g']));
+ $('#pagoda').innerHTML=(x.totals.kcal<1?'<p class="muted small">今日还没记录，记一餐后这里对照膳食宝塔推荐量。</p>':'')+bars(Object.entries(pagodaTarget).map(([k,t])=>[CATEGORY_LABEL[k],x.cat[k]||0,t,'g']));
  const _meals=['早餐','午餐','晚餐','加餐'];
  $('#entryList').innerHTML=_meals.map(m=>{const items=x.scaled.map((e,i)=>({e,i})).filter(o=>o.e.meal===m);
    if(!items.length)return '';
@@ -361,7 +361,7 @@ setTab(localStorage.getItem('nutriscope-tab')||'today');
 // ===== Weight trend =====
 state.weights=state.weights||[];state.weightGoal=state.weightGoal||null;
 function drawWeight(){
- const c=$('#weightChart');if(!c)return;const ctx=c.getContext('2d');
+ const c=$('#weightChart');if(!c||!c.clientWidth)return;const ctx=c.getContext('2d');
  c.width=c.clientWidth*2;c.height=360;ctx.scale(2,2);
  const w=c.clientWidth,h=180,data=[...state.weights].sort((a,b)=>a.date.localeCompare(b.date)).slice(-30);
  $('#weightNote').textContent=data.length?
@@ -375,7 +375,7 @@ function drawWeight(){
  ctx.strokeStyle='#4d6b4f';ctx.lineWidth=2;ctx.beginPath();
  data.forEach((d,i)=>i?ctx.lineTo(X(i),Y(d.kg)):ctx.moveTo(X(i),Y(d.kg)));ctx.stroke();
  data.forEach((d,i)=>{ctx.fillStyle='#4d6b4f';ctx.beginPath();ctx.arc(X(i),Y(d.kg),3,0,7);ctx.fill();
-  if(i===0||i===data.length-1){ctx.fillStyle='#20241f';ctx.font='11px sans-serif';
+  if(i===0||i===data.length-1){ctx.fillStyle=getComputedStyle(document.body).getPropertyValue('--ink')||'#20241f';ctx.font='11px sans-serif';
    ctx.fillText(d.date.slice(5)+' '+d.kg,X(i)-18,h-8);}});
 }
 $('#weightBtn').onclick=()=>{
@@ -502,10 +502,13 @@ $('#syncIn').onclick=()=>{
 drawWeight();
 
 // ===== Dark mode, copy yesterday, undo delete =====
-if(localStorage.getItem('nutriscope-theme')==='dark')document.body.classList.add('dark');
+if(localStorage.getItem('nutriscope-theme')==='dark'||(!localStorage.getItem('nutriscope-theme')&&matchMedia('(prefers-color-scheme: dark)').matches))document.body.classList.add('dark');
+const syncThemeBtn=()=>{$('#themeBtn').textContent=document.body.classList.contains('dark')?'浅色模式':'深色模式'};
+syncThemeBtn();
 $('#themeBtn').onclick=()=>{
  document.body.classList.toggle('dark');
- localStorage.setItem('nutriscope-theme',document.body.classList.contains('dark')?'dark':'light');};
+ localStorage.setItem('nutriscope-theme',document.body.classList.contains('dark')?'dark':'light');
+ syncThemeBtn();render();drawWeight();};
 $('#copyYesterday').onclick=()=>{
  const y=localDate(new Date(Date.now()-864e5));
  const items=state.entries.filter(e=>e.date===y&&!e.demo);
@@ -632,7 +635,7 @@ const _renderSatiety=()=>{
  const el=$('#satietyNote');if(!el)return;
  el.textContent=t.kcal<200?'饱腹感：记录太少还看不出。':
   `饱腹感 ${score}/100（蛋白+纤维+食物体积）：${score>=70?'很顶饿，下午不容易找零食':score>=45?'中等，饿了先加蛋白或蔬菜体积':'偏低，容易饿馋——加蛋白、纤维和蔬菜体积，别只加热量'}`;};
-setInterval(_renderSatiety,4000);_renderSatiety();
+setInterval(()=>{if(!document.hidden)_renderSatiety()},8000);_renderSatiety();
 // cheat meal plan: weekly budget from daily deficit
 function cheatPlan(){
  const x=computed();const daily=x.kcal;

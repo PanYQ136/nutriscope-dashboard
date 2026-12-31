@@ -337,3 +337,9 @@ section[data-page="log"] .food-results{max-height:300px;overflow:auto}
 body.dark .muted{color:#b3b7a8}
 button,input,select,textarea{font-size:16px}
 @media(max-width:820px){.tabbar button{min-height:52px}.period-bar button{min-height:40px;padding:8px 12px}}
+/* iter31-40 dark consistency */
+body.dark .drop{background:#242822}
+body.dark .target-grid input{background:#242822;color:var(--ink)}
+body.dark .order-bar{background:#ece7d9;color:#171a16}
+body.dark #undoToast{background:#ece7d9;color:#171a16}
+body.dark .brand-card img{background:#f4efe4;border-radius:6px;padding:2px}
