@@ -188,6 +188,26 @@ document.querySelectorAll('[data-preset]').forEach(b=>b.onclick=()=>{
 syncTargetInputs();
 
 
+
+// --- Collapsible Today modules: header stays, body folds. State persisted. ---
+function initCollapse(){
+ let saved={};try{saved=JSON.parse(localStorage.getItem('nutriscope-collapsed')||'{}')}catch{}
+ document.querySelectorAll('#todayModules .module').forEach(mod=>{
+   const body=document.createElement('div');body.className='module-body';
+   [...mod.childNodes].forEach(n=>body.appendChild(n));
+   const head=document.createElement('button');head.className='module-head';
+   head.innerHTML=`<span>${mod.dataset.label}</span><span class="chev">▾</span>`;
+   mod.append(head,body);
+   const closed=saved[mod.dataset.module] ?? (mod.dataset.module==='sub');
+   mod.classList.toggle('closed',!!closed);
+   head.onclick=()=>{
+     mod.classList.toggle('closed');
+     saved[mod.dataset.module]=mod.classList.contains('closed');
+     localStorage.setItem('nutriscope-collapsed',JSON.stringify(saved));
+     if(!mod.classList.contains('closed'))render();};});
+}
+initCollapse();
+
 // --- Custom module order for the Today page (persisted locally). ---
 const MODULES=['hero','main','nutrients','charts','pagoda','sub'];
 function applyOrder(){
