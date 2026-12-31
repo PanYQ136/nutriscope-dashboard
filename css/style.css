@@ -315,3 +315,8 @@ section[data-page="log"] .food-results{max-height:300px;overflow:auto}
   #macroLegend{flex-direction:row;gap:28px}
   #macroLegend li{white-space:nowrap}
 }
+@media(min-width:1024px){
+  #todayWrap{max-width:1200px}
+  [data-module="charts"] .module-inner{gap:140px;grid-template-columns:1.2fr .8fr}
+  [data-module="charts"] .panel:last-child{justify-self:end;width:100%}
+}
