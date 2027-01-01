@@ -1,9 +1,9 @@
-import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js?v=130';
-import * as C from './calc.js?v=130';
-import {recognizeLocally,importTransformers} from './photo.js?v=130';
-import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=130';
-import {initSettings} from './settings.js?v=130';
-import {animateNumber,tweenValue,peekValue,resetValue,isAnimating,formatNum,easeOutQuart,reducedMotion,peekMetric,resetMetric,animateMetricCard,bindCountups,resetCountups} from './countup.js?v=130';
+import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js?v=131';
+import * as C from './calc.js?v=131';
+import {recognizeLocally,importTransformers} from './photo.js?v=131';
+import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=131';
+import {initSettings} from './settings.js?v=131';
+import {animateNumber,tweenValue,peekValue,resetValue,isAnimating,formatNum,easeOutQuart,reducedMotion,peekMetric,resetMetric,animateMetricCard,bindCountups,resetCountups} from './countup.js?v=131';
 const $=s=>document.querySelector(s);
 // canvas 图表字体与 CSS --font-display/--font-body 同一系统衬线栈（v114 字体统一）
 const FONT_STACK="Georgia,'Songti SC','STSong','Noto Serif SC',serif";
@@ -349,18 +349,84 @@ $('#addFood').onclick=()=>{let g=Math.min(2000,Math.max(1,+$('#foodGrams').value
  const f=foodById(selectedFoodId),kcal=f.kcal*g/100,u=C.photoUncertainty(kcal);
  $('#photoResult').innerHTML=`已入账 ${esc(f.name)} ${cu('addGrams',g)}g${raw?'（生重换算）':''}：约 ${cu('addKcal',kcal)} kcal。若来自照片估算，合理区间约 ${cu('addLow',u.low)}–${cu('addHigh',u.high)} kcal（±25%）。`;
  bindCountups($('#photoResult'));};
+// 候选选择 UI（本地 Food-101 与云端 AI 共用）：选最像的一个，改克数后入账。
+function renderPhotoCandidates(cands){
+ $('#photoCandidates').innerHTML=cands.map((c,i)=>{const kcal=(c.food.kcal||0)*c.grams/100,u=C.photoUncertainty(kcal);
+  const badge=c.ai?'<span class="ai-badge">AI 识别</span> ':'';
+  const matched=c.ai&&c.food.name!==c.name?` · 匹配食物库：${esc(c.food.name)}`:'';
+  const note=c.note?` · ${esc(c.note)}`:'';
+  return `<div class="candidate"><span>${badge}<b>${esc(c.name)}</b>${matched} 置信度 ${cu('cand-'+i+'-'+c.food.id+'-conf',c.confidence*100)}% · 约 ${cu('cand-'+i+'-'+c.food.id+'-kcal',kcal)} kcal（${cu('cand-'+i+'-'+c.food.id+'-low',u.low)}–${cu('cand-'+i+'-'+c.food.id+'-high',u.high)}）${note}</span> <label>克数 <input type="number" value="${c.grams}" min="${c.minG||10}" max="${c.maxG||1500}" id="cand-${i}"></label> <button class="ghost" data-cand="${i}">入账</button></div>`}).join('');
+ bindCountups($('#photoCandidates'));
+ document.querySelectorAll('[data-cand]').forEach(b=>b.onclick=()=>{const c=cands[+b.dataset.cand];
+  const {_q,_rank,...food}=c.food;rememberCustom(food);
+  state.entries.push({foodId:c.food.id,grams:Math.min(c.maxG||1500,Math.max(c.minG||10,+document.querySelector('#cand-'+b.dataset.cand).value||c.grams)),meal:$('#mealSelect').value,date:today});
+  save();render();$('#photoResult').textContent=`已入账 ${c.name}（拍照估算，±25% 区间）。`;});}
+async function runLocalCandidates(prefix=''){
+ const cands=await recognizeLocally($('#photoPreview').src,t=>$('#photoResult').textContent=prefix+t);
+ $('#photoResult').textContent=prefix+'本地识别完成。选最像的一个，改克数后入账（热量区间 ±25%）：';
+ renderPhotoCandidates(cands);}
 $('#localModel').onclick=async()=>{
  if(!photoFile){$('#photoResult').textContent='先拍摄/选择一张食物照片。';return}
- try{const cands=await recognizeLocally($('#photoPreview').src,t=>$('#photoResult').textContent=t);
-  $('#photoResult').textContent='本地识别完成。选最像的一个，改克数后入账（热量区间 ±25%）：';
-  $('#photoCandidates').innerHTML=cands.map((c,i)=>{const kcal=c.food.kcal*c.grams/100,u=C.photoUncertainty(kcal);
-   return `<div class="candidate"><span><b>${esc(c.name)}</b> 置信度 ${cu('cand-'+c.food.id+'-conf',c.confidence*100)}% · 约 ${cu('cand-'+c.food.id+'-kcal',kcal)} kcal（${cu('cand-'+c.food.id+'-low',u.low)}–${cu('cand-'+c.food.id+'-high',u.high)}）</span> <label>克数 <input type="number" value="${c.grams}" min="10" max="1500" id="cand-${i}"></label> <button class="ghost" data-cand="${i}">入账</button></div>`}).join('');
-  bindCountups($('#photoCandidates'));
-  document.querySelectorAll('[data-cand]').forEach(b=>b.onclick=()=>{const c=cands[+b.dataset.cand];
-   rememberCustom(c.food);
-   state.entries.push({foodId:c.food.id,grams:Math.min(1500,Math.max(10,+document.querySelector('#cand-'+b.dataset.cand).value||c.grams)),meal:$('#mealSelect').value,date:today});
-   save();render();$('#photoResult').textContent=`已入账 ${c.name}（拍照估算，±25% 区间）。`;});
- }catch(err){$('#photoResult').textContent='本地模型加载/推理失败：'+err.message+'（首次需联网下载模型，之后离线可用）'}};
+ try{await runLocalCandidates()}
+ catch(err){$('#photoResult').textContent='本地模型加载/推理失败：'+err.message+'（首次需联网下载模型，之后离线可用）'}};
+// v131 云端 AI 识别（智谱 GLM-4V-Flash，经 /api/recognize 代理，密钥在服务端）。
+// 前端先压缩到最长边约 1024px、JPEG 0.8；失败/未配置/超时自动回退本地候选。
+async function compressPhoto(file){
+ let bmp=null;
+ try{bmp=await createImageBitmap(file,{imageOrientation:'from-image'})}
+ catch{try{bmp=await createImageBitmap(file)}catch{bmp=null}}
+ if(!bmp){bmp=await new Promise((res,rej)=>{const img=new Image();
+  const url=URL.createObjectURL(file);
+  img.onload=()=>{URL.revokeObjectURL(url);res(img)};
+  img.onerror=e=>{URL.revokeObjectURL(url);rej(e)};img.src=url;});}
+ const w0=bmp.width||bmp.naturalWidth,h0=bmp.height||bmp.naturalHeight;
+ let scale=Math.min(1,1024/Math.max(w0,h0)),quality=0.8,dataUrl='';
+ for(let attempt=0;attempt<3;attempt++){
+  const canvas=document.createElement('canvas');
+  canvas.width=Math.max(1,Math.round(w0*scale));canvas.height=Math.max(1,Math.round(h0*scale));
+  canvas.getContext('2d').drawImage(bmp,0,0,canvas.width,canvas.height);
+  dataUrl=canvas.toDataURL('image/jpeg',quality);
+  if(dataUrl.length<=2.8*1024*1024)break;
+  scale*=0.75;quality=Math.max(0.5,quality-0.15);}
+ bmp.close?.();
+ return dataUrl;}
+function aiMatchPool(){
+ const dishes=(typeof CN_DISHES!=='undefined'?CN_DISHES:[]).map(d=>({id:'cn-'+d[0],name:d[0],category:'protein',
+  kcal:d[1],protein:d[2],carbs:d[3],fat:d[4],fiber:d[5],sodium:600,sugar:3,calcium:60,iron:1.5,vitC:5,potassium:250,gi:55}));
+ return [...dishes,...ALL_FOODS];}
+$('#aiModel').onclick=async()=>{
+ if(!photoFile){$('#photoResult').textContent='先拍摄/选择一张食物照片。';return}
+ const btn=$('#aiModel');btn.disabled=true;const label=btn.textContent;btn.textContent='AI 识别中…';
+ let prefix='';
+ try{
+  $('#photoResult').textContent='正在压缩照片并发送云端 AI 识别…';
+  const image=await compressPhoto(photoFile);
+  const ctl=new AbortController();const tm=setTimeout(()=>ctl.abort(),30000);
+  let res;try{res=await fetch('/api/recognize',{method:'POST',
+   headers:{'Content-Type':'application/json'},body:JSON.stringify({image}),signal:ctl.signal});}
+  finally{clearTimeout(tm)}
+  const data=await res.json().catch(()=>null);
+  if(!res.ok||!data||!Array.isArray(data.items)||!data.items.length)
+   throw new Error(data?.message||('云端识别返回 '+res.status));
+  // 等食物库（USDA/台湾约 1 万种）加载完再匹配，匹配面最全
+  for(let i=0;i<50&&dbState==='loading';i++)await new Promise(r=>setTimeout(r,100));
+  const pool=aiMatchPool(),matched=[],unmatched=[];
+  for(const item of data.items){
+   const food=C.matchFoodByName(item.name,pool);
+   if(food)matched.push({name:item.name,food,grams:item.grams,confidence:item.confidence||0,
+    note:item.note,ai:true,minG:1,maxG:2000});
+   else unmatched.push(item.name);}
+  if(unmatched.length)
+   prefix=unmatched.map(n=>`AI 识别到 ${n}，但食物库未收录，可手动搜索添加。`).join('');
+  if(!matched.length)throw new Error('AI 候选均未匹配到食物库');
+  $('#photoResult').textContent=prefix+'AI 识别完成。选最像的一个，改克数后入账（热量区间 ±25%）：';
+  renderPhotoCandidates(matched);
+ }catch(err){
+  const msg=prefix+'云端识别暂不可用，已用本地候选。';
+  toast('云端识别暂不可用，已用本地候选');
+  try{await runLocalCandidates(msg)}
+  catch(localErr){$('#photoResult').textContent=msg+'本地模型也失败：'+localErr.message+'（首次需联网下载模型，之后离线可用）'}}
+ btn.disabled=false;btn.textContent=label;};
 $('#profileForm').onsubmit=e=>{e.preventDefault();const fd=new FormData(e.target);const p={sex:fd.get('sex'),age:+fd.get('age'),heightCm:+fd.get('heightCm'),weightKg:+fd.get('weightKg'),waistCm:+fd.get('waistCm'),activity:fd.get('activity'),goal:fd.get('goal'),waterMl:+fd.get('waterMl')};if(!(p.age>=18&&p.age<=100&&p.heightCm>=120&&p.heightCm<=220&&p.weightKg>=30&&p.weightKg<=250&&p.waistCm>=40&&p.waistCm<=200&&p.waterMl>=0&&p.waterMl<=6000)){toast('参数超出合理范围（腰围 40–200、水 0–6000），未保存');return}state.profile=p;save();render();toast('已重新计算')};
 let photoFile=null;
 $('#photoInput').onchange=e=>{photoFile=e.target.files[0];if(!photoFile)return;if(!photoFile.type.startsWith('image/')){$('#photoResult').textContent='请选择图片文件。';photoFile=null;return}if(photoFile.size>25*1024*1024){$('#photoResult').textContent='照片超过 25MB，请压缩或换一张。';photoFile=null;return}const img=$('#photoPreview');if(img.dataset.url)URL.revokeObjectURL(img.dataset.url);img.dataset.url=URL.createObjectURL(photoFile);img.src=img.dataset.url;img.hidden=false;$('#photoResult').textContent='照片已载入。识别候选出现后，请校正食物与克数再入账。'};
@@ -1040,7 +1106,7 @@ $('#usdaKeyBtn').onclick=()=>{
  toast($('#usdaKey').value.trim()?'USDA API Key 已保存（只存本机）':'已清空，使用 DEMO_KEY（每小时限流）');};
 
 // ===== Offline mode: grey out online-only features with a clear toast =====
-const ONLINE_ONLY=['#onlineSearch','#barcodeBtn','#scanBtn','#analyzePhoto','#clipBtn','#gistUp','#gistDown'];
+const ONLINE_ONLY=['#onlineSearch','#barcodeBtn','#scanBtn','#analyzePhoto','#clipBtn','#aiModel','#gistUp','#gistDown'];
 function applyOfflineState(){
  ONLINE_ONLY.forEach(sel=>{const el=$(sel);if(el)el.classList.toggle('offline-disabled',!navigator.onLine);});}
 document.addEventListener('click',e=>{

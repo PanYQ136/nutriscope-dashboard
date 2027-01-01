@@ -259,3 +259,38 @@ export function periodMeanWord(type){
 export function periodMeanSuffix(type){
  const w=periodMeanWord(type);return w?`（${w}）`:'';
 }
+
+// ===== v131 AI 拍照识别候选 → 本地食物库匹配 =====
+// 归一化：去括号注记（中英文括号）、空格与标点，转小写。
+export function normalizeFoodName(v){
+ return String(v??'').toLowerCase()
+  .replace(/[（(【\[][^）)】\]]*[）)】\]]/g,'')
+  .replace(/[\s·・,，。、;；:：/\\|_-]+/g,'')
+  .trim();
+}
+// 在 foods 中为 AI 返回的食物名找最像的一条：精确 > 去括号精确 >
+// 包含（越接近等长分越高）；同分时中式/品牌条目优先（id 前缀 cn-/brand-），
+// 其次短名优先。匹配不到返回 null（前端过滤并提示，不生成脏 foodId）。
+export function matchFoodByName(name,foods){
+ const q=normalizeFoodName(name);
+ if(q.length<2||!Array.isArray(foods))return null;
+ let best=null,bestScore=0;
+ for(const f of foods){
+  if(!f||!f.id)continue;
+  const prio=(f.id.startsWith('cn-')||f.id.startsWith('brand-'))?3:0;
+  for(const raw of [f.name,f.zh]){
+   const n=normalizeFoodName(raw);
+   if(n.length<2)continue;
+   let score=0;
+   if(n===q)score=100;
+   else if(n.includes(q)||q.includes(n)){
+    const ratio=Math.min(n.length,q.length)/Math.max(n.length,q.length);
+    if(ratio>=0.4)score=60+ratio*30;
+   }
+   if(!score)continue;
+   score+=prio-Math.min(2,n.length*0.01);
+   if(score>bestScore){bestScore=score;best=f;}
+  }
+ }
+ return best;
+}

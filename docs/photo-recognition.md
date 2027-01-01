@@ -36,3 +36,23 @@
 ## 数据集参考
 
 Food-101（101 类西餐为主）、Nutrition5k（称重营养标注）、Food-2K / VireoFood172（中餐类别）。使用前逐项核对许可证；模型权重与数据集不直接提交进本仓库。
+
+## v131 云端 AI 识别（智谱 GLM-4V-Flash，免费）
+
+- 前端「AI 识别（云端）」：照片先在浏览器压缩到最长边约 1024px、JPEG 0.8
+  （createImageBitmap 处理 EXIF 方向），POST `/api/recognize`。
+- 服务端 `api/recognize.js`（Vercel Serverless，纯 Node fetch）以
+  `Authorization: Bearer $ZHIPU_API_KEY` 调用智谱
+  `https://open.bigmodel.cn/api/paas/v4/chat/completions`，
+  model 为环境变量 `ZHIPU_MODEL` 或默认 `glm-4v-flash`。
+  密钥只在 Vercel 环境变量里，绝不进前端/仓库；错误响应不回传上游原文。
+- 模型只返回 JSON 数组（最多 3 个候选 `{name,grams,confidence,note?}`，
+  整盘估算）；服务端剥代码块、提取首个数组并校验（grams 钳制 1–2000，
+  confidence 钳制 0–1），非法返回 502。
+- 前端把候选名与本地食物库（中式菜/品牌/内置/USDA/台湾）做精确/包含/
+  去括号模糊匹配，复用候选选择 UI（「AI 识别」徽标、估算克数可改、±25% 区间）；
+  匹配不到的候选过滤并提示手动搜索，不生成不存在 foodId 的记录。
+- 未配置 `ZHIPU_API_KEY` 时接口返回 503 `not_configured`；前端在失败/503/
+  超时/无结果时自动回退本地 Food-101 候选并提示。
+- 配置方法：Vercel 项目 → Settings → Environment Variables 新增
+  `ZHIPU_API_KEY`（Production），保存后 Redeploy 一次生效。

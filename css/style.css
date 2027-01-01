@@ -1625,3 +1625,8 @@ h1 .brand-name{font-size:1.1em;letter-spacing:.08em;color:var(--ink)}
  #todayModules [data-module="nutrients"] .bar-row>span:last-child,
  #todayModules [data-module="pagoda"] .bar-row>span:last-child{grid-column:3;grid-row:auto}
 }
+
+/* v131 AI 识别徽标：与候选名同行，朱红描边小签，不抢标题 */
+.ai-badge{display:inline-block;border:1px solid var(--imb-1,#c62f1d);color:var(--imb-1,#c62f1d);
+ border-radius:999px;padding:0 7px;margin-right:2px;font-size:12px;line-height:1.7;
+ vertical-align:1px;white-space:nowrap}
