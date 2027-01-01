@@ -26,22 +26,31 @@ test('null nutrients excluded from totals',()=>{
  const t=C.sumEntries([e]);assert.equal(t.kcal,200);assert.equal(t.fiber,0);
  assert.equal(t.missing.fiber,1);assert.equal(t.missing.calcium,1);
 });
-test('demo entries cover today + past 29 days, today 1800-2000 kcal',async()=>{
+test('demo entries cover 2026-11-01..2027-01-01 (62 days, 992 entries)',async()=>{
  const {FOODS}=await import('../js/data.js');
  const byId=new Map(FOODS.map(f=>[f.id,f]));
- const e=C.buildDemoEntries({today:'2027-01-01',targetKcal:2357,foods:FOODS});
- assert.equal(new Set(e.map(x=>x.date)).size,30);
- assert.ok(e.every(x=>x.demo===true&&byId.has(x.foodId)&&x.grams>=5));
+ const e=C.buildDemoEntries({targetKcal:2357,foods:FOODS});
+ assert.equal(C.DEMO_START,'2026-11-01');assert.equal(C.DEMO_END,'2027-01-01');
+ assert.equal(e.length,992);
  const dates=[...new Set(e.map(x=>x.date))].sort();
- assert.equal(dates[0],'2026-12-03');assert.equal(dates.at(-1),'2027-01-01');
+ assert.equal(dates.length,62);
+ assert.equal(dates[0],'2026-11-01');assert.equal(dates.at(-1),'2027-01-01');
+ // 连续无缺日、每天16条四餐齐全
+ for(let i=0;i<62;i++){
+  const d=dates[i],day=e.filter(x=>x.date===d);
+  assert.equal(day.length,16,d);
+  assert.deepEqual([...new Set(day.map(x=>x.meal))].sort(),['午餐','加餐','早餐','晚餐'].sort(),d);
+  if(i)assert.equal((Date.parse(d)-Date.parse(dates[i-1]))/864e5,1,d);
+ }
+ assert.ok(e.every(x=>x.demo===true&&byId.has(x.foodId)&&x.grams>=5));
  const kcal=d=>e.filter(x=>x.date===d).reduce((a,x)=>a+byId.get(x.foodId).kcal*x.grams/100,0);
- const todayKcal=kcal('2027-01-01');
- assert.ok(todayKcal>=1800&&todayKcal<=2000,`today ${todayKcal}`);
- const meals=new Set(e.filter(x=>x.date==='2027-01-01').map(x=>x.meal));
- assert.deepEqual([...meals].sort(),['午餐','加餐','早餐','晚餐'].sort());
- // 目标很低/很高时今日仍钳制在 1800-2000
+ const lastKcal=kcal('2027-01-01');
+ assert.ok(lastKcal>=1800&&lastKcal<=2000,`last ${lastKcal}`);
+ // 每天热量围绕目标合理波动
+ for(const d of dates){const k=kcal(d);assert.ok(k>=1500&&k<=2200,`${d} ${k}`)}
+ // 目标很低/很高时末日仍钳制在 1800-2000
  for(const t of [1200,4000]){
-  const e2=C.buildDemoEntries({today:'2027-01-01',targetKcal:t,foods:FOODS});
+  const e2=C.buildDemoEntries({targetKcal:t,foods:FOODS});
   const k=e2.filter(x=>x.date==='2027-01-01').reduce((a,x)=>a+byId.get(x.foodId).kcal*x.grams/100,0);
   assert.ok(k>=1750&&k<=2050,`target ${t} -> ${k}`);}
 });

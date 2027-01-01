@@ -1,9 +1,9 @@
-import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js?v=127';
-import * as C from './calc.js?v=127';
-import {recognizeLocally,importTransformers} from './photo.js?v=127';
-import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=127';
-import {initSettings} from './settings.js?v=127';
-import {animateNumber,tweenValue,peekValue,resetValue,isAnimating,formatNum,easeOutQuart,reducedMotion,peekMetric,resetMetric,animateMetricCard,bindCountups,resetCountups} from './countup.js?v=127';
+import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js?v=128';
+import * as C from './calc.js?v=128';
+import {recognizeLocally,importTransformers} from './photo.js?v=128';
+import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=128';
+import {initSettings} from './settings.js?v=128';
+import {animateNumber,tweenValue,peekValue,resetValue,isAnimating,formatNum,easeOutQuart,reducedMotion,peekMetric,resetMetric,animateMetricCard,bindCountups,resetCountups} from './countup.js?v=128';
 const $=s=>document.querySelector(s);
 // canvas 图表字体与 CSS --font-display/--font-body 同一系统衬线栈（v114 字体统一）
 const FONT_STACK="Georgia,'Songti SC','STSong','Noto Serif SC',serif";
@@ -488,12 +488,12 @@ $('#clearDemo').onclick=()=>{const n=state.entries.filter(e=>e.demo).length;if(!
 // 注入演示数据：先清旧 demo（重复点击不堆积），真实记录原样保留；
 // 只用内置 FOODS 的 id，食物库未加载完也能注入且营养不回退。
 function injectDemo(){
- const demo=C.buildDemoEntries({today,targetKcal:computed().kcal,foods:FOODS})
+ const demo=C.buildDemoEntries({targetKcal:computed().kcal,foods:FOODS})
   .filter(e=>FOODS.some(f=>f.id===e.foodId));
  state.entries=[...state.entries.filter(e=>!e.demo),...demo];
  state.demoSeeded=true;lsSet('nutriscope-demo-banner','0');
  save();render();syncDemoBanner();
- toast(`已注入演示数据：30 天 · ${demo.length} 条（真实记录保留）`);}
+ toast(`已注入演示数据：2026-11-01 至 2027-01-01 · 62 天 · ${demo.length} 条（真实记录保留）`);}
 $('#injectDemo').onclick=injectDemo;
 $('#demoInject2')?.addEventListener('click',injectDemo);
 function syncDemoBanner(){const b=$('#demoBanner');if(!b)return;

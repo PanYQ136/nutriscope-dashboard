@@ -93,11 +93,14 @@ export function periodTabLabel(period={}){
   return{lines:['今日'],aria:'今日'};
 }
 
-// 演示数据生成（纯函数，可单测）：今天 + 过去 29 天，三套菜单轮换，
-// 早/午/晚/加餐分布；只用内置 starter 食物 id（库未加载完也能注入）。
-// 今日热量按当前目标动态缩放：目标×0.82 并钳制在 1800–2000 kcal
-// （默认档案目标 2357 → 约 1933）；过去每天在 0.86–1.04 倍间确定性波动，
-// 让周/月趋势有形状。foods 传内置食物表用于算热量缩放，缺失 id 直接跳过。
+// 演示数据生成（纯函数，可单测，v128）：固定覆盖 2026-11-01 至 2027-01-01
+// （含首尾 62 天），五套菜单轮换，早/午/晚/加餐分布；只用内置 starter
+// 食物 id（库未加载完也能注入），营养由食物库按克数正常计算，不手写汇总。
+// 末日（2027-01-01）热量按当前目标动态缩放：目标×0.82 钳制 1800–2000 kcal；
+// 其余每天在 0.86–1.06 倍间确定性波动（周末略高），让趋势有形状。
+// 实际今日晚于 2027-01-01 时范围仍固定，今日页按实际今日，
+// 自定义区间 2026-11-01~2027-01-01 可看全程。
+export const DEMO_START='2026-11-01',DEMO_END='2027-01-01';
 const DEMO_MENUS=[
  [['早餐','oats',60],['早餐','milk',250],['早餐','egg',50],['早餐','banana',100],
   ['午餐','rice',260],['午餐','chicken',80],['午餐','broccoli',220],['午餐','oil',10],['午餐','tomato',150],
@@ -111,19 +114,28 @@ const DEMO_MENUS=[
   ['午餐','rice',320],['午餐','salmon',90],['午餐','broccoli',220],['午餐','oil',6],['午餐','tomato',150],
   ['加餐','milk',250],['加餐','apple',180],
   ['晚餐','lentils',160],['晚餐','chicken',70],['晚餐','spinach',200],['晚餐','bread',90],['晚餐','cucumber',150]],
+ [['早餐','sweetpotato',200],['早餐','egg',50],['早餐','milk',250],['早餐','apple',150],
+  ['午餐','rice',280],['午餐','shrimp',90],['午餐','spinach',220],['午餐','oil',8],['午餐','tomato',150],
+  ['加餐','yogurt',150],['加餐','banana',120],['加餐','almonds',15],
+  ['晚餐','rice',200],['晚餐','beef',70],['晚餐','broccoli',220],['晚餐','tofu',90]],
+ [['早餐','bread',90],['早餐','peanutbutter',16],['早餐','milk',250],['早餐','banana',120],
+  ['午餐','lentils',180],['午餐','chicken',80],['午餐','cucumber',180],['午餐','oil',8],['午餐','tomato',150],
+  ['加餐','apple',180],['加餐','yogurt',150],['加餐','almonds',20],
+  ['晚餐','rice',240],['晚餐','salmon',80],['晚餐','spinach',220],['晚餐','sweetpotato',120]],
 ];
-export function buildDemoEntries({today,targetKcal=2357,foods=[],days=30}={}){
+export function buildDemoEntries({targetKcal=2357,foods=[],start=DEMO_START,end=DEMO_END}={}){
   const kcalOf=new Map(foods.map(f=>[f.id,f.kcal||0]));
   const desired=clamp((targetKcal||2357)*0.82,1800,2000);
-  const base=new Date(today+'T12:00:00');
-  const out=[];
-  for(let d=days-1;d>=0;d--){
-    const menu=DEMO_MENUS[d%DEMO_MENUS.length].filter(([,id])=>kcalOf.has(id));
+  const t0=new Date(start+'T12:00:00').getTime(),t1=new Date(end+'T12:00:00').getTime();
+  const days=Math.max(0,Math.round((t1-t0)/864e5)+1),out=[];
+  for(let i=0;i<days;i++){
+    const dateObj=new Date(t0+i*864e5),date=localDate(dateObj);
+    const menu=DEMO_MENUS[i%DEMO_MENUS.length].filter(([,id])=>kcalOf.has(id));
     const baseKcal=menu.reduce((a,[,id,g])=>a+kcalOf.get(id)*g/100,0)||1;
-    // 今天精确落在 desired；过去确定性波动 0.86–1.04
-    const factor=d===0?1:0.86+((d*37)%19)/100;
+    // 末日精确落在 desired；其余确定性波动 0.86–1.06，周末 +0.04
+    const dow=dateObj.getDay();
+    const factor=i===days-1?1:Math.min(1.06,0.86+((i*37)%19)/100+((dow===0||dow===6)?0.04:0));
     const scale=desired*factor/baseKcal;
-    const date=localDate(new Date(base.getTime()-d*864e5));
     for(const [meal,foodId,g] of menu)
       out.push({foodId,grams:Math.max(5,Math.round(g*scale/5)*5),meal,date,demo:true});
   }
