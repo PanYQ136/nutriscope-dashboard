@@ -268,3 +268,36 @@ test('countup v119 通用绑定：data-cu/data-cu-bar/排除规则/重置重滚/
   {key:'x',to:.48,decimals:2,delay:40});
  assert.equal(U.parseCuBarSpec(el({cuBar:'b',cuBarTo:'136'})).to,100); // 条钳制满格
 });
+test('imbalance labels thresholds (v120)',()=>{
+ const t=(f,...a)=>f(...a)?.text??null, l=(f,...a)=>f(...a)?.level??0;
+ // 能量：100%正常；80–100轻偏低；60–80中；<60重；100–120轻偏高；120–150中；>150重
+ assert.equal(t(C.imbalanceEnergy,1),null);
+ assert.equal(l(C.imbalanceEnergy,.8),1);assert.equal(l(C.imbalanceEnergy,.799),2);
+ assert.equal(l(C.imbalanceEnergy,.6),2);assert.equal(l(C.imbalanceEnergy,.599),3);
+ assert.equal(t(C.imbalanceEnergy,1.2),'失衡·偏高');assert.equal(l(C.imbalanceEnergy,1.21),2);
+ assert.equal(l(C.imbalanceEnergy,1.5),2);assert.equal(t(C.imbalanceEnergy,1.51),'重度失衡·偏高');
+ // 蛋白质：男RNI65；80%轻、60%中、<60重；超RNI且≤20%E不标；>20%E中、>30%E重
+ assert.equal(l(C.imbalanceProtein,52,{sex:'male',kcal:2000}),1);
+ assert.equal(l(C.imbalanceProtein,39,{sex:'male',kcal:2000}),2);
+ assert.equal(l(C.imbalanceProtein,38,{sex:'male',kcal:2000}),3);
+ assert.equal(t(C.imbalanceProtein,90,{sex:'male',kcal:2000}),null); // 18%E
+ assert.equal(l(C.imbalanceProtein,110,{sex:'male',kcal:2000}),2); // 22%E
+ assert.equal(l(C.imbalanceProtein,160,{sex:'male',kcal:2000}),3); // 32%E
+ assert.equal(l(C.imbalanceProtein,44,{sex:'female',kcal:1800}),1); // 女RNI55的80%
+ // 纤维AI25/饮水：>100%不标
+ assert.equal(t(C.imbalanceFiber,25),null);assert.equal(t(C.imbalanceFiber,40),null);
+ assert.equal(l(C.imbalanceFiber,20),1);assert.equal(l(C.imbalanceFiber,15),2);assert.equal(l(C.imbalanceFiber,14),3);
+ assert.equal(t(C.imbalanceWater,1700,{sex:'male'}),null);assert.equal(t(C.imbalanceWater,3000,{sex:'male'}),null);
+ assert.equal(l(C.imbalanceWater,1200,{sex:'female'}),1); // 1500的80%
+ // BMI/腰高比/能量密度
+ assert.equal(t(C.imbalanceBmi,22.9),null);assert.equal(t(C.imbalanceBmi,17),'明显失衡·体重过低');
+ assert.equal(t(C.imbalanceBmi,15.9),'重度失衡·体重过低');assert.equal(t(C.imbalanceBmi,24),'明显失衡·超重');
+ assert.equal(t(C.imbalanceBmi,28),'重度失衡·肥胖');
+ assert.equal(l(C.imbalanceWhtr,.39),1);assert.equal(t(C.imbalanceWhtr,.49),null);
+ assert.equal(l(C.imbalanceWhtr,.5),2);assert.equal(l(C.imbalanceWhtr,.6),3);
+ assert.equal(t(C.imbalanceDensity,1.5),null);assert.equal(l(C.imbalanceDensity,2),2);assert.equal(l(C.imbalanceDensity,2.01),3);
+ // BMR：无实测不标；低15%中、低30%重、高不标
+ assert.equal(t(C.imbalanceBmr,null,1684),null);
+ assert.equal(l(C.imbalanceBmr,1684*.85,1684),2);assert.equal(l(C.imbalanceBmr,1684*.7,1684),3);
+ assert.equal(t(C.imbalanceBmr,1800,1684),null);
+});

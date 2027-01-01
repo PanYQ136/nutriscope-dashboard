@@ -129,3 +129,53 @@ export function buildDemoEntries({today,targetKcal=2357,foods=[],days=30}={}){
   }
   return out;
 }
+
+// ===== 失衡状态判定（v120，文献口径，纯函数）=====
+// 返回 null=正常不标；否则 {level:1轻|2中|3重, dir:'low'|'high', text}。
+// 文案：轻「失衡·偏低/偏高」中「明显失衡·…」重「重度失衡·…」；
+// BMI 保留体重语义：过低/超重/肥胖（仍带失衡前缀体系）。
+// 边界取舍：区间左闭右开（下限含、上限不含），正好达标值不标；
+// 补齐规则：蛋白质/纤维/饮水低侧 60–80% 中度、<60% 重度（与能量同体系）。
+const _imb=(level,dir,word)=>({level,dir,
+ text:`${level===3?'重度失衡':level===2?'明显失衡':'失衡'}·${word||(dir==='low'?'偏低':'偏高')}`});
+// 低侧三档（ratio=实际/目标）：[0.8,1)轻 [0.6,0.8)中 <0.6重，>=1 正常
+const _low3=r=>r>=1?null:r>=0.8?_imb(1,'low'):r>=0.6?_imb(2,'low'):_imb(3,'low');
+export function imbalanceEnergy(ratio){ // 占目标：100%正常，80–100轻偏低，100–120轻偏高
+ if(!Number.isFinite(ratio))return null;
+ if(ratio===1)return null;
+ if(ratio<1)return _low3(ratio);
+ return ratio<=1.2?_imb(1,'high'):ratio<=1.5?_imb(2,'high'):_imb(3,'high');
+}
+export function imbalanceProtein(grams,{sex='male',kcal=0}={}){
+ const rni=sex==='female'?55:65, pctE=kcal>0?grams*4/kcal*100:0;
+ if(pctE>30)return _imb(3,'high');
+ if(pctE>20)return _imb(2,'high');
+ if(grams>rni)return null; // 超 RNI 且 ≤20%E 达标
+ return _low3(grams/rni); // 80–100%轻、60–80中、<60重（=RNI 时 _low3 返回 null）
+}
+export function imbalanceFiber(grams){return _low3(grams/25)} // AI 取 25g 下限判定
+export function imbalanceWater(ml,{sex='male'}={}){return _low3(ml/(sex==='female'?1500:1700))}
+export function imbalanceBmi(v){
+ if(v<16)return _imb(3,'low','体重过低');
+ if(v<18.5)return _imb(2,'low','体重过低');
+ if(v<24)return null;
+ if(v<28)return _imb(2,'high','超重');
+ return _imb(3,'high','肥胖');
+}
+export function imbalanceWhtr(v){
+ if(v<0.40)return _imb(1,'low');
+ if(v<0.50)return null;
+ if(v<0.60)return _imb(2,'high');
+ return _imb(3,'high');
+}
+// BMR：现有值即 Mifflin 预测值本身，无实测值时无从判定偏差，不标（不编造）。
+// 若将来有实测 BMR：低于预测 15% 以上中度偏低、30% 以上重度；高于不标。
+export function imbalanceBmr(measured,predicted){
+ if(!measured||!predicted)return null;
+ const dev=(predicted-measured)/predicted;
+ return dev>=0.30?_imb(3,'low'):dev>=0.15?_imb(2,'low'):null;
+}
+export function imbalanceDensity(v){ // kcal/g
+ if(v<=1.5)return null;
+ return v<=2.0?_imb(2,'high'):_imb(3,'high');
+}

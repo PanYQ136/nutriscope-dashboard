@@ -1,9 +1,9 @@
-import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js?v=119';
-import * as C from './calc.js?v=119';
-import {recognizeLocally,importTransformers} from './photo.js?v=119';
-import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=119';
-import {initSettings} from './settings.js?v=119';
-import {animateNumber,tweenValue,peekValue,resetValue,isAnimating,formatNum,easeOutQuart,reducedMotion,peekMetric,resetMetric,animateMetricCard,bindCountups,resetCountups} from './countup.js?v=119';
+import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js?v=120';
+import * as C from './calc.js?v=120';
+import {recognizeLocally,importTransformers} from './photo.js?v=120';
+import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=120';
+import {initSettings} from './settings.js?v=120';
+import {animateNumber,tweenValue,peekValue,resetValue,isAnimating,formatNum,easeOutQuart,reducedMotion,peekMetric,resetMetric,animateMetricCard,bindCountups,resetCountups} from './countup.js?v=120';
 const $=s=>document.querySelector(s);
 // canvas 图表字体与 CSS --font-display/--font-body 同一系统衬线栈（v114 字体统一）
 const FONT_STACK="Georgia,'Songti SC','STSong','Noto Serif SC',serif";
@@ -113,7 +113,7 @@ function computed(){
  const val={p,b,bmr,tdee,kcal,targets,scaled,totals,cat,score:C.dietScore(totals,targets,cat)};
  _computedCache={ver:_stateVer,day:today,val};return val;
 }
-function metric(label,value,sub,ratio=0,status='ok',cu=null){
+function metric(label,value,sub,ratio=0,status='ok',cu=null,imb=null){
  // cu={key,num,dec,unit}：8 张指标卡全部走同步补间——主数值/顶部填充/百分比同帧同 progress。
  // 初始渲染写当前显示帧（首次 0），render 后由 animateMetricCard 接管续接。
  const _cur=cu?(peekMetric(cu.key)??{value:0,ratio:0}):null;
@@ -122,7 +122,8 @@ function metric(label,value,sub,ratio=0,status='ok',cu=null){
   :String(value).replace(/\s(kcal\/g|kcal|g|ml)$/,' <small class="unit">$1</small>');
  const _attrs=cu?` data-metric="${cu.key}" data-metric-to="${cu.num}" data-metric-ratio="${ratio}" data-metric-dec="${cu.dec||0}"`:'';
  const _pct=_cur?Math.round(_cur.ratio*100):Math.round(ratio*100);
- return `<article class="metric ${status}"${_attrs} style="--p:${_fill}%"><span>${label}</span><b>${_v}</b><span>${sub} · <b class="pct">${_pct}%</b></span></article>`}
+ const _imb=imb?`<em class="imbalance lv${imb.level}" role="status" aria-label="${imb.text}">${imb.text}</em>`:'';
+ return `<article class="metric ${status}"${_attrs} style="--p:${_fill}%"><span class="metric-head">${label}${_imb}</span><b>${_v}</b><span>${sub} · <b class="pct">${_pct}%</b></span></article>`}
 function runCountups(root=document){return bindCountups(root);} // v119 通用绑定（含进度条）
 function runMetricTweens(root=document){root.querySelectorAll('[data-metric]').forEach(card=>
  animateMetricCard(card,card.dataset.metric,
@@ -221,14 +222,14 @@ function render(){
  const density=x.totals.grams?x.totals.kcal/x.totals.grams:0;
  tweenValue('scoreFill',x.score,{duration:450,onUpdate:v=>document.querySelector('.hero')?.style.setProperty('--p',v+'%')}); // hero 填充与评分数字同帧同步
  const _cards=[
-  metric('BMI',x.b.toFixed(1),`${C.bmiClassChina(x.b)} · 健康上限 24`,x.b/24,(x.b>=18.5&&x.b<24)?'ok':'over',{key:'metricBmi',num:x.b,dec:1,unit:''}),
-  metric('腰高比',whtr.toFixed(2),'建议 < 0.50',whtr/0.5,whtr<0.5?'ok':'over',{key:'metricWhtr',num:whtr,dec:2,unit:''}),
-  metric('基础代谢 BMR',Math.round(x.bmr)+' kcal','占每日总消耗',x.bmr/x.tdee,'ok',{key:'metricBmr',num:x.bmr,dec:0,unit:'kcal'}),
-  metric('摄入能量'+suf,Math.round(pt.kcal)+' kcal',`目标 ${cu('metricIntakeTarget',x.kcal)} kcal · TDEE ${cu('metricTdee',x.tdee)}`,pt.kcal/x.kcal,pt.kcal<=x.kcal?'ok':'over',{key:'intakeKcal',num:pt.kcal,dec:0,unit:'kcal'}),
-  metric('蛋白质'+suf,pt.protein.toFixed(0)+' g',`目标 ${cu('metricProteinTarget',x.targets.proteinG)} g`,pt.protein/x.targets.proteinG,pt.protein<=x.targets.proteinG*1.3?'ok':'over',{key:'metricProtein',num:pt.protein,dec:0,unit:'g'}),
-  metric('膳食纤维'+suf,pt.fiber.toFixed(1)+' g','目标 28 g（25–30）',pt.fiber/28,'ok',{key:'metricFiber',num:pt.fiber,dec:1,unit:'g'}),
-  metric('饮水',x.p.waterMl+' ml',`目标 ${cu('metricWaterTarget',x.targets.water)} ml`,x.p.waterMl/x.targets.water,'ok',{key:'metricWater',num:x.p.waterMl,dec:0,unit:'ml'}),
-  metric('能量密度',density.toFixed(2)+' kcal/g','参考上限 1.5，越低越饱腹',density/1.5,density<=1.5?'ok':'over',{key:'metricDensity',num:density,dec:2,unit:'kcal/g'})];
+  metric('BMI',x.b.toFixed(1),`${C.bmiClassChina(x.b)} · 健康上限 24`,x.b/24,(x.b>=18.5&&x.b<24)?'ok':'over',{key:'metricBmi',num:x.b,dec:1,unit:''},C.imbalanceBmi(x.b)),
+  metric('腰高比',whtr.toFixed(2),'建议 < 0.50',whtr/0.5,whtr<0.5?'ok':'over',{key:'metricWhtr',num:whtr,dec:2,unit:''},C.imbalanceWhtr(whtr)),
+  metric('基础代谢 BMR',Math.round(x.bmr)+' kcal','占每日总消耗',x.bmr/x.tdee,'ok',{key:'metricBmr',num:x.bmr,dec:0,unit:'kcal'},C.imbalanceBmr(null,x.bmr)),
+  metric('摄入能量'+suf,Math.round(pt.kcal)+' kcal',`目标 ${cu('metricIntakeTarget',x.kcal)} kcal · TDEE ${cu('metricTdee',x.tdee)}`,pt.kcal/x.kcal,pt.kcal<=x.kcal?'ok':'over',{key:'intakeKcal',num:pt.kcal,dec:0,unit:'kcal'},C.imbalanceEnergy(x.kcal?pt.kcal/x.kcal:0)),
+  metric('蛋白质'+suf,pt.protein.toFixed(0)+' g',`目标 ${cu('metricProteinTarget',x.targets.proteinG)} g`,pt.protein/x.targets.proteinG,pt.protein<=x.targets.proteinG*1.3?'ok':'over',{key:'metricProtein',num:pt.protein,dec:0,unit:'g'},C.imbalanceProtein(pt.protein,{sex:x.p.sex,kcal:pt.kcal})),
+  metric('膳食纤维'+suf,pt.fiber.toFixed(1)+' g','目标 28 g（25–30）',pt.fiber/28,'ok',{key:'metricFiber',num:pt.fiber,dec:1,unit:'g'},C.imbalanceFiber(pt.fiber)),
+  metric('饮水',x.p.waterMl+' ml',`目标 ${cu('metricWaterTarget',x.targets.water)} ml`,x.p.waterMl/x.targets.water,'ok',{key:'metricWater',num:x.p.waterMl,dec:0,unit:'ml'},C.imbalanceWater(x.p.waterMl,{sex:x.p.sex})),
+  metric('能量密度',density.toFixed(2)+' kcal/g','参考上限 1.5，越低越饱腹',density/1.5,density<=1.5?'ok':'over',{key:'metricDensity',num:density,dec:2,unit:'kcal/g'},C.imbalanceDensity(density))];
  $('#metricMain').innerHTML=[_cards[3],_cards[4],_cards[5],_cards[6]].join('');runMetricTweens($('#metricMain'));
  const _wc=$('#metricMain .metric:last-child');
  if(_wc){_wc.title='点一下 +250ml';_wc.style.cursor='pointer';_wc.tabIndex=0;_wc.setAttribute('role','button');_wc.setAttribute('aria-label','饮水，点按增加 250 毫升');_wc.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();_wc.click()}};
