@@ -25,7 +25,7 @@
   <div id="todayWrap" data-page="today">
     <div class="today-tools">
       <div class="period-bar" role="tablist" aria-label="统计周期">
-        <button data-period="today">今日</button><button data-period="week">本周</button><button data-period="month">本月</button><button data-period="custom">自定义</button>
+        <button data-period="today" aria-pressed="true">今日</button><button data-period="week">本周</button><button data-period="month">本月</button><button data-period="custom">自定义</button>
       </div>
       <button id="orderBtn" class="ghost small-btn">调整顺序</button>
     </div>
@@ -40,14 +40,14 @@
     </section>
     <section class="module" data-module="main" data-label="核心指标"><div class="grid metrics" id="metricMain"></div></section>
     <section class="panel module" data-module="nutrients" data-label="营养素达成率">
-      <div class="panel-head"><h3>营养素达成率</h3><span class="muted">今日 / 目标 · 糖为总糖近似</span></div><div id="nutrientBars"></div>
+      <div class="panel-head"><h3>营养素达成率</h3><span class="muted" id="nutrientNote">今日 / 目标 · 糖为总糖近似</span></div><div id="nutrientBars"></div>
     </section>
     <section class="grid two module" data-module="charts" data-label="趋势与宏量">
       <article class="panel"><div class="panel-head"><h3 id="chartTitle">近 7 天能量</h3><span class="muted">摄入 vs 目标</span></div><canvas id="weekChart" height="220" role="img" aria-label="能量摄入趋势柱状图"></canvas></article>
       <article class="panel"><div class="panel-head"><h3>宏量营养素供能</h3><span class="muted">中国 AMDR 对照</span></div><div class="donut-wrap"><canvas id="macroChart" width="220" height="220" role="img" aria-label="宏量营养素供能占比环图"></canvas><ul id="macroLegend"></ul></div></article>
     </section>
     <section class="panel module" data-module="pagoda" data-label="膳食宝塔对照">
-      <div class="panel-head"><h3>膳食宝塔对照</h3><span class="muted">食物类别克数</span></div><div id="pagoda"></div>
+      <div class="panel-head"><h3>膳食宝塔对照</h3><span class="muted" id="pagodaNote">今日食物类别克数</span></div><div id="pagoda"></div>
     </section>
     <section class="module" data-module="sub" data-label="次要指标">
       <div class="grid metrics sub" id="metricSub"></div>
@@ -135,7 +135,7 @@
   <section class="grid two">
     <article class="panel" data-page="log">
       <div class="panel-head"><h3>拍照估算</h3><span class="muted">先识别候选，再人工校正克数</span></div>
-      <label class="drop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>拍摄 / 选择食物照片<input id="photoInput" type="file" accept="image/*" capture="environment" hidden></label>
+      <label class="drop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>拍摄 / 选择食物照片<input id="photoInput" type="file" accept="image/*" hidden></label>
       <img id="photoPreview" alt="食物照片预览" hidden>
       <p class="muted small">单张照片热量估算研究误差约 ±25%。本页不伪造 AI 结果：点「本地模型识别」会在浏览器内运行 Food-101 模型（Swin，Apache-2.0），照片不出设备；首次需下载约 93MB 并缓存，建议 WiFi。识别只给菜名候选，克数仍需你校正。也可填自己的识别服务地址。</p>
       <div class="form-row"><button id="localModel" class="primary">本地模型识别（首次下载约 93MB）</button><button id="clipBtn" class="ghost online-only">中文菜识别（CLIP）</button></div><div id="photoCandidates"></div><div class="form-row"><input id="photoEndpoint" placeholder="可选：http://localhost:8000/analyze" aria-label="识别服务地址"><button id="analyzePhoto" class="ghost">调用识别服务</button></div>
@@ -171,7 +171,7 @@
       <div class="form-row">
         <button class="ghost" data-snack="milk,300">加餐：牛奶 300ml</button>
         <button class="ghost" data-snack="yogurt,200">加餐：酸奶 200g</button>
-        <button class="ghost" data-snack="banana,120">加餐：香蕉+花生酱</button>
+        <button class="ghost" data-snack="banana,120;peanutbutter,16">加餐：香蕉+花生酱</button>
         <button class="ghost" data-snack="egg,110">加餐：2 个鸡蛋</button>
       </div>
       <p class="muted small">增肌吃不下时优先液体蛋白（牛奶/酸奶），单顿别硬塞；加餐间隔 2.5-3 小时。</p>
@@ -188,13 +188,13 @@
     <div class="panel-head"><h3>个人参数</h3><span class="muted">只存本机浏览器</span></div>
     <form id="profileForm" class="profile">
       <label>性别<select name="sex"><option value="male">男</option><option value="female">女</option></select></label>
-      <label>年龄<input name="age" type="number" inputmode="decimal" min="18" max="100"></label>
-      <label>身高 cm<input name="heightCm" type="number" inputmode="decimal" min="120" max="220"></label>
-      <label>体重 kg<input name="weightKg" type="number" inputmode="decimal" step="0.1" min="30" max="250"></label>
-      <label>腰围 cm<input name="waistCm" type="number" inputmode="decimal" step="0.1" min="40" max="200"></label>
+      <label>年龄<input name="age" type="number" inputmode="decimal" min="18" max="100" required></label>
+      <label>身高 cm<input name="heightCm" type="number" inputmode="decimal" min="120" max="220" required></label>
+      <label>体重 kg<input name="weightKg" type="number" inputmode="decimal" step="0.1" min="30" max="250" required></label>
+      <label>腰围 cm<input name="waistCm" type="number" inputmode="decimal" step="0.1" min="40" max="200" required></label>
       <label>活动<select name="activity"><option value="sedentary">久坐 1.2</option><option value="light">轻体力 1.4</option><option value="moderate">中体力 1.7</option><option value="heavy">重体力 2.0</option></select></label>
       <label>目标<select name="goal"><option value="lose">减脂</option><option value="maintain">维持</option><option value="gain">增肌</option></select></label>
-      <label>今日饮水 ml<input name="waterMl" type="number" inputmode="decimal" min="0" max="6000" step="50"></label>
+      <label>今日饮水 ml<input name="waterMl" type="number" inputmode="decimal" min="0" max="6000" step="50" required></label>
       <button class="primary" type="submit">重新计算</button>
     </form>
     <div class="panel-head section-gap"><h3>特殊模式</h3><span class="muted">先满足，再控制</span></div>
@@ -248,7 +248,7 @@
 </main>
 <footer>食衡 NutriScope · 数据默认不出本机 · <a href="https://github.com/PanYQ136/nutriscope-dashboard" target="_blank" rel="noopener">GitHub 开源仓库</a> · 公式与来源见仓库 docs/</footer>
 <nav class="tabbar" role="tablist" aria-label="页面切换">
-  <button data-tab="today" class="active"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>今日</button>
+  <button data-tab="today" class="active" aria-selected="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>今日</button>
   <button data-tab="log"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>记录</button>
   <button data-tab="recipes"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>食谱</button>
   <button data-tab="mine"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>我的</button>

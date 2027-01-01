@@ -25,6 +25,7 @@ export function proteinTarget({weightKg,goal}){
   return weightKg*perKg;
 }
 export function macroTargets(kcal,proteinG){
+  kcal=Math.max(1,kcal||0);proteinG=Math.max(0,proteinG||0);
   // China AMDR (<65y): carbohydrate 50–65%E, fat 20–30%E, protein 10–20%E.
   // Protein is set first (g/kg); remaining energy split fat 27% / carbs rest,
   // then reported against AMDR so out-of-range plans are visible, not hidden.
@@ -51,7 +52,7 @@ export function adequacy(intake,target){return target>0?clamp(intake/target,0,1)
 export function dietScore(totals,targets,categoryGrams){
   // Transparent 0–100 planning score (NOT a validated clinical index like HEI).
   // Components and weights are documented in docs/indicators.md.
-  const energy=25*(1-clamp(Math.abs(totals.kcal-targets.kcal)/targets.kcal,0,1));
+  const energy=targets.kcal>0?25*(1-clamp(Math.abs(totals.kcal-targets.kcal)/targets.kcal,0,1)):0;
   const protein=20*adequacy(totals.protein,targets.proteinG);
   const fiber=15*adequacy(totals.fiber,targets.fiber);
   const vegFruit=15*adequacy((categoryGrams.vegetable||0)+(categoryGrams.fruit||0),500);

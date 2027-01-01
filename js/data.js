@@ -23,6 +23,7 @@ export const FOODS=[
 {id:'apple',name:'苹果',category:'fruit',kcal:53,protein:.2,carbs:13.5,fat:.2,fiber:1.7,sodium:1,sugar:10,calcium:4,iron:.1,vitC:4,potassium:83,gi:36},
 {id:'banana',name:'香蕉',category:'fruit',kcal:93,protein:1.1,carbs:22,fat:.2,fiber:1.2,sodium:1,sugar:12,calcium:7,iron:.4,vitC:8,potassium:256,gi:51},
 {id:'almonds',name:'杏仁',category:'fat',kcal:578,protein:21,carbs:20,fat:50,fiber:12,sodium:1,sugar:4,calcium:269,iron:3.7,vitC:0,potassium:733},
+{id:'peanutbutter',name:'花生酱',category:'fat',kcal:588,protein:25,carbs:20,fat:50,fiber:6,sodium:5,sugar:4,calcium:50,iron:2,vitC:0,potassium:650},
 {id:'oil',name:'烹调油',category:'fat',kcal:899,protein:0,carbs:0,fat:99.9,fiber:0,sodium:0,sugar:0,calcium:0,iron:0,vitC:0,potassium:0},
 ];
 export const RECIPES=[
@@ -30,7 +31,7 @@ export const RECIPES=[
 {id:'r2',name:'番茄豆腐虾仁汤',time:15,tags:['低卡','补钙'],items:[['tofu',180],['shrimp',80],['tomato',200],['spinach',80]],steps:'番茄炒出汁加水，下豆腐虾仁，菠菜最后烫熟。'},
 {id:'r3',name:'燕麦牛奶鸡蛋早餐',time:10,tags:['早餐','高纤维'],items:[['oats',50],['milk',250],['egg',55],['banana',80]],steps:'燕麦牛奶煮3分钟，配水煮蛋与香蕉。'},
 {id:'r4',name:'三文鱼红薯菠菜盘',time:25,tags:['Omega-3','增肌'],items:[['salmon',140],['sweetpotato',200],['spinach',150],['oil',6]],steps:'三文鱼煎至皮脆；红薯蒸熟；菠菜快炒。'},
-{id:'r5',name:'扁豆牛肉蔬菜锅',time:35,tags:['高纤维','补铁'],items:[['lentils',180],['beef',90],['tomato',150],['broccoli',120]],steps:'牛肉煸香，与熟扁豆、番茄同炖， broccoli 最后加入。'},
+{id:'r5',name:'扁豆牛肉蔬菜锅',time:35,tags:['高纤维','补铁'],items:[['lentils',180],['beef',90],['tomato',150],['broccoli',120]],steps:'牛肉煸香，与熟扁豆、番茄同炖， 西兰花最后加入。'},
 {id:'r6',name:'酸奶苹果杏仁杯',time:5,tags:['加餐','补钙'],items:[['yogurt',200],['apple',120],['almonds',15]],steps:'酸奶打底，苹果切丁，撒碎杏仁。'},
 ];
-export const CATEGORY_LABEL={grain:'谷薯',protein:'蛋白类',dairy:'奶类',vegetable:'蔬菜',fruit:'水果',fat:'油脂坚果'};
+export const CATEGORY_LABEL={grain:'谷薯',protein:'蛋白类',dairy:'奶类',vegetable:'蔬菜',fruit:'水果',fat:'油脂坚果',drink:'饮品',other:'其他'};
