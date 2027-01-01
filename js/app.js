@@ -1,7 +1,7 @@
-import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js?v=105';
-import * as C from './calc.js?v=105';
-import {recognizeLocally,importTransformers} from './photo.js?v=105';
-import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=105';
+import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js?v=106';
+import * as C from './calc.js?v=106';
+import {recognizeLocally,importTransformers} from './photo.js?v=106';
+import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=106';
 const $=s=>document.querySelector(s);
 const fetchT=(u,ms=9000)=>{const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);return fetch(u,{signal:c.signal}).finally(()=>clearTimeout(t))};
 const nv=(v,d=1)=>v==null?'—':(+v).toFixed(d);
@@ -120,6 +120,7 @@ function drawWeek(x,pd,prog=1){
  // 目标虚线 + 标签（右端）
  const ty=Y(x.kcal);ctx.strokeStyle=_acc;ctx.setLineDash([5,5]);ctx.beginPath();ctx.moveTo(L,ty);ctx.lineTo(R,ty);ctx.stroke();ctx.setLineDash([]);
  ctx.fillStyle=_acc;ctx.textAlign='right';ctx.fillText('目标 '+Math.round(x.kcal),R,ty-5);ctx.textAlign='left';
+ const _wt=$('#weekTable');if(_wt)_wt.innerHTML='<caption>能量摄入数据</caption><tr><th>日期</th><th>摄入 kcal</th></tr>'+data.map(d=>`<tr><td>${esc(d.label)}</td><td>${Math.round(d.v)}</td></tr>`).join('')+`<tr><td>目标</td><td>${Math.round(x.kcal)}</td></tr>`;
  const empty=data.every(d=>d.v<1);
  if(empty){ctx.fillStyle=_mut;ctx.font='13px sans-serif';ctx.textAlign='center';
   ctx.fillText('暂无记录 · 记一餐后这里显示摄入柱',L+(R-L)/2,T+ph/2-12);ctx.textAlign='left';}
@@ -215,7 +216,7 @@ function render(){
    if(!items.length)return '';
    const sub=items.reduce((a,o)=>a+o.e.kcal,0);
    return `<li class="meal-head"><span>${m}</span><span>${Math.round(sub)} kcal</span></li>`+
-     items.map(({e,i})=>`<li><span class="en-name">${esc(e.name)} ${e.grams}g</span><span class="en-kcal">${Math.round(e.kcal)} kcal <button data-del="${i}" class="ghost" aria-label="删除 ${esc(e.name)}" title="删除（可撤销）">删除</button></span></li>`).join('')}).join('')||'<li class="muted">今日暂无记录——上方搜食物加入，或用快速估量一键记。</li>';
+     items.map(({e,i})=>`<li data-entry-idx="${i}" data-food-id="${esc(e.foodId)}"><span class="en-name">${esc(e.name)} ${e.grams}g</span><span class="en-kcal">${Math.round(e.kcal)} kcal <button data-del="${i}" class="ghost" aria-label="删除 ${esc(e.name)}" title="删除（可撤销）">删除</button></span></li>`).join('')}).join('')||'<li class="muted">今日暂无记录——上方搜食物加入，或用快速估量一键记。</li>';
  const _es=$('#entrySummary');if(_es)_es.textContent=x.scaled.length?`· ${x.scaled.length} 项 · 共 ${Math.round(x.totals.kcal)} kcal`:'';
  document.querySelectorAll('[data-del]').forEach(btn=>btn.onclick=()=>{const todays=state.entries.filter(e=>e.date===today);const target=todays[+btn.dataset.del];state.entries.splice(state.entries.indexOf(target),1);save();render()});
  const _recipeAvoided=r=>r.items.some(([id])=>avoided(foodById(id)));
@@ -273,7 +274,7 @@ $('#foodSearch').addEventListener('keydown',e=>{if(e.key==='Enter'&&!document.qu
 $('#foodGrams').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#addFood').click()}});
 $('#addFood').onclick=()=>{let g=Math.min(2000,Math.max(1,+$('#foodGrams').value||100));
  const raw=$('#rawCooked').checked;if(raw)g=Math.min(5000,Math.round(g/0.75));
- state.entries.push({foodId:selectedFoodId,grams:g,meal:$('#mealSelect').value,date:today});save();render();toast('已加入今日');document.querySelectorAll('#entryList li:not(.meal-head)').forEach(li=>{if(li.textContent.includes(foodById(selectedFoodId).name))li.classList.add('just-added')});
+ state.entries.push({foodId:selectedFoodId,grams:g,meal:$('#mealSelect').value,date:today});save();render();toast('已加入今日');document.querySelector(`#entryList li[data-entry-idx="${state.entries.filter(e=>e.date===today).length-1}"]`)?.classList.add('just-added');
  const f=foodById(selectedFoodId),kcal=f.kcal*g/100,u=C.photoUncertainty(kcal);
  $('#photoResult').textContent=`已入账 ${f.name} ${g}g${raw?'（生重换算）':''}：约 ${Math.round(kcal)} kcal。若来自照片估算，合理区间约 ${u.low}–${u.high} kcal（±25%）。`;};
 $('#localModel').onclick=async()=>{
@@ -405,10 +406,14 @@ $('#periodStart').onchange=e=>{if(e.target.value){state.period.start=e.target.va
  if(state.period.start>state.period.end)state.period.end=state.period.start;save();syncPeriodUI();render();}};
 $('#periodEnd').onchange=e=>{if(e.target.value){state.period.end=e.target.value>today?today:e.target.value;
  if(state.period.end<state.period.start)state.period.start=state.period.end;save();syncPeriodUI();render();}};
-$('#clearDemo').onclick=()=>{const n=state.entries.filter(e=>e.demo).length;if(!n){toast('没有演示记录');return}if(!confirm(`清除 ${n} 条演示记录？你的真实记录不受影响。`))return;state.entries=state.entries.filter(e=>!e.demo);save();render();toast('演示记录已清除')};
+$('#clearDemo').onclick=()=>{const n=state.entries.filter(e=>e.demo).length;if(!n){toast('没有演示记录');return}if(!confirm(`清除 ${n} 条演示记录？你的真实记录不受影响。`))return;state.entries=state.entries.filter(e=>!e.demo);save();render();syncDemoBanner();toast('演示记录已清除')};
+function syncDemoBanner(){const b=$('#demoBanner');if(!b)return;
+ b.hidden=!(state.entries.some(e=>e.demo)&&localStorage.getItem('nutriscope-demo-banner')!=='1');}
+$('#demoDismiss')?.addEventListener('click',()=>{localStorage.setItem('nutriscope-demo-banner','1');syncDemoBanner();});
+$('#demoClear2')?.addEventListener('click',()=>$('#clearDemo').click());
 let _animT;function animateData(){document.body.classList.add('first-load');render();
  clearTimeout(_animT);_animT=setTimeout(()=>document.body.classList.remove('first-load'),1600);}
-syncPeriodUI();
+syncPeriodUI();syncDemoBanner();
 document.body.classList.add('first-load');
 setTimeout(()=>document.body.classList.remove('first-load'),1600);
 
@@ -478,9 +483,12 @@ $('#orderBtn').onclick=()=>{
 applyOrder();
 
 // Mobile bottom-tab navigation (desktop keeps the full dashboard).
-function setTab(tab){
+function setTab(tab,opts={}){
   document.body.dataset.tab=tab;
-  document.querySelectorAll('.tabbar button').forEach(b=>{b.classList.toggle('active',b.dataset.tab===tab);b.setAttribute('aria-selected',b.dataset.tab===tab)});
+  document.querySelectorAll('.tabbar button').forEach(b=>{const on=b.dataset.tab===tab;
+   b.classList.toggle('active',on);b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1});
+  if(opts.focus){const panel=document.querySelector(`[data-page="${tab}"][role="tabpanel"]`);
+   if(panel)setTimeout(()=>panel.focus({preventScroll:true}),60);}
   localStorage.setItem('nutriscope-tab',tab);
   document.body.classList.remove('page-enter');void document.body.offsetWidth;document.body.classList.add('page-enter');
   setTimeout(()=>document.body.classList.remove('page-enter'),450);
@@ -489,12 +497,6 @@ function setTab(tab){
   else{const t0=performance.now();const step=t=>{const k=Math.min(1,(t-t0)/700);drawWeight(1-Math.pow(1-k,3));if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step);}}
 }
 document.querySelectorAll('.tabbar button').forEach(b=>b.onclick=()=>{if(typeof stopScan==='function')stopScan();setTab(b.dataset.tab)});
-document.addEventListener('keydown',e=>{
- if(e.metaKey||e.ctrlKey||e.altKey)return;
- if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName||''))return;
- const tabs=['today','log','recipes','mine'];
- if(e.key>='1'&&e.key<='4'&&document.activeElement?.tagName!=='BUTTON')setTab(tabs[+e.key-1]);
- if(e.key==='/'){e.preventDefault();setTab('log');setTimeout(()=>$('#foodSearch').focus(),50)}});
 setTab(new URLSearchParams(location.search).get('tab')||localStorage.getItem('nutriscope-tab')||'today');
 {const d=new Date();$('#todayLabel').textContent=`${d.getFullYear()} 年 ${d.getMonth()+1} 月 ${d.getDate()} 日 · 星期${'日一二三四五六'[d.getDay()]}`;const hr=d.getHours();$('#mealSelect').value=hr<10?'早餐':hr<15?'午餐':hr<21?'晚餐':'加餐';}
 
@@ -504,6 +506,7 @@ function drawWeight(prog=1){
  const c=$('#weightChart');if(!c||!c.clientWidth)return;const ctx=c.getContext('2d');
  c.width=c.clientWidth*2;c.height=360;ctx.scale(2,2);
  const w=c.clientWidth,h=180,data=[...state.weights].sort((a,b)=>a.date.localeCompare(b.date)).slice(-30);
+ const _wtab=$('#weightTable');if(_wtab)_wtab.innerHTML='<caption>体重记录数据</caption><tr><th>日期</th><th>体重 kg</th></tr>'+data.map(d=>`<tr><td>${d.date}</td><td>${d.kg}</td></tr>`).join('');
  $('#weightNote').textContent=data.length?
   `最新 ${data[data.length-1].kg} kg${state.weightGoal?` · 离目标 ${Math.abs(data[data.length-1].kg-state.weightGoal).toFixed(1)} kg`:''}`:'还没有记录';
  if(data.length<2){ctx.fillStyle='#6b6f66';ctx.font='13px sans-serif';ctx.fillText('记录至少 2 天后显示趋势线',10,30);return}
@@ -979,10 +982,13 @@ document.addEventListener('keydown',e=>{
  const tag=document.activeElement?.tagName||'';
  if(e.key==='Escape'&&document.activeElement?.id==='foodSearch'){
   e.preventDefault();$('#foodSearch').value='';syncSearchClear();showFoodResults('');return}
- if(/INPUT|TEXTAREA|SELECT|BUTTON|A|SUMMARY/.test(tag)||e.metaKey||e.ctrlKey||e.altKey)return;
+ if(/INPUT|TEXTAREA|SELECT/.test(tag)||e.metaKey||e.ctrlKey||e.altKey)return;
  const tabs=['today','log','recipes','mine'],cur=tabs.indexOf(document.body.dataset.tab);
- if(e.key==='ArrowRight')setTab(tabs[(cur+1)%4]);
- if(e.key==='ArrowLeft')setTab(tabs[(cur+3)%4]);});
+ if(e.key==='/'){e.preventDefault();setTab('log');setTimeout(()=>$('#foodSearch').focus(),50);return}
+ if(/BUTTON|A|SUMMARY/.test(tag))return;
+ if(e.key>='1'&&e.key<='4')setTab(tabs[+e.key-1],{focus:true});
+ if(e.key==='ArrowRight')setTab(tabs[(cur+1)%4],{focus:true});
+ if(e.key==='ArrowLeft')setTab(tabs[(cur+3)%4],{focus:true});});
 // 65 search clear button
 function syncSearchClear(){const b=$('#searchClear');if(b)b.hidden=!$('#foodSearch').value}
 $('#foodSearch').addEventListener('input',syncSearchClear);

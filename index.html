@@ -15,16 +15,17 @@
 <meta name="apple-mobile-web-app-title" content="食衡"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#f4efe4"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#171a16">
 <link rel="preconnect" href="https://world.openfoodfacts.org">
 <link rel="preconnect" href="https://api.nal.usda.gov">
-<link rel="stylesheet" href="css/style.css?v=105">
+<link rel="stylesheet" href="css/style.css?v=106">
 </head><body>
 <a class="skip-link" href="#todayWrap">跳到主要内容</a>
 <header class="top">
   <div><p class="kicker">LOCAL-FIRST · OPEN SOURCE</p><h1><span class="seal" aria-hidden="true">衡</span>食衡 <span>NutriScope</span></h1></div><p class="muted small" id="todayLabel"></p>
 </header>
 <main id="main">
-  <div id="todayWrap" data-page="today">
+  <div id="todayWrap" data-page="today" role="tabpanel" aria-label="今日" tabindex="-1">
+    <div id="demoBanner" class="demo-banner" hidden><span>当前含 29 天<b>演示记录</b>（让周/月视图有形状），你的真实记录不受影响。</span><span><button id="demoClear2" class="ghost small-btn">清除演示</button> <button id="demoDismiss" class="ghost small-btn">知道了</button></span></div>
     <div class="today-tools">
-      <div class="period-bar" role="tablist" aria-label="统计周期">
+      <div class="period-bar" role="group" aria-label="统计周期">
         <button data-period="today" aria-pressed="true">今日</button><button data-period="week">本周</button><button data-period="month">本月</button><button data-period="custom">自定义</button>
       </div>
       <button id="orderBtn" class="ghost small-btn">调整顺序</button>
@@ -43,8 +44,8 @@
       <div class="panel-head"><h3>营养素达成率</h3><span class="muted" id="nutrientNote">今日 / 目标 · 糖为总糖近似</span></div><div id="nutrientBars"></div>
     </section>
     <section class="grid two module" data-module="charts" data-label="趋势与宏量">
-      <article class="panel"><div class="panel-head"><h3 id="chartTitle">近 7 天能量</h3><span class="muted">摄入 vs 目标</span></div><canvas id="weekChart" height="220" role="img" aria-label="能量摄入趋势柱状图"></canvas></article>
-      <article class="panel"><div class="panel-head"><h3>宏量供能</h3><span class="muted">中国 AMDR 对照</span></div><div class="donut-wrap"><canvas id="macroChart" width="220" height="220" role="img" aria-label="宏量营养素供能占比环图"></canvas><ul id="macroLegend"></ul></div></article>
+      <article class="panel"><div class="panel-head"><h3 id="chartTitle">近 7 天能量</h3><span class="muted">摄入 vs 目标</span></div><canvas id="weekChart" height="220" role="img" aria-label="能量摄入趋势柱状图" aria-describedby="weekTable"></canvas><table class="sr-only" id="weekTable"><caption>能量摄入数据</caption></table></article>
+      <article class="panel"><div class="panel-head"><h3>宏量供能</h3><span class="muted">中国 AMDR 对照</span></div><div class="donut-wrap"><canvas id="macroChart" width="220" height="220" role="img" aria-label="宏量营养素供能占比环图" aria-describedby="macroLegend"></canvas><ul id="macroLegend"></ul></div></article>
     </section>
     <section class="panel module" data-module="pagoda" data-label="膳食宝塔对照">
       <div class="panel-head"><h3>膳食宝塔对照</h3><span class="muted" id="pagodaNote">今日食物类别克数</span></div><div id="pagoda"></div>
@@ -54,7 +55,7 @@
     </section>
     </div>
   </div>
-  <section class="panel" data-page="log">
+  <section class="panel" id="panel-log" data-page="log" role="tabpanel" aria-label="记录" tabindex="-1">
     <div class="panel-head"><h3>记录一餐</h3><span class="muted">三步记完</span></div>
     <div class="log-steps">
       <p class="step-label"><b>①</b> 搜 / 选食物</p>
@@ -154,7 +155,7 @@
       <div id="dishResults" class="food-results"></div>
       </details>
     </article>
-    <article class="panel" data-page="recipes">
+    <article class="panel" id="panel-recipes" data-page="recipes" role="tabpanel" aria-label="食谱" tabindex="-1">
       <div class="panel-head"><h3>按我的目标推荐</h3><span class="muted">填你想摄入的量</span></div>
       <div class="target-grid" id="targetForm">
         <label>热量 kcal<input type="number" min="0" data-ct="kcal" max="4000" inputmode="numeric"></label>
@@ -194,7 +195,7 @@
     </article>
   </section>
 
-  <section class="panel" data-page="mine">
+  <section class="panel" id="panel-mine" data-page="mine" role="tabpanel" aria-label="我的" tabindex="-1">
     <div class="panel-head"><h3>个人参数</h3><span class="muted">只存本机浏览器</span></div>
     <form id="profileForm" class="profile">
       <label>性别<select name="sex"><option value="male">男</option><option value="female">女</option></select></label>
@@ -230,7 +231,7 @@
       <label>目标体重 kg<input id="weightGoal" type="number" step="0.1" min="30" max="250"></label>
       <button id="weightBtn" class="primary">记录</button>
     </div>
-    <canvas id="weightChart" height="180" role="img" aria-label="体重趋势折线图"></canvas>
+    <canvas id="weightChart" height="180" role="img" aria-label="体重趋势折线图" aria-describedby="weightTable"></canvas><table class="sr-only" id="weightTable"><caption>体重记录数据</caption></table>
     <div class="panel-head section-gap"><h3>提醒</h3><span class="muted">页面打开时生效</span></div>
     <div class="form-row">
       <label>喝水提醒（小时）<input id="remindWater" type="number" min="0" max="12" step="0.5" value="0"></label>
@@ -258,10 +259,10 @@
 </main>
 <footer>食衡 NutriScope · 数据默认不出本机 · <a href="https://github.com/PanYQ136/nutriscope-dashboard" target="_blank" rel="noopener">GitHub 开源仓库</a> · 公式与来源见仓库 docs/</footer>
 <nav class="tabbar" role="tablist" aria-label="页面切换">
-  <button data-tab="today" class="active" aria-selected="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>今日</button>
-  <button data-tab="log"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>记录</button>
-  <button data-tab="recipes"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>食谱</button>
-  <button data-tab="mine"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>我的</button>
+  <button data-tab="today" role="tab" aria-controls="todayWrap" aria-label="今日" class="active" aria-selected="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>今日</button>
+  <button data-tab="log" role="tab" aria-controls="panel-log" aria-label="记录"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>记录</button>
+  <button data-tab="recipes" role="tab" aria-controls="panel-recipes" aria-label="食谱"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>食谱</button>
+  <button data-tab="mine" role="tab" aria-controls="panel-mine" aria-label="我的"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>我的</button>
 </nav>
-<script type="module" src="js/app.js?v=105"></script>
+<script type="module" src="js/app.js?v=106"></script>
 </body></html>
