@@ -1,9 +1,9 @@
-import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js?v=134';
-import * as C from './calc.js?v=134';
-import {recognizeLocally,importTransformers} from './photo.js?v=134';
-import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=134';
-import {initSettings} from './settings.js?v=134';
-import {animateNumber,tweenValue,peekValue,resetValue,isAnimating,formatNum,easeOutQuart,reducedMotion,peekMetric,resetMetric,animateMetricCard,bindCountups,resetCountups} from './countup.js?v=134';
+import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js?v=135';
+import * as C from './calc.js?v=135';
+import {recognizeLocally,importTransformers} from './photo.js?v=135';
+import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=135';
+import {initSettings} from './settings.js?v=135';
+import {animateNumber,tweenValue,peekValue,resetValue,isAnimating,formatNum,easeOutQuart,reducedMotion,peekMetric,resetMetric,animateMetricCard,bindCountups,resetCountups} from './countup.js?v=135';
 const $=s=>document.querySelector(s);
 // canvas 图表字体与 CSS --font-display/--font-body 同一系统衬线栈（v114 字体统一）
 const FONT_STACK="Georgia,'Songti SC','STSong','Noto Serif SC',serif";
@@ -167,7 +167,7 @@ function bars(rows,missing={},prefix='bar'){return rows.map(([n,v,t,u,k,imb,tLab
  const pct=Math.min(100,dt?dv/dt*100:0);const rawPct=dt?dv/dt*100:0;const key=`${prefix}-${k||n}`;
  const _curW=peekValue(key+'-w')??0;
  const _imb=(imb&&!(k&&missing[k]&&imb.dir==='low'))?imb:null; // 源数据缺失时显示为下限，低侧不误标
- const _pctBeside=prefix==='nutrient'; // v130 营养素达成率百分比移名称旁，右侧只留实际/目标+单位；宝塔行保持原样
+ const _pctBeside=true; // v130 营养素达成率百分比移名称旁；v135 膳食宝塔对照同样把百分比放类别名旁，右侧只留实际/目标+单位
  const _grp=prefix==='nutrient'; // v134 四位数千分位（1,880 kcal / 2,000 mg）
  const _pctHtml=`<small class="bar-pct${_pctBeside?' bar-pct-name':''}">${rawPct>999?'999%+':cu(key+'-pct',Math.round(rawPct))+ '%'}</small>`;
  return `<div class="bar-row"><span class="bar-name"><span class="bar-title">${n}${_pctBeside?_pctHtml:''}</span><span class="bar-imb-row">${_imb?imbTag(_imb):''}</span></span><div class="bar"><i class="${dv>dt?'over':''}" data-cu-bar="${key}-w" data-cu-bar-to="${pct}" style="--w:${_curW}%"></i></div><span class="bar-val">${cu(key+'-v',dv,dec,0,_grp)}${k&&missing[k]?'*':''} / ${tLabel||cu(key+'-t',dt,dec,0,_grp)} ${u}${_pctBeside?'':' '+_pctHtml}</span></div>`}).join('')+(Object.keys(missing).length?'<p class="muted small">* 部分食物该营养素源数据缺失，未计入（显示为下限）。</p>':'')}
@@ -371,7 +371,7 @@ let _fullLoading=false;
 // 搜索框聚焦/输入或进入记录页时再加载，首屏更快可搜。
 function loadIndexDB(){
  if(dbState!=='loading')return Promise.resolve();
- return fetch('data/foods-index.json?v=134').then(r=>r.json()).then(list=>{
+ return fetch('data/foods-index.json?v=135').then(r=>r.json()).then(list=>{
   if(dbState==='loading'){mergeFoods(_twMap(list).map(f=>({...f,source:'台湾食品营养成分资料库'})));
    dbState='index';showFoodResults($('#foodSearch').value.trim().toLowerCase());render();}
  }).catch(()=>{if(dbState==='loading'){dbState='failed';showFoodResults();render();}});
@@ -542,7 +542,7 @@ let _rzT,_rzW=window.innerWidth;addEventListener('resize',()=>{if(window.innerWi
 if('serviceWorker' in navigator){
  const showSwUpdate=()=>{if(document.querySelector('#swUpdateBar'))return;const bar=document.createElement('div');
   bar.id='swUpdateBar';bar.className='sw-update';bar.setAttribute('role','status');
-  bar.innerHTML='<span>发现新版本（v134+）</span><button class="ghost small-btn" type="button" id="swReload">立即刷新</button><button class="ghost small-btn" type="button" id="swLater" aria-label="稍后">×</button>';
+  bar.innerHTML='<span>发现新版本（v135+）</span><button class="ghost small-btn" type="button" id="swReload">立即刷新</button><button class="ghost small-btn" type="button" id="swLater" aria-label="稍后">×</button>';
   document.body.appendChild(bar);
   bar.querySelector('#swReload').onclick=()=>{location.reload()};
   bar.querySelector('#swLater').onclick=()=>bar.remove();};
