@@ -1,9 +1,9 @@
-import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js?v=145';
-import * as C from './calc.js?v=145';
-import {recognizeLocally,importTransformers} from './photo.js?v=145';
-import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=145';
-import {initSettings} from './settings.js?v=145';
-import {animateNumber,tweenValue,peekValue,resetValue,isAnimating,formatNum,easeOutQuart,reducedMotion,peekMetric,resetMetric,animateMetricCard,bindCountups,resetCountups} from './countup.js?v=145';
+import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js?v=146';
+import * as C from './calc.js?v=146';
+import {recognizeLocally,importTransformers} from './photo.js?v=146';
+import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=146';
+import {initSettings} from './settings.js?v=146';
+import {animateNumber,tweenValue,peekValue,resetValue,isAnimating,formatNum,easeOutQuart,reducedMotion,peekMetric,resetMetric,animateMetricCard,bindCountups,resetCountups} from './countup.js?v=146';
 const $=s=>document.querySelector(s);
 // canvas 图表字体与 CSS --font-display/--font-body 同一系统衬线栈（v114 字体统一）
 const FONT_STACK="Georgia,'Songti SC','STSong','Noto Serif SC',serif";
@@ -493,7 +493,7 @@ let _fullLoading=false;
 // 搜索框聚焦/输入或进入记录页时再加载，首屏更快可搜。
 function loadIndexDB(){
  if(dbState!=='loading')return Promise.resolve();
- return fetch('data/foods-index.json?v=145').then(r=>r.json()).then(list=>{
+ return fetch('data/foods-index.json?v=146').then(r=>r.json()).then(list=>{
   if(dbState==='loading'){mergeFoods(_twMap(list).map(f=>({...f,source:'台湾食品营养成分资料库'})));
    dbState='index';showFoodResults($('#foodSearch').value.trim().toLowerCase());render();}
  }).catch(()=>{if(dbState==='loading'){dbState='failed';showFoodResults();render();}});
@@ -966,7 +966,13 @@ function initSortable(container,storageKey,legacyKey){
  restore();
  const LONG=480,MOVE_TOL=8;
  let timer=null,active=null,dragging=false;
- const cancelPending=()=>{if(timer){clearTimeout(timer);timer=null}if(active&&!dragging)active=null};
+ const blockTouch=e=>{if(dragging&&e.cancelable)e.preventDefault()};
+ const stopTouch=()=>window.removeEventListener('touchmove',blockTouch);
+ const cancelPending=()=>{
+  if(timer){clearTimeout(timer);timer=null}
+  if(active&&!dragging){if(active.moveRaf)cancelAnimationFrame(active.moveRaf);active=null}
+  stopTouch();
+ };
  const isItem=el=>el&&el.parentNode===container&&el.matches?.('[data-sort-id]');
  function updatePlaceholder(st,y){
   const list=items().filter(el=>el!==st.item);
@@ -998,7 +1004,7 @@ function initSortable(container,storageKey,legacyKey){
  function endDrag(){
   if(!dragging||!active)return;
   dragging=false;const st=active;
-  cancelAnimationFrame(st.raf);
+  cancelAnimationFrame(st.raf);if(st.moveRaf)cancelAnimationFrame(st.moveRaf);stopTouch();
   if(st.ph?.parentNode){st.ph.parentNode.insertBefore(st.item,st.ph);st.ph.remove();}
   st.item.classList.remove('reorder-dragging');
   Object.assign(st.item.style,{position:'',left:'',top:'',width:'',height:'',margin:'',transform:'',zIndex:'',pointerEvents:''});
@@ -1020,20 +1026,25 @@ function initSortable(container,storageKey,legacyKey){
   if(e.target.closest(SORT_IGNORE))return;
   const st={item,pointerId:e.pointerId,startX:e.clientX,startY:e.clientY,lastY:e.clientY};
   active=st;
+  // 仅在触摸/按下排序项期间挂非被动 touchmove（拖动时拦截滚动），普通页面滚动零非被动监听
+  window.addEventListener('touchmove',blockTouch,{passive:false});
   timer=setTimeout(()=>{timer=null;if(active!==st||dragging)return;beginDrag(st);},LONG);
  });
  window.addEventListener('pointermove',e=>{
   if(dragging&&active){
    if(active.pointerId!==e.pointerId)return;
-   if(e.cancelable)e.preventDefault();
    active.lastY=e.clientY;
-   active.item.style.transform=`translateY(${e.clientY-active.startY}px)`;
-   updatePlaceholder(active,e.clientY);
+   // 合并原始 pointermove 到 rAF：每帧只写一次 transform、只量一次占位位置
+   if(!active.moveRaf)active.moveRaf=requestAnimationFrame(()=>{
+    const st=active;if(!st||!dragging||st.moveRaf==null)return;st.moveRaf=null;
+    st.item.style.transform=`translateY(${st.lastY-st.startY}px)`;
+    updatePlaceholder(st,st.lastY);
+   });
    return;
   }
   if(!active||e.pointerId!==active.pointerId)return;
   if(Math.hypot(e.clientX-active.startX,e.clientY-active.startY)>MOVE_TOL)cancelPending();
- },{passive:false});
+ },{passive:true});
  window.addEventListener('pointerup',e=>{
   if(dragging){if(active&&active.pointerId===e.pointerId)endDrag();return;}
   if(active&&e.pointerId===active.pointerId)cancelPending();
@@ -1042,7 +1053,6 @@ function initSortable(container,storageKey,legacyKey){
   if(dragging){if(active&&active.pointerId===e.pointerId)endDrag();return;}
   if(active&&e.pointerId===active.pointerId)cancelPending();
  });
- window.addEventListener('touchmove',e=>{if(dragging&&e.cancelable)e.preventDefault();},{passive:false});
  container.addEventListener('contextmenu',e=>{if(e.target.closest?.('input,textarea'))return;e.preventDefault();});
 }
 SORTABLE_CONTAINERS.forEach(c=>{const el=$(c.sel);if(el)initSortable(el,c.key,c.legacy)});
@@ -1866,9 +1876,10 @@ $('#foodGrams').addEventListener('input',syncGramPresets);syncGramPresets();
 // 69 long-press an entry to duplicate it
 let _pressT=null,_pressXY=null;
 document.addEventListener('pointermove',e=>{
- if(_pressXY&&Math.hypot(e.clientX-_pressXY[0],e.clientY-_pressXY[1])>12){
+ if(!_pressXY)return;
+ if(Math.hypot(e.clientX-_pressXY[0],e.clientY-_pressXY[1])>12){
   clearTimeout(_pressT);_pressXY=null;
-  document.querySelectorAll('.entries li.pressing').forEach(li=>li.classList.remove('pressing'));}});
+  document.querySelectorAll('.entries li.pressing').forEach(li=>li.classList.remove('pressing'));}},{passive:true});
 document.addEventListener('pointerdown',e=>{_pressXY=[e.clientX,e.clientY];
  const li=e.target.closest('#entryList li:not(.meal-head)');
  if(!li||e.target.closest('button'))return;
@@ -1900,22 +1911,25 @@ $('#foodSearch').addEventListener('input',()=>{_kbdIdx=-1});
 // Dock贴视觉视口底：iOS Edge 工具栏伸缩时 fixed bottom 会悬空，
 // 用 visualViewport 实时校正 bottom（桌面 >1023 清除内联样式）。
 (function(){const dock=document.querySelector('.tabbar');if(!dock||!window.visualViewport)return;
- const pin=()=>{if(innerWidth>1023){dock.style.bottom='';return}
+ let pinRaf=0,lastBottom=null;
+ const pin=()=>{pinRaf=0;
+  if(innerWidth>1023){if(dock.style.bottom)lastBottom=null,dock.style.bottom='';return}
   const vv=visualViewport;const gap=Math.max(0,innerHeight-(vv.offsetTop+vv.height));
-  dock.style.bottom=(gap+6)+'px'};
- visualViewport.addEventListener('resize',pin);visualViewport.addEventListener('scroll',pin);
- addEventListener('resize',pin);pin();})();
+  const v=Math.round(gap+6);if(v===lastBottom)return;lastBottom=v;dock.style.bottom=v+'px'};
+ const schedulePin=()=>{if(!pinRaf)pinRaf=requestAnimationFrame(pin)};
+ visualViewport.addEventListener('resize',schedulePin,{passive:true});
+ visualViewport.addEventListener('scroll',schedulePin,{passive:true});
+ addEventListener('resize',schedulePin,{passive:true});pin();})();
 // v141 Dock 滚动避让：向下滚时略收小/下移一点，向上滑或停顿 500ms 恢复；不改变布局和点击区域。
 (function(){const dock=document.querySelector('.tabbar');if(!dock)return;
- let lastY=scrollY,idleT=null;
+ let lastY=scrollY,idleT=null,raf=0;
  const setQuiet=on=>dock.classList.toggle('dock-quiet',on);
- addEventListener('scroll',()=>{
-  const y=scrollY,dy=y-lastY;lastY=y;
+ const update=()=>{raf=0;const y=scrollY,dy=y-lastY;lastY=y;
   if(y<100)setQuiet(false);
   else if(dy>9)setQuiet(true);
   else if(dy<-9)setQuiet(false);
-  clearTimeout(idleT);idleT=setTimeout(()=>setQuiet(false),500);
- },{passive:true});
+  clearTimeout(idleT);idleT=setTimeout(()=>setQuiet(false),500);};
+ addEventListener('scroll',()=>{if(!raf)raf=requestAnimationFrame(update)},{passive:true});
 })();
 
 // 跨零点：页面挂着过夜时刷新 today，新记录不再写进昨天
