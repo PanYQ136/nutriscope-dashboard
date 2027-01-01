@@ -731,68 +731,131 @@ document.querySelectorAll('details.fold,details.photo-fold').forEach(d=>{
   if(!d.open)return;
   resetCountups(d);bindCountups(d);});});
 
-// --- Custom module order for the Today page (persisted locally). ---
-const MODULES=['hero','main','sub','nutrients','charts','pagoda'];
-function applyOrder(){
- let saved=[];try{saved=JSON.parse(lsGet('nutriscope-order-v2')||'[]')}catch{}
- const order=[...saved.filter(m=>MODULES.includes(m)),...MODULES.filter(m=>!saved.includes(m))];
- const wrap=$('#todayModules');
- order.forEach(m=>wrap.appendChild(wrap.querySelector(`[data-module="${m}"]`)));
+// --- 长按模块拖动排序（今日 / 记录 / 食谱 / 我的；各页顺序分别保存）。 ---
+const SORTABLE_CONTAINERS=[
+ {sel:'#todayModules',key:'nutriscope-order-v3',legacy:'nutriscope-order-v2'},
+ {sel:'#logModules',key:'nutriscope-log-order-v2',legacy:'nutriscope-log-order-v1'},
+ {sel:'#recipesModules',key:'nutriscope-recipes-order-v1'},
+ {sel:'#mineModules',key:'nutriscope-mine-order-v1'}
+];
+const SORT_IGNORE='button,a,input,textarea,select,option,label,video,audio,[contenteditable="true"],.collapse-btn';
+function initSortable(container,storageKey,legacyKey){
+ const items=()=>[...container.children].filter(el=>el.matches('[data-sort-id]'));
+ function restore(){
+  let saved=null;
+  for(const k of [storageKey,legacyKey]){
+   if(!k)continue;
+   try{const v=JSON.parse(lsGet(k)||'null');if(Array.isArray(v)&&v.length){saved=v;break}}catch{}}
+  if(!saved)return;
+  const list=items(),map=new Map(list.map(el=>[el.dataset.sortId,el])),order=[];
+  saved.forEach(id=>{if(map.has(id)&&!order.includes(id))order.push(id)});
+  list.forEach(el=>{if(!order.includes(el.dataset.sortId))order.push(el.dataset.sortId)});
+  order.forEach(id=>container.appendChild(map.get(id)));
+ }
+ function save(){lsSet(storageKey,JSON.stringify(items().map(el=>el.dataset.sortId)));}
+ restore();
+ const LONG=480,MOVE_TOL=8;
+ let timer=null,active=null,dragging=false;
+ const cancelPending=()=>{if(timer){clearTimeout(timer);timer=null}if(active&&!dragging)active=null};
+ const isItem=el=>el&&el.parentNode===container&&el.matches?.('[data-sort-id]');
+ function updatePlaceholder(st,y){
+  const list=items().filter(el=>el!==st.item);
+  let before=null;
+  for(const el of list){const r=el.getBoundingClientRect();if(y<r.top+r.height/2){before=el;break}}
+  if(before){if(st.ph.nextElementSibling!==before)container.insertBefore(st.ph,before);}
+  else if(st.ph.nextElementSibling!==null){container.appendChild(st.ph);}
+ }
+ function beginDrag(st){
+  dragging=true;st.lastY=st.startY;
+  const rect=st.item.getBoundingClientRect();
+  const ph=document.createElement('div');ph.className='reorder-placeholder';ph.style.height=rect.height+'px';
+  st.item.parentNode.insertBefore(ph,st.item);
+  st.item.classList.add('reorder-dragging');
+  Object.assign(st.item.style,{position:'fixed',left:rect.left+'px',top:rect.top+'px',width:rect.width+'px',height:rect.height+'px',margin:'0',transform:'translateY(0)',zIndex:'9000',pointerEvents:'none'});
+  document.body.classList.add('reorder-active');
+  st.ph=ph;st.rect=rect;
+  try{navigator.vibrate?.(15)}catch{}
+  const tick=()=>{
+   if(!dragging||active!==st||!st.ph)return;
+   const y=st.lastY,edge=90;let delta=0;
+   if(y<edge)delta=-Math.ceil((edge-y)/edge*18);
+   else if(y>innerHeight-edge)delta=Math.ceil((y-(innerHeight-edge))/edge*18);
+   if(delta){const before=scrollY;window.scrollBy(0,delta);if(scrollY!==before)updatePlaceholder(st,y);}
+   st.raf=requestAnimationFrame(tick);
+  };
+  st.raf=requestAnimationFrame(tick);
+ }
+ function endDrag(){
+  if(!dragging||!active)return;
+  dragging=false;const st=active;
+  cancelAnimationFrame(st.raf);
+  if(st.ph?.parentNode){st.ph.parentNode.insertBefore(st.item,st.ph);st.ph.remove();}
+  st.item.classList.remove('reorder-dragging');
+  Object.assign(st.item.style,{position:'',left:'',top:'',width:'',height:'',margin:'',transform:'',zIndex:'',pointerEvents:''});
+  document.body.classList.remove('reorder-active');
+  st.item.classList.remove('reorder-dropped');void st.item.offsetWidth;st.item.classList.add('reorder-dropped');
+  setTimeout(()=>st.item.classList.remove('reorder-dropped'),400);
+  save();
+  active=null;
+  let swallowed=false;
+  const stop=e=>{if(swallowed)return;swallowed=true;e.preventDefault();e.stopPropagation();document.removeEventListener('click',stop,true);};
+  document.addEventListener('click',stop,true);
+  setTimeout(()=>document.removeEventListener('click',stop,true),420);
+ }
+ container.addEventListener('pointerdown',e=>{
+  if(dragging)return;
+  if(e.pointerType==='mouse'&&e.button!==0)return;
+  const item=e.target.closest?.('[data-sort-id]');
+  if(!isItem(item))return;
+  if(e.target.closest(SORT_IGNORE))return;
+  const st={item,pointerId:e.pointerId,startX:e.clientX,startY:e.clientY,lastY:e.clientY};
+  active=st;
+  timer=setTimeout(()=>{timer=null;if(active!==st||dragging)return;beginDrag(st);},LONG);
+ });
+ window.addEventListener('pointermove',e=>{
+  if(dragging&&active){
+   if(active.pointerId!==e.pointerId)return;
+   if(e.cancelable)e.preventDefault();
+   active.lastY=e.clientY;
+   active.item.style.transform=`translateY(${e.clientY-active.startY}px)`;
+   updatePlaceholder(active,e.clientY);
+   return;
+  }
+  if(!active||e.pointerId!==active.pointerId)return;
+  if(Math.hypot(e.clientX-active.startX,e.clientY-active.startY)>MOVE_TOL)cancelPending();
+ },{passive:false});
+ window.addEventListener('pointerup',e=>{
+  if(dragging){if(active&&active.pointerId===e.pointerId)endDrag();return;}
+  if(active&&e.pointerId===active.pointerId)cancelPending();
+ });
+ window.addEventListener('pointercancel',e=>{
+  if(dragging){if(active&&active.pointerId===e.pointerId)endDrag();return;}
+  if(active&&e.pointerId===active.pointerId)cancelPending();
+ });
+ window.addEventListener('touchmove',e=>{if(dragging&&e.cancelable)e.preventDefault();},{passive:false});
+ container.addEventListener('contextmenu',e=>{if(e.target.closest?.('input,textarea'))return;e.preventDefault();});
 }
-function saveOrder(){
- const order=[...document.querySelectorAll('#todayModules .module')].map(el=>el.dataset.module);
- lsSet('nutriscope-order-v2',JSON.stringify(order));}
-let ordering=false;
-$('#orderBtn').onclick=()=>{
- ordering=!ordering;
- $('#orderBtn').textContent=ordering?'完成':'调整顺序';
- document.querySelectorAll('#todayModules .module:not([data-module="hero"])').forEach(mod=>{
-   mod.querySelector('.order-bar')?.remove();
-   if(!ordering)return;
-   const bar=document.createElement('div');bar.className='order-bar';
-   bar.innerHTML=`<span>${mod.dataset.label}</span><span><button data-move="-1" aria-label="上移">↑</button><button data-move="1" aria-label="下移">↓</button></span>`;
-   bar.querySelectorAll('button').forEach(b=>b.onclick=()=>{
-     const sib=+b.dataset.move<0?mod.previousElementSibling:mod.nextElementSibling;
-     if(!sib)return;
-     if(+b.dataset.move<0)mod.parentNode.insertBefore(mod,sib);
-     else mod.parentNode.insertBefore(sib,mod);
-     saveOrder();render();mod.classList.remove('shifted');void mod.offsetWidth;mod.classList.add('shifted');});
-   mod.prepend(bar);});
- if(!ordering)render();};
-applyOrder();
+SORTABLE_CONTAINERS.forEach(c=>{const el=$(c.sel);if(el)initSortable(el,c.key,c.legacy)});
 
-// --- Custom module order for the Log page (persisted locally); photo is first by default. ---
-const LOG_MODULES=['photo','log','entries','tools'];
-function applyLogOrder(){
- let saved=[];try{saved=JSON.parse(lsGet('nutriscope-log-order-v1')||'[]')}catch{}
- const order=[...saved.filter(m=>LOG_MODULES.includes(m)),...LOG_MODULES.filter(m=>!saved.includes(m))];
- const wrap=$('#logModules');if(!wrap)return;
- order.forEach(m=>{const el=wrap.querySelector(`[data-log-module="${m}"]`);if(el)wrap.appendChild(el)});
+// 首次打开提示：长按模块拖动排序（只提示一次）。
+function initReorderHint(){
+ const KEY='nutriscope-reorder-hint-v1';
+ if(lsGet(KEY)==='1')return;
+ const hint=$('#reorderHint');if(!hint)return;
+ let closed=false;
+ const onKey=e=>{if(e.key==='Escape')close()};
+ const close=()=>{
+  if(closed)return;closed=true;lsSet(KEY,'1');
+  hint.classList.remove('show');
+  setTimeout(()=>{hint.hidden=true},220);
+  document.removeEventListener('keydown',onKey);
+ };
+ $('#reorderHintOk')?.addEventListener('click',close);
+ hint.addEventListener('click',e=>{if(e.target===hint)close()});
+ document.addEventListener('keydown',onKey);
+ setTimeout(()=>{hint.hidden=false;requestAnimationFrame(()=>hint.classList.add('show'))},650);
 }
-function saveLogOrder(){
- const order=[...document.querySelectorAll('#logModules .log-module')].map(el=>el.dataset.logModule);
- lsSet('nutriscope-log-order-v1',JSON.stringify(order));}
-let logOrdering=false;
-const _logOrderBtn=$('#logOrderBtn');
-if(_logOrderBtn)_logOrderBtn.onclick=()=>{
- logOrdering=!logOrdering;
- _logOrderBtn.textContent=logOrdering?'完成':'调整顺序';
- document.querySelectorAll('#logModules .log-module').forEach(mod=>{
-   mod.querySelector('.order-bar')?.remove();
-   if(!logOrdering)return;
-   const bar=document.createElement('div');bar.className='order-bar';
-   bar.innerHTML=`<span>${mod.dataset.label}</span><span><button type="button" data-move="-1" aria-label="上移">↑</button><button type="button" data-move="1" aria-label="下移">↓</button></span>`;
-   bar.querySelectorAll('button').forEach(b=>b.onclick=()=>{
-     const mv=+b.dataset.move;
-     const sib=mv<0?mod.previousElementSibling:mod.nextElementSibling;
-     if(!sib||!sib.classList.contains('log-module'))return;
-     if(mv<0)mod.parentNode.insertBefore(mod,sib);
-     else mod.parentNode.insertBefore(sib,mod);
-     saveLogOrder();
-     mod.classList.remove('shifted');void mod.offsetWidth;mod.classList.add('shifted');});
-   mod.prepend(bar);});
- if(!logOrdering)applyLogOrder();};
-applyLogOrder();
+initReorderHint();
 
 // Mobile bottom-tab navigation (desktop keeps the full dashboard).
 function setTab(tab,opts={}){
