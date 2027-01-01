@@ -1,7 +1,7 @@
-import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js?v=109';
-import * as C from './calc.js?v=109';
-import {recognizeLocally,importTransformers} from './photo.js?v=109';
-import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=109';
+import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js?v=110';
+import * as C from './calc.js?v=110';
+import {recognizeLocally,importTransformers} from './photo.js?v=110';
+import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=110';
 const $=s=>document.querySelector(s);
 // localStorage 读写全走 try/catch：隐私模式/配额满/旧 WebKit 抛错不中断功能（主题尤其）。
 const lsGet=k=>{try{return localStorage.getItem(k)}catch{return null}};
@@ -410,6 +410,17 @@ $('#periodStart').onchange=e=>{if(e.target.value){state.period.start=e.target.va
 $('#periodEnd').onchange=e=>{if(e.target.value){state.period.end=e.target.value>today?today:e.target.value;
  if(state.period.end<state.period.start)state.period.start=state.period.end;save();syncPeriodUI();render();}};
 $('#clearDemo').onclick=()=>{const n=state.entries.filter(e=>e.demo).length;if(!n){toast('没有演示记录');return}if(!confirm(`清除 ${n} 条演示记录？你的真实记录不受影响。`))return;state.entries=state.entries.filter(e=>!e.demo);save();render();syncDemoBanner();toast('演示记录已清除')};
+// 注入演示数据：先清旧 demo（重复点击不堆积），真实记录原样保留；
+// 只用内置 FOODS 的 id，食物库未加载完也能注入且营养不回退。
+function injectDemo(){
+ const demo=C.buildDemoEntries({today,targetKcal:computed().kcal,foods:FOODS})
+  .filter(e=>FOODS.some(f=>f.id===e.foodId));
+ state.entries=[...state.entries.filter(e=>!e.demo),...demo];
+ state.demoSeeded=true;lsSet('nutriscope-demo-banner','0');
+ save();render();syncDemoBanner();
+ toast(`已注入演示数据：30 天 · ${demo.length} 条（真实记录保留）`);}
+$('#injectDemo').onclick=injectDemo;
+$('#demoInject2')?.addEventListener('click',injectDemo);
 function syncDemoBanner(){const b=$('#demoBanner');if(!b)return;
  b.hidden=!(state.entries.some(e=>e.demo)&&lsGet('nutriscope-demo-banner')!=='1');}
 $('#demoDismiss')?.addEventListener('click',()=>{lsSet('nutriscope-demo-banner','1');syncDemoBanner();});

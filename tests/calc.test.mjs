@@ -26,3 +26,22 @@ test('null nutrients excluded from totals',()=>{
  const t=C.sumEntries([e]);assert.equal(t.kcal,200);assert.equal(t.fiber,0);
  assert.equal(t.missing.fiber,1);assert.equal(t.missing.calcium,1);
 });
+test('demo entries cover today + past 29 days, today 1800-2000 kcal',async()=>{
+ const {FOODS}=await import('../js/data.js');
+ const byId=new Map(FOODS.map(f=>[f.id,f]));
+ const e=C.buildDemoEntries({today:'2027-01-01',targetKcal:2357,foods:FOODS});
+ assert.equal(new Set(e.map(x=>x.date)).size,30);
+ assert.ok(e.every(x=>x.demo===true&&byId.has(x.foodId)&&x.grams>=5));
+ const dates=[...new Set(e.map(x=>x.date))].sort();
+ assert.equal(dates[0],'2026-12-03');assert.equal(dates.at(-1),'2027-01-01');
+ const kcal=d=>e.filter(x=>x.date===d).reduce((a,x)=>a+byId.get(x.foodId).kcal*x.grams/100,0);
+ const todayKcal=kcal('2027-01-01');
+ assert.ok(todayKcal>=1800&&todayKcal<=2000,`today ${todayKcal}`);
+ const meals=new Set(e.filter(x=>x.date==='2027-01-01').map(x=>x.meal));
+ assert.deepEqual([...meals].sort(),['午餐','加餐','早餐','晚餐'].sort());
+ // 目标很低/很高时今日仍钳制在 1800-2000
+ for(const t of [1200,4000]){
+  const e2=C.buildDemoEntries({today:'2027-01-01',targetKcal:t,foods:FOODS});
+  const k=e2.filter(x=>x.date==='2027-01-01').reduce((a,x)=>a+byId.get(x.foodId).kcal*x.grams/100,0);
+  assert.ok(k>=1750&&k<=2050,`target ${t} -> ${k}`);}
+});
