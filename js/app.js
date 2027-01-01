@@ -5,7 +5,7 @@ import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=42';
 const $=s=>document.querySelector(s);
 const fetchT=(u,ms=9000)=>{const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);return fetch(u,{signal:c.signal}).finally(()=>clearTimeout(t))};
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function toast(msg){document.querySelector('#appToast')?.remove();const t=document.createElement('div');t.id='appToast';t.textContent=msg;t.setAttribute('role','status');document.body.appendChild(t);setTimeout(()=>t.remove(),3200)}
+function toast(msg){document.querySelector('#appToast')?.remove();const t=document.createElement('div');t.id='appToast';t.textContent=msg;t.setAttribute('role','status');document.body.appendChild(t);let tm=setTimeout(()=>{t.classList.add('leaving');setTimeout(()=>t.remove(),260)},3000);t.onmouseenter=()=>clearTimeout(tm);t.onmouseleave=()=>{tm=setTimeout(()=>{t.classList.add('leaving');setTimeout(()=>t.remove(),260)},1200)}}
 const localDate=(d=new Date())=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const today=localDate();
 const defaultState={profile:{sex:'male',age:23,heightCm:175,weightKg:70,waistCm:82,activity:'light',goal:'maintain',waterMl:1200},
@@ -159,7 +159,7 @@ if('requestIdleCallback' in window)requestIdleCallback(_loadDB,{timeout:2500});e
 showFoodResults();
 $('#foodSearch').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#addFood').click()}});
 $('#foodGrams').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#addFood').click()}});
-$('#addFood').onclick=()=>{let g=Math.min(2000,Math.max(1,+$('#foodGrams').value||100));if($('#rawCooked').checked)g=Math.round(g/0.75);state.entries.push({foodId:selectedFoodId,grams:g,meal:$('#mealSelect').value,date:today});save();render();toast('已加入今日');
+$('#addFood').onclick=()=>{let g=Math.min(2000,Math.max(1,+$('#foodGrams').value||100));if($('#rawCooked').checked)g=Math.round(g/0.75);state.entries.push({foodId:selectedFoodId,grams:g,meal:$('#mealSelect').value,date:today});save();render();toast('已加入今日');document.querySelectorAll('#entryList li:not(.meal-head)').forEach(li=>{if(li.textContent.includes(foodById(selectedFoodId).name))li.classList.add('just-added')});
  const f=foodById(selectedFoodId),kcal=f.kcal*(+$('#foodGrams').value)/100,u=C.photoUncertainty(kcal);
  $('#photoResult').textContent=`已入账 ${f.name}：约 ${Math.round(kcal)} kcal。若来自照片估算，合理区间约 ${u.low}–${u.high} kcal（±25%）。`;};
 $('#localModel').onclick=async()=>{
@@ -357,6 +357,8 @@ function setTab(tab){
   document.body.dataset.tab=tab;
   document.querySelectorAll('.tabbar button').forEach(b=>{b.classList.toggle('active',b.dataset.tab===tab);b.setAttribute('aria-selected',b.dataset.tab===tab)});
   localStorage.setItem('nutriscope-tab',tab);
+  document.body.classList.remove('page-enter');void document.body.offsetWidth;document.body.classList.add('page-enter');
+  setTimeout(()=>document.body.classList.remove('page-enter'),450);
   scrollTo({top:0});
   render();if(tab==='mine')drawWeight();
 }

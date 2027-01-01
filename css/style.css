@@ -547,3 +547,40 @@ main{padding-bottom:120px}
 .top{align-items:flex-end}
 #todayLabel{white-space:nowrap;padding-bottom:6px}
 @media(max-width:640px){#todayLabel{padding-bottom:0}}
+
+/* ===== Design iter 1-10: 动效系统 ===== */
+/* 1 统一缓动与时长令牌，全站过渡改走令牌 */
+:root{--ease:cubic-bezier(.22,1,.36,1);--ease-io:cubic-bezier(.65,0,.35,1);
+ --dur-fast:.14s;--dur:.26s;--dur-slow:.55s}
+button,input,select,textarea,a{transition:background var(--dur) var(--ease),color var(--dur) var(--ease),border-color var(--dur) var(--ease),transform var(--dur-fast) var(--ease),box-shadow var(--dur) var(--ease),opacity var(--dur) var(--ease)}
+/* 2 页面切换：内容轻微上浮淡入（JS 加 .page-enter） */
+@keyframes pageIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+body.page-enter main [data-page]{animation:pageIn .38s var(--ease) both}
+/* 3 周期分段控件：选中态弹性落位 */
+@keyframes segPop{0%{transform:scale(.94)}60%{transform:scale(1.03)}100%{transform:scale(1)}}
+.period-bar button.active{animation:segPop .32s var(--ease) both}
+/* 4 模块折叠：箭头与正文同步缓动，关闭时先淡后收 */
+.module-body{transition:grid-template-rows .38s var(--ease-io),opacity .26s var(--ease)}
+.collapse-btn{transition:transform .32s var(--ease),color var(--dur) var(--ease)}
+/* 5 折叠区展开：内容逐项淡入而非硬切 */
+@keyframes foldIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.fold[open]>:not(summary){animation:foldIn .34s var(--ease) both}
+.fold summary::after{transition:transform .32s var(--ease)}
+/* 6 Toast：上滑入场 + 淡出离场（JS 加 .leaving） */
+@keyframes toastIn{from{opacity:0;transform:translate(-50%,12px)}to{opacity:1;transform:translate(-50%,0)}}
+#appToast,#undoToast,#offlineToast{animation:toastIn .34s var(--ease) both}
+#appToast.leaving,#undoToast.leaving{opacity:0;transform:translate(-50%,8px);transition:opacity .24s var(--ease),transform .24s var(--ease)}
+/* 7 按钮按压：主按钮有纵深，次按钮只缩不沉 */
+.primary:active{transform:translateY(1px) scale(.985)}
+@media(hover:hover){.primary:hover{transform:translateY(-1px);box-shadow:0 6px 16px rgba(32,36,31,.16)}}
+/* 8 Dock：选中图标轻跳、悬停浮起带阴影 */
+@keyframes dockHop{0%{transform:translateY(0)}40%{transform:translateY(-4px)}100%{transform:translateY(-2px)}}
+.tabbar button.active svg{animation:dockHop .36s var(--ease) both}
+.tabbar{transition:box-shadow var(--dur) var(--ease)}
+@media(hover:hover){.tabbar:hover{box-shadow:0 22px 50px rgba(0,0,0,.24)}}
+/* 9 入场动画只在首次/周期切换播，普通 render 不再闪（修正食谱/搜索结果常驻动画） */
+.recipe,.food-hit,.candidate{animation:none}
+body.first-load .recipe,body.first-load .food-hit{animation:rise .45s var(--ease) both}
+/* 10 条目增删：新行高亮淡出（JS 标记 .just-added） */
+@keyframes justAdded{0%{background:rgba(77,107,79,.16)}100%{background:transparent}}
+.entries li.just-added{animation:justAdded 1.4s var(--ease) both}
