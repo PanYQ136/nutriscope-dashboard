@@ -342,3 +342,11 @@ test('imbalance interval/limit/micro unified (v123)',()=>{
  assert.equal(l(C.imbalanceRange,360,200,300),1);assert.equal(l(C.imbalanceRange,400,200,300),2);
  assert.equal(l(C.imbalanceRange,421,200,300),3);assert.equal(t(C.imbalanceRange,250,200,300),null);
 });
+test('v129 period mean wording',()=>{
+ assert.equal(C.periodMeanSuffix('today'),'');
+ assert.equal(C.periodMeanSuffix('week'),'（周均）');
+ assert.equal(C.periodMeanSuffix('month'),'（月均）');
+ assert.equal(C.periodMeanSuffix('custom'),'（日均）');
+ assert.equal(C.periodMeanWord('week'),'周均');
+ assert.equal(C.periodMeanWord('month'),'月均');
+});

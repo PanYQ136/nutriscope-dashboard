@@ -250,3 +250,12 @@ export function imbalanceSugar(g){return imbalanceLimit(g,25)} // 控制值25g �
 // 膳食宝塔区间（指南2022）：区间内不标，外按边界偏离三档。
 export function imbalanceRange(v,lo,hi){return imbalanceInterval(v,lo,hi)}
 export const PAGODA_RANGE={grain:[200,300],vegetable:[300,500],fruit:[200,350],protein:[120,200],dairy:[300,500],fat:[25,35]};
+
+// v129 均值口径文案按页面区分：数值始终是时段内日均摄入，只改展示词。
+// 今日=当日实际值无后缀；本周=周均；本月=月均；自定义=日均（区间日均）。
+export function periodMeanWord(type){
+ return {today:'',week:'周均',month:'月均',custom:'日均'}[type]??'日均';
+}
+export function periodMeanSuffix(type){
+ const w=periodMeanWord(type);return w?`（${w}）`:'';
+}

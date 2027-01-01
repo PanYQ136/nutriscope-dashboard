@@ -1,9 +1,9 @@
-import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js?v=128';
-import * as C from './calc.js?v=128';
-import {recognizeLocally,importTransformers} from './photo.js?v=128';
-import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=128';
-import {initSettings} from './settings.js?v=128';
-import {animateNumber,tweenValue,peekValue,resetValue,isAnimating,formatNum,easeOutQuart,reducedMotion,peekMetric,resetMetric,animateMetricCard,bindCountups,resetCountups} from './countup.js?v=128';
+import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js?v=129';
+import * as C from './calc.js?v=129';
+import {recognizeLocally,importTransformers} from './photo.js?v=129';
+import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=129';
+import {initSettings} from './settings.js?v=129';
+import {animateNumber,tweenValue,peekValue,resetValue,isAnimating,formatNum,easeOutQuart,reducedMotion,peekMetric,resetMetric,animateMetricCard,bindCountups,resetCountups} from './countup.js?v=129';
 const $=s=>document.querySelector(s);
 // canvas 图表字体与 CSS --font-display/--font-body 同一系统衬线栈（v114 字体统一）
 const FONT_STACK="Georgia,'Songti SC','STSong','Noto Serif SC',serif";
@@ -219,7 +219,7 @@ function periodData(x){
 function render(){
  const x=computed(),remain=x.kcal-x.totals.kcal;document.title=`食衡 · 还可摄入 ${Math.max(0,Math.round(remain))} kcal`;
  const pd=periodData(x),pt=state.period.type==='today'?x.totals:pd.avg;
- const suf=state.period.type==='today'?'':'（日均）';
+ const suf=C.periodMeanSuffix(state.period.type); // v129 今日无后缀/本周周均/本月月均/自定义日均，数值口径不变
  const _sc=$('#score'),_scoreChanged=peekValue('score')!==x.score;
  animateNumber(_sc,'score',x.score,{decimals:0}); // 450ms easeOutCubic，续接/不变不触发/reduced 直接终值
  if(_scoreChanged){_sc.classList.remove('pulse');void _sc.offsetWidth;_sc.classList.add('pulse');}
