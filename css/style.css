@@ -584,3 +584,34 @@ body.first-load .recipe,body.first-load .food-hit{animation:rise .45s var(--ease
 /* 10 条目增删：新行高亮淡出（JS 标记 .just-added） */
 @keyframes justAdded{0%{background:rgba(77,107,79,.16)}100%{background:transparent}}
 .entries li.just-added{animation:justAdded 1.4s var(--ease) both}
+
+/* ===== Design iter 11-20: 动效细节 ===== */
+/* 11 营养条：宽度与超标变色同步过渡 */
+.bar i{transition:width .7s var(--ease),background var(--dur) var(--ease)}
+/* 12 指标卡填充与百分比颜色过渡 */
+.metric::before,.hero::before{transition:width .85s var(--ease)}
+.metric .pct{transition:color var(--dur) var(--ease)}
+/* 13 评分变化时轻脉冲（JS 加 .pulse） */
+@keyframes scorePulse{0%{transform:scale(1)}35%{transform:scale(1.07)}100%{transform:scale(1)}}
+.score strong.pulse{animation:scorePulse .5s var(--ease)}
+/* 14/15 图表绘制动画由 JS 驱动（柱生长/环扫过/体重线描画），此处只保证画布不闪 */
+canvas{transition:opacity var(--dur) var(--ease)}
+/* 16 喝水 +250 浮字上飘淡出 */
+.water-float{position:absolute;right:14px;top:10px;color:var(--green);font-weight:700;font-size:14px;
+ pointer-events:none;animation:waterFloat 1.1s var(--ease) both}
+@keyframes waterFloat{0%{opacity:0;transform:translateY(6px)}25%{opacity:1}100%{opacity:0;transform:translateY(-16px)}}
+.metric{position:relative}
+/* 17 收藏星标弹跳 */
+@keyframes starPop{0%{transform:scale(.6) rotate(-14deg)}60%{transform:scale(1.25) rotate(6deg)}100%{transform:scale(1)}}
+#favBtn.pop{animation:starPop .42s var(--ease)}
+/* 18 已选食物提示条滑入 */
+@keyframes selIn{from{opacity:0;transform:translateX(-6px)}to{opacity:1;transform:none}}
+#selectedFood:not(:empty){animation:selIn .32s var(--ease) both}
+/* 19 照片预览淡入微缩放 */
+@keyframes photoIn{from{opacity:0;transform:scale(.985)}to{opacity:1;transform:none}}
+#photoPreview:not([hidden]){animation:photoIn .45s var(--ease) both}
+/* 20 食物库加载骨架：纸面呼吸条，不用廉价闪光 */
+.skeleton{display:grid;gap:8px;padding:6px 0}
+.skeleton i{display:block;height:44px;border:1px solid var(--line);background:var(--card);
+ animation:skel 1.5s var(--ease-io) infinite alternate}
+@keyframes skel{from{opacity:.45}to{opacity:.9}}
