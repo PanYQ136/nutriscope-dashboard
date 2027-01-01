@@ -1,8 +1,8 @@
-import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js?v=112';
-import * as C from './calc.js?v=112';
-import {recognizeLocally,importTransformers} from './photo.js?v=112';
-import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=112';
-import {initSettings} from './settings.js?v=112';
+import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js?v=113';
+import * as C from './calc.js?v=113';
+import {recognizeLocally,importTransformers} from './photo.js?v=113';
+import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=113';
+import {initSettings} from './settings.js?v=113';
 const $=s=>document.querySelector(s);
 // localStorage 读写全走 try/catch：隐私模式/配额满/旧 WebKit 抛错不中断功能（主题尤其）。
 const lsGet=k=>{try{return localStorage.getItem(k)}catch{return null}};
@@ -106,7 +106,8 @@ function computed(){
 }
 function metric(label,value,sub,ratio=0,status='ok'){
  const pct=Math.max(0,Math.min(100,ratio*100));
- return `<article class="metric ${status}" style="--p:${pct}%"><span>${label}</span><b>${value}</b><span>${sub} · <b class="pct">${Math.round(ratio*100)}%</b></span></article>`}
+ const _v=String(value).replace(/\s(kcal\/g|kcal|g|ml)$/,' <small class="unit">$1</small>');
+ return `<article class="metric ${status}" style="--p:${pct}%"><span>${label}</span><b>${_v}</b><span>${sub} · <b class="pct">${Math.round(ratio*100)}%</b></span></article>`}
 function bars(rows,missing={}){return rows.map(([n,v,t,u,k])=>{const pct=Math.min(100,v/t*100);return `<div class="bar-row"><span>${n}</span><div class="bar"><i class="${v>t?'over':''}" style="--w:${pct}%"></i></div><span>${Math.round(v)}${k&&missing[k]?'*':''} / ${Math.round(t)} ${u}</span></div>`}).join('')+(Object.keys(missing).length?'<p class="muted small">* 部分食物该营养素源数据缺失，未计入（显示为下限）。</p>':'')}
 function drawWeek(x,pd,prog=1){
  const c=$('#weekChart');if(!c.clientWidth)return;const ctx=c.getContext('2d');
@@ -219,15 +220,15 @@ function render(){
  $('#entryList').innerHTML=_meals.map(m=>{const items=x.scaled.map((e,i)=>({e,i})).filter(o=>o.e.meal===m);
    if(!items.length)return '';
    const sub=items.reduce((a,o)=>a+o.e.kcal,0);
-   return `<li class="meal-head"><span>${m}</span><span>${Math.round(sub)} kcal</span></li>`+
-     items.map(({e,i})=>`<li data-entry-idx="${i}" data-food-id="${esc(e.foodId)}"><span class="en-name">${esc(e.name)} ${e.grams}g</span><span class="en-kcal">${Math.round(e.kcal)} kcal <button data-del="${i}" class="ghost" aria-label="删除 ${esc(e.name)}" title="删除（可撤销）">删除</button></span></li>`).join('')}).join('')||'<li class="muted">今日暂无记录——上方搜食物加入，或用快速估量一键记。</li>';
+   return `<li class="meal-head"><span>${m}</span><span>${Math.round(sub)} <span class="unit">kcal</span></span></li>`+
+     items.map(({e,i})=>`<li data-entry-idx="${i}" data-food-id="${esc(e.foodId)}"><span class="en-name">${esc(e.name)} <span class="en-grams">${e.grams}g</span></span><span class="en-kcal">${Math.round(e.kcal)} <span class="unit">kcal</span> <button data-del="${i}" class="ghost" aria-label="删除 ${esc(e.name)}" title="删除（可撤销）">删除</button></span></li>`).join('')}).join('')||'<li class="muted">今日暂无记录——上方搜食物加入，或用快速估量一键记。</li>';
  const _es=$('#entrySummary');if(_es)_es.textContent=x.scaled.length?`· ${x.scaled.length} 项 · 共 ${Math.round(x.totals.kcal)} kcal`:'';
  document.querySelectorAll('[data-del]').forEach(btn=>btn.onclick=()=>{const todays=state.entries.filter(e=>e.date===today);const target=todays[+btn.dataset.del];state.entries.splice(state.entries.indexOf(target),1);save();render()});
  const _recipeAvoided=r=>r.items.some(([id])=>avoided(foodById(id)));
  const ranked=RECIPES.filter(r=>!_recipeAvoided(r)).map(r=>{const n=recipeNutrition(r);let s=0;
    if(x.totals.protein<x.targets.proteinG)s+=Math.min(30,n.protein); if(x.totals.fiber<28)s+=n.fiber*2; if(x.totals.calcium<800)s+=n.calcium/20;
    if(remain>0&&n.kcal>remain)s-=20; return {r,n,s}}).sort((a,b)=>b.s-a.s).slice(0,3);
- $('#recipes').innerHTML=ranked.map(({r,n})=>`<article class="recipe"><h4>${r.name}</h4><div>${r.tags.map(t=>`<span class="tag">${t}</span>`).join('')}<span class="muted">${r.time} 分钟</span></div><p>${Math.round(n.kcal)} kcal · 蛋白 ${n.protein.toFixed(0)}g · 纤维 ${n.fiber.toFixed(1)}g · 钙 ${Math.round(n.calcium)}mg</p><p class="muted small">${r.steps}</p><button class="ghost" data-recipe="${r.id}">整份加入今日</button></article>`).join('');
+ $('#recipes').innerHTML=ranked.map(({r,n})=>`<article class="recipe"><h4>${r.name}</h4><div>${r.tags.map(t=>`<span class="tag">${t}</span>`).join('')}<span class="muted">${r.time} 分钟</span></div><p><b class="kcal-num">${Math.round(n.kcal)} <span class="unit">kcal</span></b> · 蛋白 ${n.protein.toFixed(0)}g · 纤维 ${n.fiber.toFixed(1)}g · 钙 ${Math.round(n.calcium)}mg</p><p class="muted small">${r.steps}</p><button class="ghost" data-recipe="${r.id}">整份加入今日</button></article>`).join('');
  document.querySelectorAll('[data-recipe]').forEach(btn=>btn.onclick=()=>{const r=RECIPES.find(v=>v.id===btn.dataset.recipe);const k=+($('#servings')?.value||1);r.items.forEach(([foodId,grams])=>state.entries.push({foodId,grams:Math.round(grams*k),meal:$('#mealSelect').value,date:today}));save();render();toast('食谱已加入今日'+$('#mealSelect').value);btn.classList.add('done');const _t=btn.textContent;btn.textContent='已加入 ✓';setTimeout(()=>{btn.classList.remove('done');btn.textContent=_t},1600)});
  const form=$('#profileForm');if(!form.contains(document.activeElement))Object.entries(x.p).forEach(([k,v])=>{if(form.elements[k])form.elements[k].value=v});
  renderCustom(x);
@@ -362,7 +363,7 @@ function renderCustom(x){
     <button class="ghost" id="addMenu">整套加入今日</button></article>`:'<p class="muted">目标太低或为 0——填上你想摄入的量，或点上方预设（补齐今日缺口等）。</p>'}
   <h4 class="rec-h">最匹配的食谱</h4>
   ${recs.map(({r,n,s})=>`<article class="recipe"><h4>${r.name} <span class="tag">匹配 ${Math.max(0,Math.round(s*100))}%</span></h4>
-    <p>${Math.round(n.kcal)} kcal · 蛋白 ${n.protein.toFixed(0)}g · 纤维 ${n.fiber.toFixed(1)}g · 钙 ${Math.round(n.calcium)}mg · 铁 ${n.iron.toFixed(1)}mg · 维C ${Math.round(n.vitC)}mg</p>
+    <p><b class="kcal-num">${Math.round(n.kcal)} <span class="unit">kcal</span></b> · 蛋白 ${n.protein.toFixed(0)}g · 纤维 ${n.fiber.toFixed(1)}g · 钙 ${Math.round(n.calcium)}mg · 铁 ${n.iron.toFixed(1)}mg · 维C ${Math.round(n.vitC)}mg</p>
     <p class="muted small">${r.steps}</p><button class="ghost" data-recipe="${r.id}">整份加入今日</button></article>`).join('')}
   <h4 class="rec-h">高收益食物 / 原料（每 100 kcal 补得最多）</h4>
   <div class="food-hits">${foods.map(({f})=>`<button class="ghost food-hit" data-ing="${esc(f.id)}"><span class="fh-name">${esc(f.name)}</span><span class="fh-meta">蛋白 ${nv(f.protein)}g · 纤维 ${nv(f.fiber)}g · 钙 ${nv(f.calcium,0)}mg /100g</span></button>`).join('')}</div>`;
@@ -650,7 +651,7 @@ $('#weekBtn').onclick=()=>{
  picks.forEach(r=>r.items.forEach(([id,g])=>{shop[id]=(shop[id]||0)+g}));
  $('#weekMenu').innerHTML=picks.map((r,i)=>{const n=recipeNutrition(r);
   return `<article class="recipe"><h4>${days[i]} · ${r.name}</h4>
-   <p>${Math.round(n.kcal)} kcal · 蛋白 ${n.protein.toFixed(0)}g · 纤维 ${n.fiber.toFixed(1)}g · 钙 ${Math.round(n.calcium)}mg</p>
+   <p><b class="kcal-num">${Math.round(n.kcal)} <span class="unit">kcal</span></b> · 蛋白 ${n.protein.toFixed(0)}g · 纤维 ${n.fiber.toFixed(1)}g · 钙 ${Math.round(n.calcium)}mg</p>
    <button class="ghost" data-recipe="${r.id}">整份加入今日</button></article>`}).join('')+
   `<p class="muted small">菜单按食谱轮换生成，营养为原料估算；忌口食物请自行替换。</p><h4 class="rec-h">一周购物清单</h4><p class="muted">${Object.entries(shop)
    .map(([id,g])=>`${esc(foodById(id).name)} ${g}g`).join(' · ')}</p>`;
