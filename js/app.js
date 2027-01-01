@@ -1,8 +1,11 @@
-import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js?v=108';
-import * as C from './calc.js?v=108';
-import {recognizeLocally,importTransformers} from './photo.js?v=108';
-import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=108';
+import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js?v=109';
+import * as C from './calc.js?v=109';
+import {recognizeLocally,importTransformers} from './photo.js?v=109';
+import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=109';
 const $=s=>document.querySelector(s);
+// localStorage 读写全走 try/catch：隐私模式/配额满/旧 WebKit 抛错不中断功能（主题尤其）。
+const lsGet=k=>{try{return localStorage.getItem(k)}catch{return null}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
 const fetchT=(u,ms=9000)=>{const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);return fetch(u,{signal:c.signal}).finally(()=>clearTimeout(t))};
 const nv=(v,d=1)=>v==null?'—':(+v).toFixed(d);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -47,11 +50,11 @@ function sanitizeState(raw){
   weightGoal:+raw.weightGoal>=30&&+raw.weightGoal<=250?+raw.weightGoal:null,
   modes:{period:!!raw.modes?.period,night:!!raw.modes?.night},
   demoSeeded:raw.demoSeeded===true};}
-let state,_fresh=false;try{state=sanitizeState(JSON.parse(localStorage.getItem('nutriscope')||'null'))}catch{state=null}
+let state,_fresh=false;try{state=sanitizeState(JSON.parse(lsGet('nutriscope')||'null'))}catch{state=null}
 if(!state){state=sanitizeState(structuredClone(defaultState));_fresh=true}
 let _saveWarned=false;
 let _stateVer=0,_computedCache=null;
-const save=()=>{_stateVer++;try{localStorage.setItem('nutriscope',JSON.stringify(state))}
+const save=()=>{_stateVer++;try{lsSet('nutriscope',JSON.stringify(state))}
  catch(e){console.warn('保存失败',e);if(!_saveWarned){_saveWarned=true;
   setTimeout(()=>toast('本机存储已满，最新修改可能没保存——请导出备份后清理浏览器数据'),300)}}};
 let refreshExtras=null;
@@ -388,7 +391,7 @@ document.querySelectorAll('[data-preset]').forEach(b=>b.onclick=()=>{
   fiber:{kcal:550,protein:30,fiber:16,calcium:450,iron:6,vitC:80},
   light:{kcal:380,protein:28,fiber:9,calcium:250,iron:4,vitC:70}};
  state.customTargets=presets[b.dataset.preset];save();syncTargetInputs();
-{const sv=localStorage.getItem('nutriscope-servings');if(sv&&$('#servings'))$('#servings').value=sv;$('#servings')?.addEventListener('change',e=>localStorage.setItem('nutriscope-servings',e.target.value));}render();});
+{const sv=lsGet('nutriscope-servings');if(sv&&$('#servings'))$('#servings').value=sv;$('#servings')?.addEventListener('change',e=>lsSet('nutriscope-servings',e.target.value));}render();});
 syncTargetInputs();
 
 
@@ -408,8 +411,8 @@ $('#periodEnd').onchange=e=>{if(e.target.value){state.period.end=e.target.value>
  if(state.period.end<state.period.start)state.period.start=state.period.end;save();syncPeriodUI();render();}};
 $('#clearDemo').onclick=()=>{const n=state.entries.filter(e=>e.demo).length;if(!n){toast('没有演示记录');return}if(!confirm(`清除 ${n} 条演示记录？你的真实记录不受影响。`))return;state.entries=state.entries.filter(e=>!e.demo);save();render();syncDemoBanner();toast('演示记录已清除')};
 function syncDemoBanner(){const b=$('#demoBanner');if(!b)return;
- b.hidden=!(state.entries.some(e=>e.demo)&&localStorage.getItem('nutriscope-demo-banner')!=='1');}
-$('#demoDismiss')?.addEventListener('click',()=>{localStorage.setItem('nutriscope-demo-banner','1');syncDemoBanner();});
+ b.hidden=!(state.entries.some(e=>e.demo)&&lsGet('nutriscope-demo-banner')!=='1');}
+$('#demoDismiss')?.addEventListener('click',()=>{lsSet('nutriscope-demo-banner','1');syncDemoBanner();});
 $('#demoClear2')?.addEventListener('click',()=>$('#clearDemo').click());
 let _animT;function animateData(){document.body.classList.add('first-load');render();
  clearTimeout(_animT);_animT=setTimeout(()=>document.body.classList.remove('first-load'),1600);}
@@ -419,7 +422,7 @@ setTimeout(()=>document.body.classList.remove('first-load'),1600);
 
 // --- Collapsible Today modules: header stays, body folds. State persisted. ---
 function initCollapse(){
- let saved={};try{saved=JSON.parse(localStorage.getItem('nutriscope-collapsed')||'{}')}catch{}
+ let saved={};try{saved=JSON.parse(lsGet('nutriscope-collapsed')||'{}')}catch{}
  document.querySelectorAll('#todayModules .module:not([data-module="hero"])').forEach(mod=>{
    const body=document.createElement('div');body.className='module-body';
    const inner=document.createElement('div');inner.className='module-inner';
@@ -440,7 +443,7 @@ function initCollapse(){
    const toggle=()=>{
      mod.classList.toggle('closed');
      saved[mod.dataset.module]=mod.classList.contains('closed');btn.setAttribute('aria-expanded',!saved[mod.dataset.module]);
-     localStorage.setItem('nutriscope-collapsed',JSON.stringify(saved));
+     lsSet('nutriscope-collapsed',JSON.stringify(saved));
      if(!mod.classList.contains('closed')){
        mod.classList.remove('animating');void mod.offsetWidth;mod.classList.add('animating');
        setTimeout(()=>mod.classList.remove('animating'),1400);}
@@ -455,14 +458,14 @@ initCollapse();
 // --- Custom module order for the Today page (persisted locally). ---
 const MODULES=['hero','main','sub','nutrients','charts','pagoda'];
 function applyOrder(){
- let saved=[];try{saved=JSON.parse(localStorage.getItem('nutriscope-order-v2')||'[]')}catch{}
+ let saved=[];try{saved=JSON.parse(lsGet('nutriscope-order-v2')||'[]')}catch{}
  const order=[...saved.filter(m=>MODULES.includes(m)),...MODULES.filter(m=>!saved.includes(m))];
  const wrap=$('#todayModules');
  order.forEach(m=>wrap.appendChild(wrap.querySelector(`[data-module="${m}"]`)));
 }
 function saveOrder(){
  const order=[...document.querySelectorAll('#todayModules .module')].map(el=>el.dataset.module);
- localStorage.setItem('nutriscope-order-v2',JSON.stringify(order));}
+ lsSet('nutriscope-order-v2',JSON.stringify(order));}
 let ordering=false;
 $('#orderBtn').onclick=()=>{
  ordering=!ordering;
@@ -489,7 +492,7 @@ function setTab(tab,opts={}){
    b.classList.toggle('active',on);b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1});
   if(opts.focus){const btn=document.querySelector(`.tabbar button[data-tab="${tab}"]`);
    if(btn)setTimeout(()=>btn.focus({preventScroll:true}),60);}
-  localStorage.setItem('nutriscope-tab',tab);
+  lsSet('nutriscope-tab',tab);
   document.body.classList.remove('page-enter');void document.body.offsetWidth;document.body.classList.add('page-enter');
   setTimeout(()=>document.body.classList.remove('page-enter'),450);
   scrollTo({top:0,behavior:'instant'});
@@ -497,7 +500,7 @@ function setTab(tab,opts={}){
   else{const t0=performance.now();const step=t=>{const k=Math.min(1,(t-t0)/700);drawWeight(1-Math.pow(1-k,3));if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step);}}
 }
 document.querySelectorAll('.tabbar button').forEach(b=>b.onclick=()=>{if(typeof stopScan==='function')stopScan();setTab(b.dataset.tab)});
-setTab(new URLSearchParams(location.search).get('tab')||localStorage.getItem('nutriscope-tab')||'today');
+setTab(new URLSearchParams(location.search).get('tab')||lsGet('nutriscope-tab')||'today');
 {const d=new Date();$('#todayLabel').textContent=`${d.getFullYear()} 年 ${d.getMonth()+1} 月 ${d.getDate()} 日 · 星期${'日一二三四五六'[d.getDay()]}`;const hr=d.getHours();$('#mealSelect').value=hr<10?'早餐':hr<15?'午餐':hr<21?'晚餐':'加餐';}
 
 // ===== Weight trend =====
@@ -647,7 +650,7 @@ async function startReminders(water,log,announce=true){
    new Notification(title,{body});else $('#remindNote').textContent=title+'：'+body;};
  if(water)remindTimers.push(setInterval(()=>notify('喝水提醒','起来喝杯水，顺手点一下今日页饮水卡 +250ml'),water*3600e3));
  if(log)remindTimers.push(setInterval(()=>notify('记录提醒','这一餐记了吗？打开记录页补一下'),log*3600e3));
- localStorage.setItem('nutriscope-remind',JSON.stringify({water,log}));
+ lsSet('nutriscope-remind',JSON.stringify({water,log}));
  const denied='Notification' in window&&Notification.permission==='denied';
  $('#remindNote').textContent=`提醒已开启（页面打开时生效）：${water?`喝水每 ${water} 小时 `:''}${log?`记录每 ${log} 小时`:''}。${denied?'浏览器通知已被拒绝，到点只会在本页显示文字。':''}关掉页面后不推送——无服务器的本地优先取舍。`;}
 $('#remindBtn').onclick=()=>startReminders(+$('#remindWater').value,+$('#remindLog').value);
@@ -665,12 +668,21 @@ $('#syncIn').onclick=()=>{
   data.demoSeeded=true;state=data;save();location.reload();}
  catch(e){alert('同步码无效：'+e.message)}};
 drawWeight();
-try{const _rm=JSON.parse(localStorage.getItem('nutriscope-remind')||'null');if(_rm){$('#remindWater').value=_rm.water||0;$('#remindLog').value=_rm.log||0;if(_rm.water||_rm.log)startReminders(_rm.water||0,_rm.log||0,false)}}catch{}
+try{const _rm=JSON.parse(lsGet('nutriscope-remind')||'null');if(_rm){$('#remindWater').value=_rm.water||0;$('#remindLog').value=_rm.log||0;if(_rm.water||_rm.log)startReminders(_rm.water||0,_rm.log||0,false)}}catch{}
 
 // ===== Dark mode, copy yesterday, undo delete =====
-// 主题三档：跟随系统（默认）/浅色/深色。旧值 dark/light 视为手动选择，system/无值跟随系统。
+// 主题三档：跟随系统（默认）/浅色/深色。
+// 一次性迁移（v109）：无标记 nutriscope-theme-v2 时旧值一律重置为 system 并打标记，
+// 只迁移一次，之后新手动选择保留。规则与 js/theme-init.js 严格同步，改一处改两处；
+// theme-init 通常已先迁移，这里再跑一遍兜底（它加载失败时 app 仍正确）。
+function readThemePref(){
+ if(!lsGet('nutriscope-theme-v2')){
+  lsSet('nutriscope-theme','system');lsSet('nutriscope-theme-v2','1');
+  return 'system';}
+ const saved=lsGet('nutriscope-theme');
+ return ['system','light','dark'].includes(saved)?saved:'system';}
 const themeMQ=matchMedia('(prefers-color-scheme: dark)');
-let themePref=['system','light','dark'].includes(localStorage.getItem('nutriscope-theme'))?localStorage.getItem('nutriscope-theme'):'system';
+let themePref=readThemePref();
 function applyTheme(){
  const dark=themePref==='dark'||(themePref==='system'&&themeMQ.matches);
  document.documentElement.classList.toggle('dark',dark);
@@ -688,10 +700,14 @@ function applyTheme(){
   b.classList.toggle('active',on);b.setAttribute('aria-pressed',on);});
 }
 applyTheme();
-themeMQ.addEventListener('change',()=>{if(themePref==='system'){applyTheme();render();drawWeight();}});
+const onThemeMQChange=()=>{if(themePref==='system'){applyTheme();render();drawWeight();}};
+// 旧 iOS WebKit 的 MediaQueryList 没有 addEventListener，回退 addListener。
+if(typeof themeMQ.addEventListener==='function')themeMQ.addEventListener('change',onThemeMQChange);
+else if(typeof themeMQ.addListener==='function')themeMQ.addListener(onThemeMQChange);
 document.querySelectorAll('.theme-seg [data-theme-pref]').forEach(b=>b.onclick=()=>{
  themePref=b.dataset.themePref;
- localStorage.setItem('nutriscope-theme',themePref);
+ lsSet('nutriscope-theme',themePref);
+ lsSet('nutriscope-theme-v2','1');
  applyTheme();render();drawWeight();});
 $('#copyYesterday').onclick=()=>{
  const y=localDate(new Date(Date.now()-864e5));
@@ -874,7 +890,7 @@ $('#onlineSearch').onclick=async()=>{
     kcal:v.energy,protein:v.protein??null,carbs:v.carbohydrates??null,fat:v.fat??null,
     fiber:v.fiber??null,sodium:v.sodium??null,sugar:v.sugar??null,calcium:null,iron:null,vitC:null,potassium:null,gi:55});});};
  const srcUSDA=async()=>{
-  const key=localStorage.getItem('nutriscope-usda-key')||'DEMO_KEY';
+  const key=lsGet('nutriscope-usda-key')||'DEMO_KEY';
   const r=await fetchT(`https://api.nal.usda.gov/fdc/v1/foods/search?query=${encodeURIComponent(q)}&pageSize=8&api_key=${encodeURIComponent(key)}`);
   const d=await r.json();
   const NMAP={'Energy':'kcal','Protein':'protein','Carbohydrate, by difference':'carbs','Total lipid (fat)':'fat','Fiber, total dietary':'fiber','Sodium, Na':'sodium','Total Sugars':'sugar','Calcium, Ca':'calcium','Iron, Fe':'iron','Vitamin C, total ascorbic acid':'vitC','Potassium, K':'potassium'};
@@ -896,9 +912,9 @@ $('#onlineSearch').onclick=async()=>{
  _onlineFound=found;mergeFoods(ALL_FOODS);
  showFoodResults(q.toLowerCase());
  box.insertAdjacentHTML('afterbegin',`<p class="muted small">联网合并 ${found.length} 条（来源已标注），与本地 USDA/品牌库一起显示：</p>`);};
-$('#usdaKey').value=localStorage.getItem('nutriscope-usda-key')||'';
+$('#usdaKey').value=lsGet('nutriscope-usda-key')||'';
 $('#usdaKeyBtn').onclick=()=>{
- localStorage.setItem('nutriscope-usda-key',$('#usdaKey').value.trim());
+ lsSet('nutriscope-usda-key',$('#usdaKey').value.trim());
  toast($('#usdaKey').value.trim()?'USDA API Key 已保存（只存本机）':'已清空，使用 DEMO_KEY（每小时限流）');};
 
 // ===== Offline mode: grey out online-only features with a clear toast =====
@@ -960,30 +976,30 @@ document.getElementById('clipBtn')?.addEventListener('click',async()=>{
 
 // --- GitHub Gist cloud sync ---
 const gistTokenEl=document.getElementById('gistToken');
-if(gistTokenEl)gistTokenEl.value=localStorage.getItem('nutriscope-gist-token')||'';
+if(gistTokenEl)gistTokenEl.value=lsGet('nutriscope-gist-token')||'';
 async function gistFetch(method,body){
  const token=gistTokenEl.value.trim();if(!token)throw new Error('先粘贴 GitHub Token');
- localStorage.setItem('nutriscope-gist-token',token);
- const gid=localStorage.getItem('nutriscope-gist-id');
+ lsSet('nutriscope-gist-token',token);
+ const gid=lsGet('nutriscope-gist-id');
  const url=gid?`https://api.github.com/gists/${gid}`:'https://api.github.com/gists';
  const r=await fetch(url,{method,headers:{Authorization:`Bearer ${token}`,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});
  if(!r.ok)throw new Error('GitHub 返回 '+r.status);
  return r.json();}
 document.getElementById('gistUp')?.addEventListener('click',async e=>{
  const st=document.getElementById('gistStatus');st.textContent='备份中…';e.target.disabled=true;
- try{const g=await gistFetch(localStorage.getItem('nutriscope-gist-id')?'PATCH':'POST',
-  {description:'NutriScope backup',public:false,files:{'nutriscope.json':{content:localStorage.getItem('nutriscope')||'{}'}}});
-  localStorage.setItem('nutriscope-gist-id',g.id);st.textContent='已备份到私有 Gist · '+new Date().toLocaleString();}
+ try{const g=await gistFetch(lsGet('nutriscope-gist-id')?'PATCH':'POST',
+  {description:'NutriScope backup',public:false,files:{'nutriscope.json':{content:lsGet('nutriscope')||'{}'}}});
+  lsSet('nutriscope-gist-id',g.id);st.textContent='已备份到私有 Gist · '+new Date().toLocaleString();}
  catch(e){st.textContent='备份失败：'+e.message}finally{e.target.disabled=false}});
 document.getElementById('gistDown')?.addEventListener('click',async()=>{
  if(!confirm('从云端恢复会覆盖本机当前数据，继续？'))return;
  const st=document.getElementById('gistStatus');st.textContent='恢复中…';
- try{if(!localStorage.getItem('nutriscope-gist-id')){
+ try{if(!lsGet('nutriscope-gist-id')){
    const token=gistTokenEl.value.trim();
    const r=await fetch('https://api.github.com/gists?per_page=50',{headers:{Authorization:`Bearer ${token}`}});
    if(!r.ok)throw new Error('GitHub 返回 '+r.status+'（Token 可能无效）');
    const list=await r.json();const g=Array.isArray(list)?list.find(x=>x.files?.['nutriscope.json']):null;
-   if(!g)throw new Error('没找到 NutriScope 备份');localStorage.setItem('nutriscope-gist-id',g.id);}
+   if(!g)throw new Error('没找到 NutriScope 备份');lsSet('nutriscope-gist-id',g.id);}
   const g=await gistFetch('GET');
   const file=g.files?.['nutriscope.json'];
   if(!file)throw new Error('云端备份里没有 nutriscope.json');

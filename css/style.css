@@ -1192,3 +1192,64 @@ html.dark body{background-color:#171a16;color:#ece7d9}
 .theme-seg{display:inline-flex;border:1px solid var(--line);border-radius:22px;padding:4px;gap:2px;background:var(--card);margin-bottom:8px}
 .theme-seg button{border:0;background:transparent;border-radius:18px;padding:9px 18px;min-height:44px;color:var(--muted);white-space:nowrap}
 .theme-seg button.active{background:var(--ink);color:var(--paper)}
+
+/* ===== Fix theme migration (v109)：CSS 兜底，不只靠 JS =====
+   无手动选择（data-theme-pref 为空或 system）时，系统深色直接由 media 上深色
+   令牌与背景，JS 延迟/失败也能跟随系统；手动 light/dark 时 media 不命中，
+   由 html.dark / 浅色令牌决定，手动覆盖系统。
+   深色令牌值单一来源 --d-*，html.dark/body.dark 与 media 三处共用，避免漂移；
+   组件级深色覆盖（输入框底等）在 media 内镜像 body.dark 规则，改时两处同步。 */
+:root{--d-paper:#171a16;--d-paper-2:#1d211c;--d-ink:#ece7d9;--d-ink-2:#cfc9b8;
+ --d-muted:#b3b7a8;--d-line:#3a3f36;--d-line-strong:#565d50;--d-card:#1f231e;
+ --d-accent:#d97a52;--d-accent-soft:rgba(217,122,82,.14);--d-green:#8fb493;
+ --d-green-soft:rgba(143,180,147,.14);--d-gold:#d3a94f;--d-gold-soft:rgba(211,169,79,.14);
+ --d-field:#24281f}
+html.dark,body.dark{--paper:var(--d-paper);--paper-2:var(--d-paper-2);--ink:var(--d-ink);
+ --ink-2:var(--d-ink-2);--muted:var(--d-muted);--line:var(--d-line);
+ --line-strong:var(--d-line-strong);--card:var(--d-card);--accent:var(--d-accent);
+ --accent-soft:var(--d-accent-soft);--green:var(--d-green);--green-soft:var(--d-green-soft);
+ --gold:var(--d-gold);--gold-soft:var(--d-gold-soft)}
+html[data-theme-pref="light"]{color-scheme:light}
+html[data-theme-pref="dark"]{color-scheme:dark}
+@media (prefers-color-scheme:dark){
+ html:not([data-theme-pref="light"]):not([data-theme-pref="dark"]){
+  --paper:var(--d-paper);--paper-2:var(--d-paper-2);--ink:var(--d-ink);
+  --ink-2:var(--d-ink-2);--muted:var(--d-muted);--line:var(--d-line);
+  --line-strong:var(--d-line-strong);--card:var(--d-card);--accent:var(--d-accent);
+  --accent-soft:var(--d-accent-soft);--green:var(--d-green);--green-soft:var(--d-green-soft);
+  --gold:var(--d-gold);--gold-soft:var(--d-gold-soft);
+  background-color:#171a16!important;color-scheme:dark}
+ html:not([data-theme-pref="light"]):not([data-theme-pref="dark"]) body{
+  background-color:#171a16;color:#ece7d9;
+  background-image:radial-gradient(rgba(236,231,217,.03) 1px,transparent 1px)}
+ html:not([data-theme-pref="light"]):not([data-theme-pref="dark"]) :is(input,select,textarea){
+  background-color:var(--d-field);color:var(--ink)}
+ html:not([data-theme-pref="light"]):not([data-theme-pref="dark"]) select{
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23b3b7a8' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E")}
+ html:not([data-theme-pref="light"]):not([data-theme-pref="dark"]) .bar{background:#33382f}
+ html:not([data-theme-pref="light"]):not([data-theme-pref="dark"]) .score strong{color:#9dbb9f}
+ html:not([data-theme-pref="light"]):not([data-theme-pref="dark"]) .drop{background:var(--accent-soft)}
+ html:not([data-theme-pref="light"]):not([data-theme-pref="dark"]) .order-bar,
+ html:not([data-theme-pref="light"]):not([data-theme-pref="dark"]) #undoToast{
+  background:#ece7d9;color:#171a16}
+ html:not([data-theme-pref="light"]):not([data-theme-pref="dark"]) :is(.brand-card img,.brand-img){
+  background:#f4efe4;border-radius:6px;padding:3px}
+ html:not([data-theme-pref="light"]):not([data-theme-pref="dark"]) .period-bar{background:var(--card)}
+ html:not([data-theme-pref="light"]):not([data-theme-pref="dark"]) #selectedFood:not(:empty){
+  background:rgba(77,107,79,.18)}
+ html:not([data-theme-pref="light"]):not([data-theme-pref="dark"]) :is(.skeleton i,.candidate){
+  background:var(--card)}
+ html:not([data-theme-pref="light"]):not([data-theme-pref="dark"]) .search-wrap #searchClear{color:var(--muted)}
+ html:not([data-theme-pref="light"]):not([data-theme-pref="dark"]) :is(.grams-wrap button,.gram-presets button){
+  background-color:var(--d-field);color:var(--ink)}
+ html:not([data-theme-pref="light"]):not([data-theme-pref="dark"]) .gram-presets button.on{
+  background-color:var(--ink);color:var(--paper)}
+ html:not([data-theme-pref="light"]):not([data-theme-pref="dark"]) input[type=checkbox]{
+  background-color:var(--d-field)}
+ html:not([data-theme-pref="light"]):not([data-theme-pref="dark"]) input[type=checkbox]:checked{
+  background-color:var(--green)}
+}
+@media (prefers-color-scheme:light){
+ /* 跟随系统且系统切回浅色时，盖掉 theme-init 可能残留的深色内联底色 */
+ html[data-theme-pref="system"]{background-color:#f4efe4!important;color-scheme:light}
+}
