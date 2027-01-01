@@ -91,18 +91,47 @@ function metric(label,value,sub,ratio=0,status='ok'){
 function bars(rows){return rows.map(([n,v,t,u])=>{const pct=Math.min(100,v/t*100);return `<div class="bar-row"><span>${n}</span><div class="bar"><i class="${v>t?'over':''}" style="--w:${pct}%"></i></div><span>${Math.round(v)} / ${Math.round(t)} ${u}</span></div>`}).join('')}
 function drawWeek(x,pd,prog=1){
  const c=$('#weekChart');if(!c.clientWidth)return;const ctx=c.getContext('2d');
- const w=c.clientWidth,h=c.clientHeight||220;c.width=w*2;c.height=h*2;ctx.scale(2,2);
+ const w=c.clientWidth,h=c.clientHeight||200;c.width=w*2;c.height=h*2;ctx.scale(2,2);
  const data=(pd?pd.series:[{label:'今日',v:x.totals.kcal}]);
- const max=Math.max(x.kcal,...data.map(d=>d.v),1)*1.18;
- const _cs=getComputedStyle(document.body),_acc=_cs.getPropertyValue('--accent').trim()||'#b5502a',_grn=_cs.getPropertyValue('--green').trim()||'#4d6b4f';ctx.strokeStyle=_acc;ctx.setLineDash([5,5]);const ty=h-24-(x.kcal/max)*(h-50);ctx.beginPath();ctx.moveTo(34,ty);ctx.lineTo(w-8,ty);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle=_acc;ctx.font='11px sans-serif';ctx.fillText('目标 '+Math.round(x.kcal),36,ty-5);
- data.forEach((d,i)=>{const bw=(w-52)/data.length,bh=(d.v/max)*(h-50)*prog,px=38+i*bw;ctx.fillStyle=i===data.length-1?_acc:_grn;ctx.globalAlpha=i===data.length-1?1:.82;const _bw=Math.max(3,bw-12);ctx.beginPath();if(ctx.roundRect)ctx.roundRect(px+5,h-24-bh,_bw,Math.max(0,bh),[3,3,0,0]);else ctx.rect(px+5,h-24-bh,_bw,Math.max(0,bh));ctx.fill();ctx.globalAlpha=1;ctx.fillStyle=getComputedStyle(document.body).getPropertyValue('--ink')||'#20241f';ctx.font='11px sans-serif';if(data.length<=10||i%Math.ceil(data.length/10)===0||i===data.length-1)ctx.fillText(d.label,px+4,h-7);if(data.length<=10)ctx.fillText(Math.round(d.v),px+4,Math.max(12,h-30-bh))});
+ const max=Math.max(x.kcal,...data.map(d=>d.v),1)*1.15;
+ const _cs=getComputedStyle(document.body),_acc=_cs.getPropertyValue('--accent').trim()||'#b5502a',_grn=_cs.getPropertyValue('--green').trim()||'#4d6b4f',_ink=_cs.getPropertyValue('--ink').trim()||'#20241f',_mut=_cs.getPropertyValue('--muted').trim()||'#6b6f66',_line=_cs.getPropertyValue('--line').trim()||'#d8d0bd';
+ const L=40,R=w-6,T=22,B=h-24,ph=B-T,Y=v=>B-(v/max)*ph;
+ // 网格 + Y 轴刻度（0 / 半程 / 顶）
+ ctx.font='11px sans-serif';ctx.textAlign='right';
+ [0,.5,1].forEach(f=>{const v=max*f,y=Y(v);ctx.strokeStyle=_line;ctx.globalAlpha=f?0.55:1;ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(L,y+.5);ctx.lineTo(R,y+.5);ctx.stroke();ctx.globalAlpha=1;
+  ctx.fillStyle=_mut;ctx.fillText(String(Math.round(v)),L-6,y+4);});
+ ctx.textAlign='left';ctx.fillStyle=_mut;ctx.fillText('kcal',2,12);
+ // 目标虚线 + 标签（右端）
+ const ty=Y(x.kcal);ctx.strokeStyle=_acc;ctx.setLineDash([5,5]);ctx.beginPath();ctx.moveTo(L,ty);ctx.lineTo(R,ty);ctx.stroke();ctx.setLineDash([]);
+ ctx.fillStyle=_acc;ctx.textAlign='right';ctx.fillText('目标 '+Math.round(x.kcal),R,ty-5);ctx.textAlign='left';
+ const empty=data.every(d=>d.v<1);
+ if(empty){ctx.fillStyle=_mut;ctx.font='13px sans-serif';ctx.textAlign='center';
+  ctx.fillText('暂无记录 · 记一餐后这里显示摄入柱',L+(R-L)/2,T+ph/2-12);ctx.textAlign='left';}
+ data.forEach((d,i)=>{const slot=(R-L)/data.length;
+  const bw=data.length===1?Math.min(76,slot*.5):Math.max(3,Math.min(44,slot-10));
+  const px=L+i*slot+(slot-bw)/2,bh=(d.v/max)*ph*prog;
+  if(d.v>=1){ctx.fillStyle=i===data.length-1?_acc:_grn;ctx.globalAlpha=i===data.length-1?1:.82;
+   ctx.beginPath();if(ctx.roundRect)ctx.roundRect(px,B-bh,bw,Math.max(0,bh),[3,3,0,0]);else ctx.rect(px,B-bh,bw,Math.max(0,bh));ctx.fill();ctx.globalAlpha=1;}
+  ctx.fillStyle=_ink;ctx.font='11px sans-serif';ctx.textAlign='center';
+  if(data.length<=10||i%Math.ceil(data.length/10)===0||i===data.length-1)ctx.fillText(d.label,px+bw/2,h-7);
+  if(data.length<=10&&d.v>=1)ctx.fillText(String(Math.round(d.v)),px+bw/2,Math.max(12,B-bh-6));
+  ctx.textAlign='left';});
 }
 function drawMacro(x,pt,prog=1){pt=pt||x.totals;
- const c=$('#macroChart'),ctx=c.getContext('2d'),vals=[pt.protein*4,pt.carbs*4,pt.fat*9],sum=vals.reduce((a,b)=>a+b,0)||1,colors=[getComputedStyle(document.body).getPropertyValue('--green').trim()||'#4d6b4f',getComputedStyle(document.body).getPropertyValue('--gold').trim()||'#b98a2f',getComputedStyle(document.body).getPropertyValue('--accent').trim()||'#b5502a'];let a=-Math.PI/2;
- ctx.clearRect(0,0,220,220);vals.forEach((v,i)=>{const sweep=v/sum*Math.PI*2*prog;ctx.beginPath();ctx.moveTo(110,110);ctx.arc(110,110,96,a,a+sweep);ctx.closePath();ctx.fillStyle=colors[i];ctx.fill();ctx.strokeStyle=getComputedStyle(document.body).getPropertyValue('--card')||'#fbf8f0';ctx.lineWidth=2;ctx.stroke();a+=sweep});
- ctx.beginPath();ctx.arc(110,110,56,0,Math.PI*2);ctx.fillStyle=getComputedStyle(document.body).getPropertyValue('--card')||'#fbf8f0';ctx.fill();ctx.fillStyle=getComputedStyle(document.body).getPropertyValue('--ink')||'#20241f';ctx.font='700 24px Georgia';ctx.textAlign='center';ctx.fillText(Math.round(pt.kcal),110,112);ctx.font='12px sans-serif';ctx.fillText('kcal',110,132);
+ const c=$('#macroChart'),ctx=c.getContext('2d'),vals=[pt.protein*4,pt.carbs*4,pt.fat*9],raw=vals.reduce((a,b)=>a+b,0),sum=raw||1,colors=[getComputedStyle(document.body).getPropertyValue('--green').trim()||'#4d6b4f',getComputedStyle(document.body).getPropertyValue('--gold').trim()||'#b98a2f',getComputedStyle(document.body).getPropertyValue('--accent').trim()||'#b5502a'];let a=-Math.PI/2;
+ const _cs=getComputedStyle(document.body),_ink=_cs.getPropertyValue('--ink').trim()||'#20241f',_mut=_cs.getPropertyValue('--muted').trim()||'#6b6f66',_line=_cs.getPropertyValue('--line').trim()||'#d8d0bd',_card=_cs.getPropertyValue('--card').trim()||'#fbf8f0';
+ ctx.clearRect(0,0,220,220);
+ if(raw<1){ // 0 值：淡环 + 说明，不画零弧（旧版零弧描边成多余竖线）
+  ctx.beginPath();ctx.arc(110,110,76,0,Math.PI*2);ctx.strokeStyle=_line;ctx.lineWidth=34;ctx.globalAlpha=.55;ctx.stroke();ctx.globalAlpha=1;
+ }else{
+  vals.forEach((v,i)=>{if(v<=0)return;const sweep=v/sum*Math.PI*2*prog;ctx.beginPath();ctx.moveTo(110,110);ctx.arc(110,110,96,a,a+sweep);ctx.closePath();ctx.fillStyle=colors[i];ctx.fill();ctx.strokeStyle=_card;ctx.lineWidth=2;ctx.stroke();a+=sweep});
+  ctx.beginPath();ctx.arc(110,110,56,0,Math.PI*2);ctx.fillStyle=_card;ctx.fill();
+ }
+ ctx.fillStyle=_ink;ctx.font='700 24px Georgia';ctx.textAlign='center';ctx.fillText(Math.round(pt.kcal),110,raw<1?108:112);
+ ctx.font='12px sans-serif';ctx.fillStyle=_mut;ctx.fillText(raw<1?'kcal · 暂无记录':'kcal',110,raw<1?128:132);
  $('#macroLegend').innerHTML=[['蛋白质',pt.protein,vals[0]/sum*100,'10–20%'],['碳水',pt.carbs,vals[1]/sum*100,'50–65%'],['脂肪',pt.fat,vals[2]/sum*100,'20–30%']]
-  .map(([n,g,p,r],i)=>`<li><i style="color:${colors[i]}">■</i> ${n} ${g.toFixed(0)}g · ${p.toFixed(0)}% <span class="muted">AMDR ${r}</span></li>`).join('');
+  .map(([n,g,p,r],i)=>`<li><i style="color:${colors[i]}">■</i> ${n} ${g.toFixed(0)} g · ${raw<1?0:p.toFixed(0)}% <span class="muted">（AMDR ${r}）</span></li>`).join('');
 }
 function recipeNutrition(r){return C.sumEntries(r.items.map(([id,g])=>C.scaleFood(foodById(id),g)))}
 
