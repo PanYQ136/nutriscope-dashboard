@@ -1948,3 +1948,10 @@ body.reorder-active{user-select:none;-webkit-user-select:none;touch-action:none}
 .chart-detail .small-btn,.heat-detail .small-btn,.rc-tags .week-reroll{min-height:40px;padding-top:6px;padding-bottom:6px}
 .chip-x{min-width:40px;min-height:40px;padding:6px 10px}
 .menu-chip{padding-right:2px}
+
+/* iter200-2 hero 行动条：避免「搭配」孤字与箭头独行，文本均衡换行、箭头与首行对齐 */
+.next-action{align-items:flex-start;padding-top:10px;padding-bottom:10px}
+.next-action .na-dot{line-height:1.45}
+.next-action .na-text{text-wrap:pretty;line-height:1.55}
+.next-action .na-go{line-height:1.55;padding-top:1px}
+.hero .verdict-sub,#verdictSub{text-wrap:pretty;line-height:1.6}
