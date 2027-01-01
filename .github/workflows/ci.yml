@@ -1,0 +1,81 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: 单测与静态检查
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: 语法检查
+        run: |
+          node --check js/app.js
+          node --check sw.js
+          node --check scripts/serve.mjs
+          node --check scripts/bump.mjs
+          node --check tests/smoke.mjs
+
+      - name: 单元测试
+        run: npm test
+
+      - name: 图标生成脚本自检
+        run: |
+          node scripts/gen-icons.mjs
+          test -s assets/icons/icon-180.png
+          test -s assets/icons/icon-192.png
+          test -s assets/icons/icon-512.png
+          test -s assets/icons/maskable-512.png
+
+  smoke:
+    name: 390px Playwright 冒烟
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: 缓存 Playwright 浏览器
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-chromium
+
+      - name: 安装 Playwright（不入库依赖）
+        run: |
+          npm i --no-save playwright
+          npx playwright install --with-deps chromium
+
+      - name: 四 tab 冒烟（无横向溢出 + Dock 贴底）
+        env:
+          SMOKE_OUT: ${{ github.workspace }}/smoke-shots
+        run: npm run smoke
+
+      - name: 上传 390px 截图
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-screenshots
+          path: smoke-shots
+          if-no-files-found: ignore
