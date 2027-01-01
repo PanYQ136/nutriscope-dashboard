@@ -15,3 +15,11 @@
   USDA 0->null 5267 处（钙 178/铁 191/维C 3934/钾 265/纤维 463/糖 236），台湾库 3273 处（糖全 null，源未提供）。
   null 在 UI 显示「—」；汇总不计入，营养条带 * 并注明为下限；wger/Fruityvice/OFF/USDA 联网缺字段改 null。
 - 联网 USDA id `fdc-<id>` 改 `usda-<fdcId>` 与本地库统一，mergeFoods 按 id 去重（联网条目覆盖同 id 本地条目）。
+
+## P0-4 customFoods 上限 + P0-5 跨零点（v101）
+- 改动文件：`js/app.js`、`js/calc.js`、`tests/calc.test.mjs`。
+- customFoods：联网多源搜索结果只进内存候选（_onlineFound）展示，不再每次 32 条全量落盘；
+  用户选中/入账、扫码、中式菜、奶茶、放纵餐、拍照候选统一走 rememberCustom：
+  按 id 去重、上限 200 条 LRU 淘汰最旧。旧数据加载时去重并裁剪到最近 200 条。
+- 跨零点：today 改 let，visibilitychange/focus/每 60 秒检查，跨天后刷新 today+日期标签并重渲染；
+  localDate/isNewDay 移入 calc.js 并补单测（另补 null 缺值汇总单测，共 11 个测试）。

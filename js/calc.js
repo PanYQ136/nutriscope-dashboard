@@ -70,3 +70,7 @@ export function photoUncertainty(kcal,pct=0.25){
   // benchmarks (Nutrition5k RGB MAPE ≈26%). Always show an interval.
   return {low:Math.round(kcal*(1-pct)),high:Math.round(kcal*(1+pct))};
 }
+export function localDate(d=new Date()){
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+export function isNewDay(prevDate,now=new Date()){return localDate(now)!==prevDate}
