@@ -1942,3 +1942,9 @@ body.reorder-active{user-select:none;-webkit-user-select:none;touch-action:none}
  .mine-summary-top{gap:6px}
  .mine-summary-actions .small-btn{font-size:12px}
 }
+
+/* iter200-1 触控目标：快选/修改/胶囊×/图表明细等小按钮热区升至≥40px（审计实测32-34px、×宽19px） */
+.fh-quick .small-btn,.target-summary-row .small-btn,.mine-summary-actions .small-btn,
+.chart-detail .small-btn,.heat-detail .small-btn,.rc-tags .week-reroll{min-height:40px;padding-top:6px;padding-bottom:6px}
+.chip-x{min-width:40px;min-height:40px;padding:6px 10px}
+.menu-chip{padding-right:2px}
