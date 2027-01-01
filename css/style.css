@@ -1968,3 +1968,6 @@ body.reorder-active{user-select:none;-webkit-user-select:none;touch-action:none}
 /* iter200-4 指标卡目标行：预留两行高度，四卡目标/数值区对齐（能量目标两行、其余一行） */
 #todayModules .metric .metric-sub{display:block;min-height:2.9em;line-height:1.45}
 @media(min-width:1024px){#todayModules .metric .metric-sub{min-height:1.45em}}
+
+/* iter200-5 零值（未记录）指标百分比改中性灰，不用绿色误导达标 */
+#todayModules .metric.is-zero .pct{color:var(--ink-3)}
