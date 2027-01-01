@@ -1955,3 +1955,12 @@ body.reorder-active{user-select:none;-webkit-user-select:none;touch-action:none}
 .next-action .na-text{text-wrap:pretty;line-height:1.55}
 .next-action .na-go{line-height:1.55;padding-top:1px}
 .hero .verdict-sub,#verdictSub{text-wrap:pretty;line-height:1.6}
+
+/* iter200-3 今日模块标题行：390 备注不再与标题挤同一行，备注换到标题下方左对齐 */
+@media(max-width:640px){
+ #todayModules .panel-head{flex-wrap:wrap;row-gap:2px}
+ #todayModules .panel-head h3{flex:1 1 auto}
+ #todayModules .panel-head .muted{flex:1 1 100%;text-align:left;line-height:1.45}
+ #todayModules .panel-head .collapse-btn{flex:none}
+}
+@media(max-width:640px){#todayModules .panel-head .collapse-btn{order:2;margin-left:auto}#todayModules .panel-head .muted{order:3}}
