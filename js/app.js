@@ -1,7 +1,7 @@
-import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js?v=103';
-import * as C from './calc.js?v=103';
-import {recognizeLocally} from './photo.js?v=103';
-import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=103';
+import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js?v=104';
+import * as C from './calc.js?v=104';
+import {recognizeLocally} from './photo.js?v=104';
+import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=104';
 const $=s=>document.querySelector(s);
 const fetchT=(u,ms=9000)=>{const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);return fetch(u,{signal:c.signal}).finally(()=>clearTimeout(t))};
 const nv=(v,d=1)=>v==null?'—':(+v).toFixed(d);
