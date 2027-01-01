@@ -637,9 +637,6 @@ body.dark{--paper:#171a16;--paper-2:#1d211c;--ink:#ece7d9;--ink-2:#cfc9b8;--mute
 .brand-card{background:var(--card);transition:border-color var(--dur) var(--ease),transform var(--dur) var(--ease)}
 @media(hover:hover){.brand-card:hover{border-color:var(--ink-2);transform:translateY(-2px)}}
 .brand-card b{letter-spacing:.02em}
-/* 28 空状态：淡「衡」字水印作图形锚点 */
-#weekMenu:empty::before{content:"衡";display:block;font-size:44px;line-height:1;color:var(--line);
- margin:10px 0 6px;font-weight:600}
 /* 29 纸面纹理：极淡点阵，像再生纸，不抢内容 */
 body{background-image:radial-gradient(rgba(32,36,31,.035) 1px,transparent 1px);background-size:22px 22px}
 body.dark{background-image:radial-gradient(rgba(236,231,217,.03) 1px,transparent 1px)}
@@ -677,15 +674,8 @@ body.dark .bar i.over{background:repeating-linear-gradient(45deg,var(--accent) 0
  display:flex;flex-direction:column;align-items:center;gap:8px}
 .drop svg{width:30px;height:30px;fill:none;stroke:var(--accent);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 @media(hover:hover){.drop:hover{background:rgba(181,80,42,.14)}}
-/* 38 页脚：衡字分隔饰 */
-footer::before{content:"— 衡 —";display:block;letter-spacing:.3em;color:var(--line-strong);
- font-size:12px;margin-bottom:10px}
-/* 39 页眉印章：赭底纸字「衡」方章 */
-.seal{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;
- background:var(--accent);color:#fbf8f0;font-size:22px;font-weight:700;border-radius:4px;
- vertical-align:-6px;margin-right:10px;box-shadow:inset 0 0 0 2px rgba(251,248,240,.35)}
 /* 40 打印美术：黑白友好，条纹保留、纹理去掉 */
-@media print{body{background:#fff;background-image:none}.seal{background:#000;color:#fff}
+@media print{body{background:#fff;background-image:none}
  .bar i{background:#555}.bar i.over{background:repeating-linear-gradient(45deg,#000 0 5px,#777 5px 10px)}}
 
 /* ===== Design iter 41-50: UI 系统 ===== */
@@ -848,7 +838,7 @@ button.done{background:var(--green)!important;color:#fbf8f0!important;border-col
 button,a,input,select,summary,.tabbar button{touch-action:manipulation}
 
 /* ===== Design iter 81-90: 设计系统 ===== */
-/* 81 页眉层级：印章+字标左、日期右，窄屏堆叠不挤 */
+/* 81 页眉层级：字标左、日期右，窄屏堆叠不挤 */
 .top{gap:20px}
 #todayLabel{font-size:var(--fs-sm);letter-spacing:.04em;text-align:right}
 @media(max-width:640px){#todayLabel{text-align:left}}
@@ -903,7 +893,7 @@ body.dark .drop{background:var(--accent-soft)}
 body.dark .search-wrap #searchClear{color:var(--muted)}
 /* 93 响应式字阶：窄屏标题/指标收敛，安全区内边距 */
 @media(max-width:480px){
- h1{font-size:30px}.seal{width:32px;height:32px;font-size:19px}
+ h1{font-size:30px}
  .metric b{font-size:21px}
  .top,main,footer{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
 }
@@ -1051,7 +1041,6 @@ label:has(input[type=checkbox]){display:flex;align-items:center;gap:10px;min-hei
  .top{padding:12px 16px 10px;flex-direction:row;align-items:center;gap:10px}
  .top .kicker{display:none}
  h1{font-size:24px}
- .seal{width:28px;height:28px;font-size:17px}
  #todayLabel{font-size:12px;text-align:right;white-space:normal;line-height:1.4}
  main{padding:14px 14px calc(132px + env(safe-area-inset-bottom))}
  body{padding-bottom:0}
@@ -1436,7 +1425,7 @@ body{font-family:var(--font-body);font-weight:var(--fw-body);
 h1,h2,h3,h4,.hero h2,.panel-head h3,#todayModules .panel-head h3,
 .module-head,.settings-title,.settings-entry-text strong,.recipe h4,
 .entries .meal-head,.meal-head,.fold summary,.photo-fold summary,
-.brand-logo,.seal{font-family:var(--font-display);font-weight:var(--fw-display)}
+.brand-logo{font-family:var(--font-display);font-weight:var(--fw-display)}
 /* 大数字：热量/评分/指标同族同重+等宽数字 */
 .score strong,.metric b,.kcal-num,.entries li .en-kcal,
 .bar-row>span:last-child,#macroLegend,.tab-label.two,.entries li span.en-kcal,.entries li span:last-child{
