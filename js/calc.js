@@ -74,6 +74,18 @@ export function localDate(d=new Date()){
   return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 }
 export function isNewDay(prevDate,now=new Date()){return localDate(now)!==prevDate}
+// v149 饮水按日归属：waterMl 是「今日已喝」而不是长期档案，跨日后旧日饮水不带到新一天。
+// 旧数据没有 waterDate 时，用「今天有饮食记录或最后一次保存在今天」判断遗留饮水属于今天。
+export function dailyWaterState({waterMl,waterDate,updatedAt=0,entries=[],today=localDate()}={}){
+ const v=+waterMl,ml=Number.isFinite(v)?clamp(v,0,6000):0;
+ const dated=typeof waterDate==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(waterDate)?waterDate:'';
+ if(dated===today)return{waterMl:ml,waterDate:today};
+ if(dated)return{waterMl:0,waterDate:today};
+ const u=+updatedAt;
+ const savedToday=Number.isFinite(u)&&u>0&&localDate(new Date(u))===today;
+ const hasToday=Array.isArray(entries)&&entries.some(e=>e&&e.date===today);
+ return{waterMl:savedToday||hasToday?ml:0,waterDate:today};
+}
 
 // 底栏第一个按钮文案随选中周期联动（纯函数，可单测）。
 // 返回 lines（按钮内逐行显示）与 aria（无障碍标签）。
@@ -366,8 +378,12 @@ export function mergeBackup(local,cloud){
  (local.customFoods||[]).forEach(f=>cf.set(f.id,f));
  (cloud.customFoods||[]).forEach(f=>cf.set(f.id,f));
  const union=(a,b)=>[...new Set([...(a||[]),...(b||[])])];
+ // 饮水值与归属日期必须成对取自较新一方，避免旧备份的 waterMl 配上本机今天的 waterDate
+ const nprof=newer.profile||{};
+ const profile={...local.profile,...nprof};
+ if(!('waterDate' in nprof))delete profile.waterDate;
  return {...local,...newer,
-  profile:{...local.profile,...(newer.profile||{})},
+  profile,
   entries:[...em.values()],weights:[...wm.values()],customFoods:[...cf.values()],
   favorites:union(local.favorites,cloud.favorites),avoid:union(local.avoid,cloud.avoid),
   demoSeeded:true,_updatedAt:Math.max(local._updatedAt||0,cloud._updatedAt||0,Date.now())};

@@ -359,6 +359,27 @@ test('v148 zero values do not carry imbalance tags',()=>{
  assert.equal(t(C.imbalanceCalcium,400),'重度失衡 · 偏低');
  assert.equal(t(C.imbalanceRange,100,200,300),'重度失衡 · 偏低');
 });
+test('v149 daily water resets on a new day and keeps legacy today data',()=>{
+ const today='2027-01-02',yest='2027-01-01';
+ // 同日饮水保留
+ assert.deepEqual(C.dailyWaterState({waterMl:1450,waterDate:today,entries:[],updatedAt:0,today}),{waterMl:1450,waterDate:today});
+ // 明确属于昨天的饮水：即使更新发生在今天也清零
+ assert.deepEqual(C.dailyWaterState({waterMl:1450,waterDate:yest,entries:[],updatedAt:new Date(2027,0,2,0,10).getTime(),today}),{waterMl:0,waterDate:today});
+ // 旧版无 waterDate：新一天还没记录（最后保存昨天 23:40）→ 清掉昨天残留
+ assert.deepEqual(C.dailyWaterState({waterMl:1450,entries:[{date:yest}],updatedAt:new Date(2027,0,1,23,40).getTime(),today}),{waterMl:0,waterDate:today});
+ // 旧版但今天已有饮食记录 → 视为今天饮水并补日期
+ assert.deepEqual(C.dailyWaterState({waterMl:1450,entries:[{date:today}],updatedAt:new Date(2027,0,1,23,40).getTime(),today}),{waterMl:1450,waterDate:today});
+ // 旧版今天保存过 → 保留
+ assert.deepEqual(C.dailyWaterState({waterMl:800,entries:[],updatedAt:new Date(2027,0,2,0,5).getTime(),today}),{waterMl:800,waterDate:today});
+ // 缺值/越界收口，饮水 0 不标失衡
+ assert.deepEqual(C.dailyWaterState({waterMl:null,waterDate:today,today}),{waterMl:0,waterDate:today});
+ assert.deepEqual(C.dailyWaterState({waterMl:9999,waterDate:today,today}),{waterMl:6000,waterDate:today});
+ assert.equal(C.imbalanceWater(0,1700),null);
+ // 合并旧备份时不把旧 waterMl 配到本机今天的 waterDate 上
+ const m=C.mergeBackup({_updatedAt:1,profile:{waterMl:1450,waterDate:today},entries:[]},
+  {_updatedAt:2,profile:{waterMl:900},entries:[]});
+ assert.equal(m.profile.waterMl,900);assert.equal('waterDate' in m.profile,false);
+});
 test('v129 period mean wording',()=>{
  assert.equal(C.periodMeanSuffix('today'),'');
  assert.equal(C.periodMeanSuffix('week'),'（周均）');
