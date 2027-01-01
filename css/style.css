@@ -687,3 +687,45 @@ footer::before{content:"— 衡 —";display:block;letter-spacing:.3em;color:var
 /* 40 打印美术：黑白友好，条纹保留、纹理去掉 */
 @media print{body{background:#fff;background-image:none}.seal{background:#000;color:#fff}
  .bar i{background:#555}.bar i.over{background:repeating-linear-gradient(45deg,#000 0 5px,#777 5px 10px)}}
+
+/* ===== Design iter 41-50: UI 系统 ===== */
+/* 41 字阶令牌 + 正文行高 */
+:root{--fs-xs:12px;--fs-sm:13px;--fs-base:15px;--fs-md:17px;--fs-lg:20px;--fs-xl:26px}
+body{font-size:var(--fs-base);line-height:1.65;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+/* 42 标题字距与行高收紧，衬线气质 */
+h1{letter-spacing:.01em;line-height:1.1}
+h2{line-height:1.28;letter-spacing:.005em}
+h3{line-height:1.35}
+h4{line-height:1.4}
+/* 43 小字/弱化字统一阶梯 */
+.small{font-size:var(--fs-sm);line-height:1.65}
+.muted{font-size:inherit}
+.panel-head .muted{font-size:var(--fs-sm)}
+/* 44 数字等宽全覆盖：指标/条/条目/食谱/图例 */
+.metric b,.bar-row,.entries li,.recipe p,#macroLegend,.score strong,.target-grid input,
+#proteinValue,.candidate{font-variant-numeric:tabular-nums lining-nums}
+/* 45 圆角系统：面板 6 / 控件 4 / 胶囊 999，编辑风小圆角 */
+:root{--r-panel:6px;--r-ctl:4px;--r-pill:999px}
+.panel{border-radius:var(--r-panel)}
+button,input,select,textarea{border-radius:var(--r-ctl)}
+.metric,.brand-card,.food-hit{border-radius:var(--r-panel)}
+/* 46 阴影系统：只给浮层与悬停，面板靠细线不靠影 */
+:root{--shadow-float:0 16px 40px rgba(32,36,31,.20);--shadow-soft:0 4px 14px rgba(32,36,31,.10)}
+#appToast,#undoToast,#offlineToast{box-shadow:var(--shadow-float);border-radius:var(--r-ctl)}
+/* 47 按钮层级：主墨底 / 次描边 / 弱文字 / 禁用态 */
+.primary{letter-spacing:.03em}
+button:disabled{opacity:.45;cursor:not-allowed;transform:none!important;box-shadow:none!important}
+.ghost{border-color:var(--line-strong)}
+/* 48 输入框：高度/内边距/占位符统一 */
+input,select,textarea{padding:11px 13px;background:var(--card)}
+input::placeholder,textarea::placeholder{color:var(--muted);opacity:.75;font-style:normal}
+body.dark input,body.dark select,body.dark textarea{background:#24281f}
+/* 49 下拉框自绘箭头，去系统杂音 */
+select{appearance:none;-webkit-appearance:none;padding-right:34px;
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%235d6157' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E");
+ background-repeat:no-repeat;background-position:right 12px center;background-size:10px 6px}
+body.dark select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23b3b7a8' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E")}
+/* 50 复选框行：悬停底色、勾选标签加深 */
+.form-row label:has(input[type=checkbox]){padding:4px 10px;border-radius:var(--r-ctl)}
+@media(hover:hover){.form-row label:has(input[type=checkbox]):hover{background:var(--green-soft)}}
+.form-row label:has(input[type=checkbox]:checked){color:var(--green);font-weight:600}
