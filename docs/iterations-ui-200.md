@@ -17,3 +17,8 @@
 - 轮3 build152：今日模块标题备注小屏换行左对齐。证据 audit149-390 营养素标题/备注挤压。
 - 轮4 build153：指标卡目标行小屏预留两行高对齐。证据 audit149 能量目标两行其余一行。
 - 轮5 build154：零值指标百分比中性灰。证据 audit149 饮水0%绿色。
+- 轮6 build155：评分标签 nowrap。before 390「膳食评分 /」与「100」两行；after 单行（截图 r6）。
+- 轮7 build156：scroll-margin 覆盖模块/折叠/表单控件。before 末项距Dock 48px达标、仅4个按钮有避让；after 全模块/控件96px。
+- 轮8 build157：深色 --d-muted #b3b7a8→#c0c4b4。before 对 card 7.78:1，after 8.95:1（paper 9.87:1）。
+- 轮9 build158：占位符 opacity .75→1（before 约3.2:1，after 浅5.53/深8.95:1），禁用按钮 .45→.58。
+- 轮10 build159：食材胶囊×热区40px但胶囊高64→46px，390换行间距回测无横溢。before menu-chip 171x64，after 见 measure。
