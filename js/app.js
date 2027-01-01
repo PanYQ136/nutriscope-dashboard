@@ -1,9 +1,9 @@
-import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js?v=142';
-import * as C from './calc.js?v=142';
-import {recognizeLocally,importTransformers} from './photo.js?v=142';
-import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=142';
-import {initSettings} from './settings.js?v=142';
-import {animateNumber,tweenValue,peekValue,resetValue,isAnimating,formatNum,easeOutQuart,reducedMotion,peekMetric,resetMetric,animateMetricCard,bindCountups,resetCountups} from './countup.js?v=142';
+import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js?v=143';
+import * as C from './calc.js?v=143';
+import {recognizeLocally,importTransformers} from './photo.js?v=143';
+import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=143';
+import {initSettings} from './settings.js?v=143';
+import {animateNumber,tweenValue,peekValue,resetValue,isAnimating,formatNum,easeOutQuart,reducedMotion,peekMetric,resetMetric,animateMetricCard,bindCountups,resetCountups} from './countup.js?v=143';
 const $=s=>document.querySelector(s);
 // canvas 图表字体与 CSS --font-display/--font-body 同一系统衬线栈（v114 字体统一）
 const FONT_STACK="Georgia,'Songti SC','STSong','Noto Serif SC',serif";
@@ -143,9 +143,9 @@ function computed(){
  _computedCache={ver:_stateVer,day:today,val};return val;
 }
 const imbTag=imb=>imb?`<em class="imbalance lv${imb.level}" role="status" aria-label="${imb.text}">${imb.text.replace(' · ','<span class="imb-dot">·</span>')}</em>`:'';
-// v124 指标卡标签：右上角竖排两行（程度词 / 方向词），无「·」；
-// BMI 等临床文案同拆法（如 明显失衡/超重、重度失衡/体重过低），语义不变。
-const imbTagCard=imb=>imb?imbTag(imb):'';
+// v143 核心指标卡失衡标签恢复上下两行：第一行程度词、第二行方向词，无「·」；
+// aria-label 保留完整语义，列表类标签仍用单行 imbTag。
+const imbTagCard=imb=>imb?`<em class="imbalance lv${imb.level}" role="status" aria-label="${imb.text}">${imb.text.split(' · ').map(s=>`<span class="imb-line">${s}</span>`).join('')}</em>`:'';
 function metric(label,value,sub,ratio=0,status='ok',cu=null,imb=null){
  // cu={key,num,dec,unit}：8 张指标卡全部走同步补间——主数值/顶部填充/百分比同帧同 progress。
  // 初始渲染写当前显示帧（首次 0），render 后由 animateMetricCard 接管续接。
@@ -493,7 +493,7 @@ let _fullLoading=false;
 // 搜索框聚焦/输入或进入记录页时再加载，首屏更快可搜。
 function loadIndexDB(){
  if(dbState!=='loading')return Promise.resolve();
- return fetch('data/foods-index.json?v=142').then(r=>r.json()).then(list=>{
+ return fetch('data/foods-index.json?v=143').then(r=>r.json()).then(list=>{
   if(dbState==='loading'){mergeFoods(_twMap(list).map(f=>({...f,source:'台湾食品营养成分资料库'})));
    dbState='index';showFoodResults($('#foodSearch').value.trim().toLowerCase());render();}
  }).catch(()=>{if(dbState==='loading'){dbState='failed';showFoodResults();render();}});

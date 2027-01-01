@@ -1747,9 +1747,11 @@ body.reorder-active{user-select:none;-webkit-user-select:none;touch-action:none}
 #todayModules .metric .metric-head,
 .metric .metric-head{padding-right:0!important}
 #todayModules .metric .imb-corner{display:none!important}
-.metric .metric-status{display:block;height:18px;line-height:18px;margin-top:3px;white-space:nowrap;overflow:hidden}
-.metric .metric-status .imbalance{display:inline-block;font-size:12px;line-height:18px;letter-spacing:.04em;white-space:nowrap}
-.metric .metric-status .imb-dot{display:inline}
+/* v143 核心指标失衡程度恢复上下分布：程度词一行、方向词一行，固定两行占位保证卡片对齐 */
+.metric .metric-status{display:flex;flex-direction:column;align-items:flex-start;height:36px;line-height:17px;margin-top:3px;white-space:nowrap;overflow:hidden}
+.metric .metric-status .imbalance{display:flex;flex-direction:column;align-items:flex-start;gap:0;font-size:12px;line-height:17px;letter-spacing:.04em;white-space:nowrap}
+.metric .metric-status .imb-line{display:block;line-height:17px;white-space:nowrap}
+.metric .metric-status .imb-dot{display:none}
 #todayModules .metric.imb-low.lv1,#todayModules .metric.imb-high.lv1{border-top-color:var(--imb-1)!important}
 #todayModules .metric.imb-low.lv2,#todayModules .metric.imb-high.lv2{border-top-color:var(--imb-2)!important}
 #todayModules .metric.imb-low.lv3,#todayModules .metric.imb-high.lv3{border-top-color:var(--imb-3)!important}
