@@ -1964,3 +1964,7 @@ body.reorder-active{user-select:none;-webkit-user-select:none;touch-action:none}
  #todayModules .panel-head .collapse-btn{flex:none}
 }
 @media(max-width:640px){#todayModules .panel-head .collapse-btn{order:2;margin-left:auto}#todayModules .panel-head .muted{order:3}}
+
+/* iter200-4 指标卡目标行：预留两行高度，四卡目标/数值区对齐（能量目标两行、其余一行） */
+#todayModules .metric .metric-sub{display:block;min-height:2.9em;line-height:1.45}
+@media(min-width:1024px){#todayModules .metric .metric-sub{min-height:1.45em}}
