@@ -21,5 +21,5 @@ patch('index.html',/\?v=\d+/g,`?v=${b}`);
 patch('manifest.webmanifest',/\?v=\d+/g,`?v=${b}`);
 patch('js/app.js',/\?v=\d+/g,`?v=${b}`);
 const pf=join(root,'package.json');const pkg=JSON.parse(readFileSync(pf,'utf8'));
-pkg.version=`0.1.${b}`;writeFileSync(pf,JSON.stringify(pkg,null,2)+'\n');
-console.log(`build -> ${b}（sw CACHE / ?v=${b} / package.json 0.1.${b} 已同步）`);
+const ver=(b/1000).toFixed(3);pkg.version=ver;writeFileSync(pf,JSON.stringify(pkg,null,2)+'\n');
+console.log(`build -> ${b}（sw CACHE / ?v=${b} / package.json ${ver} 已同步）`);
