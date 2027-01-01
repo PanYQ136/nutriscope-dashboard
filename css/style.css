@@ -1743,15 +1743,31 @@ body.reorder-active{user-select:none;-webkit-user-select:none;touch-action:none}
  .score strong::after{width:26px;height:2px}
  .score span{font-size:11px;line-height:1.3;margin-top:6px}
 }
-/* 4 指标卡状态不再挤右上角两行：独立一行、可读不换行、颜色跟随失衡方向与级别 */
-#todayModules .metric .metric-head,
-.metric .metric-head{padding-right:0!important}
-#todayModules .metric .imb-corner{display:none!important}
-/* v143 核心指标失衡程度恢复上下分布：程度词一行、方向词一行，固定两行占位保证卡片对齐 */
-.metric .metric-status{display:flex;flex-direction:column;align-items:flex-start;height:36px;line-height:17px;margin-top:3px;white-space:nowrap;overflow:hidden}
-.metric .metric-status .imbalance{display:flex;flex-direction:column;align-items:flex-start;gap:0;font-size:12px;line-height:17px;letter-spacing:.04em;white-space:nowrap}
-.metric .metric-status .imb-line{display:block;line-height:17px;white-space:nowrap}
+/* 4 v144 指标卡失衡标签移到右侧区域：两行竖排右对齐，不占标题下方流以压缩卡片高度；
+   等级颜色显式落到两行文字，避免被 .metric span 的灰色规则覆盖 */
+#todayModules .metric{position:relative}
+.metric .metric-status{position:absolute;top:14px;right:14px;display:flex;flex-direction:column;align-items:flex-end;height:auto;line-height:17px;margin:0;text-align:right;white-space:nowrap;z-index:2;pointer-events:none}
+.metric .metric-status:empty{display:none}
+.metric .metric-status .imbalance{display:flex;flex-direction:column;align-items:flex-end;gap:0;font-size:12px;line-height:17px;letter-spacing:.04em;white-space:nowrap;color:inherit}
+.metric .metric-status .imb-line{display:block;line-height:17px;white-space:nowrap;color:inherit}
 .metric .metric-status .imb-dot{display:none}
+.metric .metric-status .imbalance.lv1{color:var(--imb-1)}
+.metric .metric-status .imbalance.lv2{color:var(--imb-2)}
+.metric .metric-status .imbalance.lv3{color:var(--imb-3)}
+#todayModules .metric.imb-low .metric-head,#todayModules .metric.imb-high .metric-head{padding-right:58px!important}
+#todayModules .metric b{margin-top:14px}
+@media(min-width:1024px){
+ .metric .metric-status{top:var(--imb-offset);right:var(--imb-offset)}
+ .metric .metric-status .imbalance,.metric .metric-status .imb-line{font-size:var(--imb-size);line-height:1.25}
+ #todayModules .metric.imb-low .metric-head,#todayModules .metric.imb-high .metric-head{padding-right:var(--imb-reserve)!important}
+}
+@media(max-width:360px){
+ /* 窄屏卡片内宽不足：标题行不预留右侧，标签落标题右下方，数值在标签下方起排，避免百分比被挤掉 */
+ .metric .metric-status{top:38px;right:12px}
+ .metric .metric-status .imbalance,.metric .metric-status .imb-line{font-size:11px;line-height:15px;letter-spacing:.02em}
+ #todayModules .metric.imb-low .metric-head,#todayModules .metric.imb-high .metric-head{padding-right:0!important}
+ #todayModules .metric b{margin-top:44px}
+}
 #todayModules .metric.imb-low.lv1,#todayModules .metric.imb-high.lv1{border-top-color:var(--imb-1)!important}
 #todayModules .metric.imb-low.lv2,#todayModules .metric.imb-high.lv2{border-top-color:var(--imb-2)!important}
 #todayModules .metric.imb-low.lv3,#todayModules .metric.imb-high.lv3{border-top-color:var(--imb-3)!important}
