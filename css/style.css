@@ -1657,3 +1657,9 @@ h1 .brand-name{font-size:1.1em;letter-spacing:.08em;color:var(--ink)}
 .weight-history li .tag{font-size:11px;padding:1px 7px}
 .weight-history li button{padding:2px 8px;font-size:12px}
 @media(max-width:420px){.heat-head,.heat-grid{gap:4px}.heat-cell,.heat-blank{height:32px;font-size:10.5px}.confirm-card label{flex:1 1 45%}.confirm-card input,.confirm-card select{max-width:100%}.sw-update{bottom:calc(84px + env(safe-area-inset-bottom))}}
+
+/* v136 指标卡：达成率百分比统一放在标题旁（延续营养素/宝塔/宏量图例口径），小字不再拼接百分比 */
+#todayModules .metric .metric-head{display:flex;align-items:baseline;gap:5px;height:20px;line-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#todayModules .metric .metric-head .metric-title{flex:0 1 auto;min-width:0;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#todayModules .metric .metric-head .pct{flex:none;display:inline;white-space:nowrap;font-weight:700;margin-left:0}
+.metric-sub{white-space:normal}

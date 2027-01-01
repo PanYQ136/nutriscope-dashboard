@@ -1,9 +1,9 @@
-import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js?v=135';
-import * as C from './calc.js?v=135';
-import {recognizeLocally,importTransformers} from './photo.js?v=135';
-import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=135';
-import {initSettings} from './settings.js?v=135';
-import {animateNumber,tweenValue,peekValue,resetValue,isAnimating,formatNum,easeOutQuart,reducedMotion,peekMetric,resetMetric,animateMetricCard,bindCountups,resetCountups} from './countup.js?v=135';
+import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js?v=136';
+import * as C from './calc.js?v=136';
+import {recognizeLocally,importTransformers} from './photo.js?v=136';
+import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=136';
+import {initSettings} from './settings.js?v=136';
+import {animateNumber,tweenValue,peekValue,resetValue,isAnimating,formatNum,easeOutQuart,reducedMotion,peekMetric,resetMetric,animateMetricCard,bindCountups,resetCountups} from './countup.js?v=136';
 const $=s=>document.querySelector(s);
 // canvas 图表字体与 CSS --font-display/--font-body 同一系统衬线栈（v114 字体统一）
 const FONT_STACK="Georgia,'Songti SC','STSong','Noto Serif SC',serif";
@@ -157,7 +157,7 @@ function metric(label,value,sub,ratio=0,status='ok',cu=null,imb=null){
  const _attrs=cu?` data-metric="${cu.key}" data-metric-to="${cu.num}" data-metric-ratio="${ratio}" data-metric-dec="${cu.dec||0}"${cu.group?' data-metric-group="1"':''}`:'';
  const _pct=_cur?Math.round(_cur.ratio*100):Math.round(ratio*100);
  const _imb=imbTagCard(imb);
- return `<article class="metric ${status}"${_attrs} style="--p:${_fill}%"><span class="metric-head"><span class="metric-title">${label}</span></span>${_imb}<b>${_v}</b><span class="metric-sub">${sub} · <b class="pct">${_pct}%</b></span></article>`}
+ return `<article class="metric ${status}"${_attrs} style="--p:${_fill}%"><span class="metric-head"><span class="metric-title">${label}</span><small class="pct">${_pct}%</small></span>${_imb}<b>${_v}</b><span class="metric-sub">${sub}</span></article>`}
 function runCountups(root=document){return bindCountups(root);} // v119 通用绑定（含进度条）
 function runMetricTweens(root=document){root.querySelectorAll('[data-metric]').forEach(card=>
  animateMetricCard(card,card.dataset.metric,
@@ -220,7 +220,7 @@ function drawMacro(x,pt,prog=1,displayKcal=null){pt=pt||x.totals;
  const _sig=_rows.map(r=>r[2].toFixed(1)+'/'+r[3].toFixed(1)+'/'+(r[5]?.text||'')).join('|');
  if(_sig!==_legendSig){_legendSig=_sig; // 值没变不重建，避免动画帧里反复触发
   $('#macroLegend').innerHTML=_rows
-   .map(([n,k,g,p,r,imb],i)=>`<li><span class="macro-main"><i style="color:${colors[i]}">■</i> ${n} ${cu('macro-'+k,g,0,i*40)} g · ${cu('macro-'+k+'-pct',raw<1?0:p,1,i*40)}% <span class="muted">（AMDR ${r}）</span></span><span class="macro-imb-row">${imbTag(imb)}</span></li>`).join('');
+   .map(([n,k,g,p,r,imb],i)=>`<li><span class="macro-main"><i style="color:${colors[i]}">■</i> ${n} ${cu('macro-'+k+'-pct',raw<1?0:p,1,i*40)}% · ${cu('macro-'+k,g,0,i*40)} g <span class="muted">（AMDR ${r}）</span></span><span class="macro-imb-row">${imbTag(imb)}</span></li>`).join('');
   runCountups($('#macroLegend')); // 三大宏量错峰 40ms
  }
 }
@@ -253,6 +253,7 @@ function render(){
  const x=computed(),remain=x.kcal-x.totals.kcal;document.title=`食衡 · 还可摄入 ${Math.max(0,Math.round(remain))} kcal`;
  const pd=periodData(x),pt=state.period.type==='today'?x.totals:pd.avg;
  const suf=C.periodMeanSuffix(state.period.type); // v129 今日无后缀/本周周均/本月月均/自定义日均，数值口径不变
+ const sufWord=suf.replace(/[（）()]/g,''); // v136 指标卡标题旁放百分比，周期后缀移到副行避免窄屏截断
  const _sc=$('#score'),_scoreChanged=peekValue('score')!==x.score;
  animateNumber(_sc,'score',x.score,{decimals:0}); // 450ms easeOutCubic，续接/不变不触发/reduced 直接终值
  if(_scoreChanged){_sc.classList.remove('pulse');void _sc.offsetWidth;_sc.classList.add('pulse');}
@@ -266,9 +267,9 @@ function render(){
   metric('BMI',x.b.toFixed(1),`${C.bmiClassChina(x.b)} · 健康上限 24`,x.b/24,(x.b>=18.5&&x.b<24)?'ok':'over',{key:'metricBmi',num:x.b,dec:1,unit:''},C.imbalanceBmi(x.b)),
   metric('腰高比',whtr.toFixed(2),'建议 < 0.50',whtr/0.5,whtr<0.5?'ok':'over',{key:'metricWhtr',num:whtr,dec:2,unit:''},C.imbalanceWhtr(whtr)),
   metric('基础代谢 BMR',Math.round(x.bmr)+' kcal','占每日总消耗',x.bmr/x.tdee,'ok',{key:'metricBmr',num:x.bmr,dec:0,unit:'kcal',group:true},C.imbalanceBmr(null,x.bmr)),
-  metric('摄入能量'+suf,Math.round(pt.kcal)+' kcal',`目标 ${cu('metricIntakeTarget',x.kcal,0,0,true)} kcal · TDEE ${cu('metricTdee',x.tdee,0,0,true)}`,pt.kcal/x.kcal,pt.kcal<=x.kcal?'ok':'over',{key:'intakeKcal',num:pt.kcal,dec:0,unit:'kcal',group:true},C.imbalanceEnergy(x.kcal?pt.kcal/x.kcal:0)),
-  metric('蛋白质'+suf,pt.protein.toFixed(0)+' g',`目标 ${cu('metricProteinTarget',x.targets.proteinG)} g`,pt.protein/x.targets.proteinG,pt.protein<=x.targets.proteinG*1.3?'ok':'over',{key:'metricProtein',num:pt.protein,dec:0,unit:'g'},C.imbalanceProtein(pt.protein,x.targets.proteinG)),
-  metric('膳食纤维'+suf,pt.fiber.toFixed(1)+' g',`目标 ${cu('metricFiberTarget',x.targets.fiber,1)} g`,pt.fiber/x.targets.fiber,'ok',{key:'metricFiber',num:pt.fiber,dec:1,unit:'g'},C.imbalanceFiber(pt.fiber,x.targets.fiber)),
+  metric('摄入能量',Math.round(pt.kcal)+' kcal',`${sufWord?sufWord+' · ':''}目标 ${cu('metricIntakeTarget',x.kcal,0,0,true)} kcal · TDEE ${cu('metricTdee',x.tdee,0,0,true)}`,pt.kcal/x.kcal,pt.kcal<=x.kcal?'ok':'over',{key:'intakeKcal',num:pt.kcal,dec:0,unit:'kcal',group:true},C.imbalanceEnergy(x.kcal?pt.kcal/x.kcal:0)),
+  metric('蛋白质',pt.protein.toFixed(0)+' g',`${sufWord?sufWord+' · ':''}目标 ${cu('metricProteinTarget',x.targets.proteinG)} g`,pt.protein/x.targets.proteinG,pt.protein<=x.targets.proteinG*1.3?'ok':'over',{key:'metricProtein',num:pt.protein,dec:0,unit:'g'},C.imbalanceProtein(pt.protein,x.targets.proteinG)),
+  metric('膳食纤维',pt.fiber.toFixed(1)+' g',`${sufWord?sufWord+' · ':''}目标 ${cu('metricFiberTarget',x.targets.fiber,1)} g`,pt.fiber/x.targets.fiber,'ok',{key:'metricFiber',num:pt.fiber,dec:1,unit:'g'},C.imbalanceFiber(pt.fiber,x.targets.fiber)),
   metric('饮水',formatNum(x.p.waterMl,0,true)+' mL',`目标 ${cu('metricWaterTarget',x.targets.water,0,0,true)} mL`,x.p.waterMl/x.targets.water,'ok',{key:'metricWater',num:x.p.waterMl,dec:0,unit:'mL',group:true},C.imbalanceWater(x.p.waterMl,x.targets.water)),
   metric('能量密度',density.toFixed(2)+' kcal/g','参考上限 1.5，越低越饱腹',density/1.5,density<=1.5?'ok':'over',{key:'metricDensity',num:density,dec:2,unit:'kcal/g'},C.imbalanceDensity(density))];
  $('#metricMain').innerHTML=[_cards[3],_cards[4],_cards[5],_cards[6]].join('');runMetricTweens($('#metricMain'));
@@ -371,7 +372,7 @@ let _fullLoading=false;
 // 搜索框聚焦/输入或进入记录页时再加载，首屏更快可搜。
 function loadIndexDB(){
  if(dbState!=='loading')return Promise.resolve();
- return fetch('data/foods-index.json?v=135').then(r=>r.json()).then(list=>{
+ return fetch('data/foods-index.json?v=136').then(r=>r.json()).then(list=>{
   if(dbState==='loading'){mergeFoods(_twMap(list).map(f=>({...f,source:'台湾食品营养成分资料库'})));
    dbState='index';showFoodResults($('#foodSearch').value.trim().toLowerCase());render();}
  }).catch(()=>{if(dbState==='loading'){dbState='failed';showFoodResults();render();}});
@@ -542,7 +543,7 @@ let _rzT,_rzW=window.innerWidth;addEventListener('resize',()=>{if(window.innerWi
 if('serviceWorker' in navigator){
  const showSwUpdate=()=>{if(document.querySelector('#swUpdateBar'))return;const bar=document.createElement('div');
   bar.id='swUpdateBar';bar.className='sw-update';bar.setAttribute('role','status');
-  bar.innerHTML='<span>发现新版本（v135+）</span><button class="ghost small-btn" type="button" id="swReload">立即刷新</button><button class="ghost small-btn" type="button" id="swLater" aria-label="稍后">×</button>';
+  bar.innerHTML='<span>发现新版本（v136+）</span><button class="ghost small-btn" type="button" id="swReload">立即刷新</button><button class="ghost small-btn" type="button" id="swLater" aria-label="稍后">×</button>';
   document.body.appendChild(bar);
   bar.querySelector('#swReload').onclick=()=>{location.reload()};
   bar.querySelector('#swLater').onclick=()=>bar.remove();};
@@ -597,7 +598,7 @@ function renderCustom(x){
  el.innerHTML=`
   <h4 class="rec-h">推荐菜单（自动拼配）</h4>
   ${menu.length?`<article class="recipe"><p>${menu.map(m=>m.label).join(' ＋ ')}</p>
-    <p class="muted">${['kcal',...CT_KEYS].map(k=>`${CT_LABEL[k]} ${cu('menuTot-'+k,tot[k])}${CT_UNIT[k]}（${pct(k)}）`).join(' · ')}</p>
+    <p class="muted">${['kcal',...CT_KEYS].map(k=>`${CT_LABEL[k]} ${pct(k)} ${cu('menuTot-'+k,tot[k])}${CT_UNIT[k]}`).join(' · ')}</p>
     <button class="ghost" id="addMenu">整套加入今日</button></article>`:'<p class="muted">目标太低或为 0——填上你想摄入的量，或点上方预设（补齐今日缺口等）。</p>'}
   <h4 class="rec-h">最匹配的食谱</h4>
   ${recs.map(({r,n,s})=>`<article class="recipe"><h4>${r.name} <span class="tag">匹配 ${cu('custom-'+r.id+'-match',Math.max(0,s*100))}%</span></h4>
