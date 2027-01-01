@@ -72,7 +72,7 @@ for cat, (app_cat, quota) in CATS.items():
         item = {'id': f'usda-{fid}', 'name': desc, 'zh': zh, 'category': app_cat,
                 'source': 'USDA FoodData Central SR Legacy', 'fdcId': int(fid)}
         for k in ('kcal','protein','carbs','fat','fiber','sodium','sugar','calcium','iron','vitC','potassium'):
-            item[k] = n.get(k, 0)
+            item[k] = n.get(k)  # 缺失为 null，不写 0；生成后跑 scripts/enrich_zh.py 扩中文别名
         out.append(item)
 
 out.sort(key=lambda x: (x['category'], x['name']))

@@ -1,9 +1,10 @@
-import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js?v=99';
-import * as C from './calc.js?v=99';
-import {recognizeLocally} from './photo.js?v=99';
-import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=99';
+import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js?v=100';
+import * as C from './calc.js?v=100';
+import {recognizeLocally} from './photo.js?v=100';
+import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=100';
 const $=s=>document.querySelector(s);
 const fetchT=(u,ms=9000)=>{const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);return fetch(u,{signal:c.signal}).finally(()=>clearTimeout(t))};
+const nv=(v,d=1)=>v==null?'—':(+v).toFixed(d);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function toast(msg){document.querySelector('#appToast')?.remove();const t=document.createElement('div');t.id='appToast';t.textContent=msg;t.setAttribute('role','status');document.body.appendChild(t);let tm=setTimeout(()=>{t.classList.add('leaving');setTimeout(()=>t.remove(),260)},3000);t.onmouseenter=()=>clearTimeout(tm);t.onmouseleave=()=>{tm=setTimeout(()=>{t.classList.add('leaving');setTimeout(()=>t.remove(),260)},1200)}}
 const localDate=(d=new Date())=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
@@ -26,7 +27,7 @@ function sanitizeState(raw){
  const nut=['kcal','protein','carbs','fat','fiber','sodium','sugar','calcium','iron','vitC','potassium'];
  const customFoods=(Array.isArray(raw.customFoods)?raw.customFoods:[]).filter(f=>f&&f.id&&f.name)
   .map(f=>{const o={id:String(f.id),name:String(f.name),category:String(f.category||'other'),source:f.source?String(f.source):undefined,gi:_num(f.gi,55,0,110)};
-   nut.forEach(k=>o[k]=_num(f[k],0,0,100000));return o});
+   nut.forEach(k=>o[k]=f[k]==null?null:_num(f[k],0,0,100000));return o});
  const period={type:['today','week','month','custom'].includes(raw.period?.type)?raw.period.type:'today',
   start:_dateOk(raw.period?.start)?raw.period.start:localDate(new Date(Date.now()-13*864e5)),
   end:_dateOk(raw.period?.end)?raw.period.end:today};
@@ -88,7 +89,7 @@ function computed(){
 function metric(label,value,sub,ratio=0,status='ok'){
  const pct=Math.max(0,Math.min(100,ratio*100));
  return `<article class="metric ${status}" style="--p:${pct}%"><span>${label}</span><b>${value}</b><span>${sub} · <b class="pct">${Math.round(ratio*100)}%</b></span></article>`}
-function bars(rows){return rows.map(([n,v,t,u])=>{const pct=Math.min(100,v/t*100);return `<div class="bar-row"><span>${n}</span><div class="bar"><i class="${v>t?'over':''}" style="--w:${pct}%"></i></div><span>${Math.round(v)} / ${Math.round(t)} ${u}</span></div>`}).join('')}
+function bars(rows,missing={}){return rows.map(([n,v,t,u,k])=>{const pct=Math.min(100,v/t*100);return `<div class="bar-row"><span>${n}</span><div class="bar"><i class="${v>t?'over':''}" style="--w:${pct}%"></i></div><span>${Math.round(v)}${k&&missing[k]?'*':''} / ${Math.round(t)} ${u}</span></div>`}).join('')+(Object.keys(missing).length?'<p class="muted small">* 部分食物该营养素源数据缺失，未计入（显示为下限）。</p>':'')}
 function drawWeek(x,pd,prog=1){
  const c=$('#weekChart');if(!c.clientWidth)return;const ctx=c.getContext('2d');
  const w=c.clientWidth,h=c.clientHeight||200;c.width=w*2;c.height=h*2;ctx.scale(2,2);
@@ -155,7 +156,7 @@ function periodData(x){
  const catAvg={};scaled.forEach(e=>catAvg[e.category]=(catAvg[e.category]||0)+e.grams/days);
  const endMs=state.period.type==='custom'?new Date(state.period.end+'T00:00:00').getTime():Date.now();
  const series=[];for(let i=days-1;i>=0;i--){const date=localDate(new Date(endMs-i*864e5));
-   const v=state.entries.filter(e=>e.date===date).reduce((a,e)=>a+C.scaleFood(foodById(e.foodId),e.grams).kcal,0);
+   const v=state.entries.filter(e=>e.date===date).reduce((a,e)=>a+(C.scaleFood(foodById(e.foodId),e.grams).kcal||0),0);
    series.push({label:i===0&&date===today?'今日':date.slice(5),v});}
  return{avg,days,label,recorded,series,catAvg};}
 function render(){
@@ -189,7 +190,7 @@ function render(){
  if(_wc){_wc.title='点一下 +250ml';_wc.style.cursor='pointer';_wc.tabIndex=0;_wc.setAttribute('role','button');_wc.setAttribute('aria-label','饮水，点按增加 250 毫升');_wc.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();_wc.click()}};
   _wc.onclick=()=>{state.profile.waterMl=Math.min(6000,(+state.profile.waterMl||0)+250);save();render();const nw=document.querySelector('#metricMain .metric:last-child');if(nw){const f=document.createElement('span');f.className='water-float';f.textContent='+250 ml';nw.appendChild(f);setTimeout(()=>f.remove(),1150)}};}
  $('#metricSub').innerHTML=[_cards[0],_cards[1],_cards[2],_cards[7]].join('');
- $('#nutrientBars').innerHTML=bars([['能量',pt.kcal,x.kcal,'kcal'],['蛋白质',pt.protein,x.targets.proteinG,'g'],['碳水',pt.carbs,x.targets.carbG,'g'],['脂肪',pt.fat,x.targets.fatG,'g'],['纤维',pt.fiber,28,'g'],['钙',pt.calcium,800,'mg'],['铁',pt.iron,x.targets.iron,'mg'],['维生素C',pt.vitC,100,'mg'],['钾',pt.potassium,2000,'mg'],['钠（上限）',pt.sodium,2000,'mg'],['糖（控制）',pt.sugar,25,'g']]);
+ $('#nutrientBars').innerHTML=bars([['能量',pt.kcal,x.kcal,'kcal','kcal'],['蛋白质',pt.protein,x.targets.proteinG,'g','protein'],['碳水',pt.carbs,x.targets.carbG,'g','carbs'],['脂肪',pt.fat,x.targets.fatG,'g','fat'],['纤维',pt.fiber,28,'g','fiber'],['钙',pt.calcium,800,'mg','calcium'],['铁',pt.iron,x.targets.iron,'mg','iron'],['维生素C',pt.vitC,100,'mg','vitC'],['钾',pt.potassium,2000,'mg','potassium'],['钠（上限）',pt.sodium,2000,'mg','sodium'],['糖（控制）',pt.sugar,25,'g','sugar']],pt.missing||{});
  const pagodaTarget={grain:300,vegetable:400,fruit:275,protein:160,dairy:400,fat:40};
  const _pc=state.period.type==='today'?x.cat:pd.catAvg;
  $('#pagoda').innerHTML=(pt.kcal<1?'<p class="muted small">该周期还没记录，记一餐后这里对照膳食宝塔推荐量。</p>':'')+bars(Object.entries(pagodaTarget).map(([k,t])=>[CATEGORY_LABEL[k],_pc[k]||0,t,'g']));
@@ -228,9 +229,9 @@ function showFoodResults(q=''){
  hits.sort((a,b)=>(state.favorites.includes(b.id)?1:0)-(state.favorites.includes(a.id)?1:0)||_pre(a)-_pre(b)||_rank(a)-_rank(b)||a.name.length-b.name.length);
  const total=hits.length;hits=hits.slice(0,20);
  const note=dbState==='loading'?'食物库加载中，先显示内置食物…':dbState==='failed'?'本地食物库加载失败，仅内置食物可用（刷新重试）':'';
- $('#foodResults').innerHTML=((q||note)?`<p class="muted small" style="flex-basis:100%">${q?`找到 ${total} 条${total>20?'，显示前 20 条':''}（中文/品牌优先，★收藏置顶）`:''}${note?' '+note:''}</p>`:'')+hits.map(f=>{const _al=(f.zh||'').split(' ')[0];const _showAl=_al&&_al!==f.name&&!f.name.includes(_al)&&!_al.includes(f.name);return `<button class="ghost food-hit${f.id===selectedFoodId?' selected':''}" data-food="${esc(f.id)}" aria-pressed="${f.id===selectedFoodId}"><span class="fh-name">${state.favorites.includes(f.id)?'★ ':''}${esc(f.name)}${_showAl?` <span class="muted">${esc(_al)}</span>`:''}</span><span class="fh-meta">${Math.round(f.kcal)} kcal · 蛋白 ${(+f.protein).toFixed(1)}g · 纤维 ${(+f.fiber).toFixed(1)}g /100g${f.serving?' · 一份约 '+f.serving+'g':''}${f.source?' · '+esc(f.source):''}</span></button>`}).join('')||'<p class="muted small">没找到，换个关键词试试（中英文都可以）</p>';
+ $('#foodResults').innerHTML=((q||note)?`<p class="muted small" style="flex-basis:100%">${q?`找到 ${total} 条${total>20?'，显示前 20 条':''}（中文/品牌优先，★收藏置顶）`:''}${note?' '+note:''}</p>`:'')+hits.map(f=>{const _al=(f.zh||'').split(' ').filter(t=>t&&t!==f.name&&!f.name.includes(t)).slice(0,3).join(' ');const _showAl=!!_al;const _enOnly=!f.zh&&!/[\u4e00-\u9fff]/.test(f.name);return `<button class="ghost food-hit${f.id===selectedFoodId?' selected':''}" data-food="${esc(f.id)}" aria-pressed="${f.id===selectedFoodId}"><span class="fh-name">${state.favorites.includes(f.id)?'★ ':''}${esc(f.name)}${_showAl?` <span class="muted">${esc(_al)}</span>`:''}</span><span class="fh-meta">${Math.round(f.kcal)} kcal · 蛋白 ${nv(f.protein)}g · 纤维 ${nv(f.fiber)}g /100g${f.serving?' · 一份约 '+f.serving+'g':''}${_enOnly?' · 仅英文名':''}${f.source?' · '+esc(f.source):''}</span></button>`}).join('')||'<p class="muted small">没找到，换个关键词试试（中英文都可以）</p>';
  document.querySelectorAll('[data-food]').forEach(b=>b.onclick=()=>{selectedFoodId=b.dataset.food;document.querySelectorAll('[data-food]').forEach(v=>{v.classList.toggle('selected',v.dataset.food===selectedFoodId);v.setAttribute('aria-pressed',v.dataset.food===selectedFoodId)});const f=foodById(selectedFoodId);
-  $('#selectedFood').innerHTML=`已选：${esc(f.name)} · 蛋白 ${(+f.protein).toFixed(1)}g 碳水 ${(+f.carbs).toFixed(1)}g 脂肪 ${(+f.fat).toFixed(1)}g /100g${f.source?`<span class="src">${esc(f.source)}</span>`:''}${f.fdcId?' · USDA FDC '+esc(f.fdcId):''} <button class="ghost small-btn" id="favBtn">${state.favorites.includes(f.id)?'★ 已收藏':'☆ 收藏'}</button>`;
+  $('#selectedFood').innerHTML=`已选：${esc(f.name)}${f.zh?' '+esc(f.zh):''} · 蛋白 ${nv(f.protein)}g 碳水 ${nv(f.carbs)}g 脂肪 ${nv(f.fat)}g 纤维 ${nv(f.fiber)}g 钙 ${nv(f.calcium,0)}mg /100g${f.source?`<span class="src">${esc(f.source)}</span>`:''}${f.fdcId?' · USDA FDC '+esc(f.fdcId):''} <button class="ghost small-btn" id="favBtn">${state.favorites.includes(f.id)?'★ 已收藏':'☆ 收藏'}</button>`;
   $('#foodResults').classList.add('picked');
   const _chg=document.createElement('button');_chg.className='ghost small-btn';_chg.textContent='换一个';
   _chg.onclick=()=>{$('#foodResults').classList.remove('picked');$('#foodSearch').focus()};
@@ -344,7 +345,7 @@ function renderCustom(x){
     <p>${Math.round(n.kcal)} kcal · 蛋白 ${n.protein.toFixed(0)}g · 纤维 ${n.fiber.toFixed(1)}g · 钙 ${Math.round(n.calcium)}mg · 铁 ${n.iron.toFixed(1)}mg · 维C ${Math.round(n.vitC)}mg</p>
     <p class="muted small">${r.steps}</p><button class="ghost" data-recipe="${r.id}">整份加入今日</button></article>`).join('')}
   <h4 class="rec-h">高收益食物 / 原料（每 100 kcal 补得最多）</h4>
-  <div class="food-hits">${foods.map(({f})=>`<button class="ghost food-hit" data-ing="${esc(f.id)}"><span class="fh-name">${esc(f.name)}</span><span class="fh-meta">蛋白 ${(+f.protein).toFixed(1)}g · 纤维 ${(+f.fiber).toFixed(1)}g · 钙 ${Math.round(f.calcium)}mg /100g</span></button>`).join('')}</div>`;
+  <div class="food-hits">${foods.map(({f})=>`<button class="ghost food-hit" data-ing="${esc(f.id)}"><span class="fh-name">${esc(f.name)}</span><span class="fh-meta">蛋白 ${nv(f.protein)}g · 纤维 ${nv(f.fiber)}g · 钙 ${nv(f.calcium,0)}mg /100g</span></button>`).join('')}</div>`;
  const addMenu=$('#addMenu');
  if(addMenu)addMenu.onclick=()=>{const k=+($('#servings')?.value||1),meal=$('#mealSelect').value;
    menu.forEach(m=>{
@@ -828,24 +829,24 @@ $('#onlineSearch').onclick=async()=>{
   const d=await r.json();
   (d.suggestions||[]).slice(0,8).forEach(sg=>{const v=sg.data||sg;
    if(v.name&&v.energy)found.push({id:'wger-'+v.id,name:v.name,category:'other',source:'wger',
-    kcal:v.energy,protein:v.protein||0,carbs:v.carbohydrates||0,fat:v.fat||0,
-    fiber:v.fiber||0,sodium:v.sodium||0,sugar:v.sugar||0,calcium:0,iron:0,vitC:0,potassium:0,gi:55});});};
+    kcal:v.energy,protein:v.protein??null,carbs:v.carbohydrates??null,fat:v.fat??null,
+    fiber:v.fiber??null,sodium:v.sodium??null,sugar:v.sugar??null,calcium:null,iron:null,vitC:null,potassium:null,gi:55});});};
  const srcUSDA=async()=>{
   const key=localStorage.getItem('nutriscope-usda-key')||'DEMO_KEY';
   const r=await fetchT(`https://api.nal.usda.gov/fdc/v1/foods/search?query=${encodeURIComponent(q)}&pageSize=8&api_key=${encodeURIComponent(key)}`);
   const d=await r.json();
   const NMAP={'Energy':'kcal','Protein':'protein','Carbohydrate, by difference':'carbs','Total lipid (fat)':'fat','Fiber, total dietary':'fiber','Sodium, Na':'sodium','Total Sugars':'sugar','Calcium, Ca':'calcium','Iron, Fe':'iron','Vitamin C, total ascorbic acid':'vitC','Potassium, K':'potassium'};
-  (d.foods||[]).forEach(f=>{const food={id:'fdc-'+f.fdcId,
+  (d.foods||[]).forEach(f=>{const food={id:'usda-'+f.fdcId,fdcId:f.fdcId,
     name:(f.brandName?f.brandName+' ':'')+f.description,category:'other',
-    source:'USDA '+(f.dataType||'API'),kcal:0,protein:0,carbs:0,fat:0,fiber:0,sodium:0,sugar:0,calcium:0,iron:0,vitC:0,potassium:0,gi:55};
-   (f.foodNutrients||[]).forEach(n=>{const k=NMAP[n.nutrientName];if(k)food[k]=n.value||0;});
+    source:'USDA '+(f.dataType||'API'),kcal:null,protein:null,carbs:null,fat:null,fiber:null,sodium:null,sugar:null,calcium:null,iron:null,vitC:null,potassium:null,gi:55};
+   (f.foodNutrients||[]).forEach(n=>{const k=NMAP[n.nutrientName];if(k&&n.value!=null)food[k]=n.value;});
    if(food.kcal)found.push(food);});};
  const srcFruit=async()=>{
   const r=await fetchT(`https://www.fruityvice.com/api/fruit/${encodeURIComponent(q.toLowerCase())}`);
   if(r.ok){const d=await r.json();const n=d.nutritions||{};
    if(n.calories)found.push({id:'fruit-'+d.id,name:d.name,category:'fruit',source:'Fruityvice',
-    kcal:n.calories,protein:n.protein||0,carbs:n.carbohydrates||0,fat:n.fat||0,fiber:0,
-    sodium:0,sugar:n.sugar||0,calcium:0,iron:0,vitC:0,potassium:0,gi:50});}};
+    kcal:n.calories,protein:n.protein??null,carbs:n.carbohydrates??null,fat:n.fat??null,fiber:null,
+    sodium:null,sugar:n.sugar??null,calcium:null,iron:null,vitC:null,potassium:null,gi:50});}};
  await Promise.allSettled([srcOFF(),srcWger(),srcUSDA(),srcFruit()]);
  if(!found.length){box.innerHTML='<p class="muted small">联网源没查到（Open Food Facts 中国商品覆盖少，匿名搜索可能被限流）。本地库结果：</p>';
   showFoodResults(q.toLowerCase());return}

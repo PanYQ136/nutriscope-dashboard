@@ -37,15 +37,17 @@ export function macroTargets(kcal,proteinG){
 }
 export function scaleFood(food,grams){
   const f=grams/100,out={grams};
+  // null = 源数据缺失：保持 null，汇总时不计入（UI 显示「—」），不当作 0
   for(const k of ['kcal','protein','carbs','fat','fiber','sodium','sugar','calcium','iron','vitC','potassium'])
-    out[k]=(food[k]||0)*f;
-  out.gl=food.gi?food.gi*Math.max(0,out.carbs-out.fiber)/100:0;
+    out[k]=food[k]==null?null:food[k]*f;
+  out.gl=food.gi?food.gi*Math.max(0,(out.carbs||0)-(out.fiber||0))/100:0;
   out.category=food.category; out.name=food.name;
   return out;
 }
 export function sumEntries(entries){
-  const t={grams:0,kcal:0,protein:0,carbs:0,fat:0,fiber:0,sodium:0,sugar:0,calcium:0,iron:0,vitC:0,potassium:0,gl:0};
-  for(const e of entries)for(const k in t)t[k]+=e[k]||0;
+  const t={grams:0,kcal:0,protein:0,carbs:0,fat:0,fiber:0,sodium:0,sugar:0,calcium:0,iron:0,vitC:0,potassium:0,gl:0,missing:{}};
+  for(const e of entries)for(const k in t){if(k==='missing')continue;
+    if(e[k]==null)t.missing[k]=(t.missing[k]||0)+1;else t[k]+=e[k]||0;}
   return t;
 }
 export function adequacy(intake,target){return target>0?clamp(intake/target,0,1):0}
