@@ -1,9 +1,9 @@
-import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js?v=141';
-import * as C from './calc.js?v=141';
-import {recognizeLocally,importTransformers} from './photo.js?v=141';
-import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=141';
-import {initSettings} from './settings.js?v=141';
-import {animateNumber,tweenValue,peekValue,resetValue,isAnimating,formatNum,easeOutQuart,reducedMotion,peekMetric,resetMetric,animateMetricCard,bindCountups,resetCountups} from './countup.js?v=141';
+import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js?v=142';
+import * as C from './calc.js?v=142';
+import {recognizeLocally,importTransformers} from './photo.js?v=142';
+import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=142';
+import {initSettings} from './settings.js?v=142';
+import {animateNumber,tweenValue,peekValue,resetValue,isAnimating,formatNum,easeOutQuart,reducedMotion,peekMetric,resetMetric,animateMetricCard,bindCountups,resetCountups} from './countup.js?v=142';
 const $=s=>document.querySelector(s);
 // canvas 图表字体与 CSS --font-display/--font-body 同一系统衬线栈（v114 字体统一）
 const FONT_STACK="Georgia,'Songti SC','STSong','Noto Serif SC',serif";
@@ -493,7 +493,7 @@ let _fullLoading=false;
 // 搜索框聚焦/输入或进入记录页时再加载，首屏更快可搜。
 function loadIndexDB(){
  if(dbState!=='loading')return Promise.resolve();
- return fetch('data/foods-index.json?v=141').then(r=>r.json()).then(list=>{
+ return fetch('data/foods-index.json?v=142').then(r=>r.json()).then(list=>{
   if(dbState==='loading'){mergeFoods(_twMap(list).map(f=>({...f,source:'台湾食品营养成分资料库'})));
    dbState='index';showFoodResults($('#foodSearch').value.trim().toLowerCase());render();}
  }).catch(()=>{if(dbState==='loading'){dbState='failed';showFoodResults();render();}});
@@ -660,15 +660,27 @@ $('#importFile').onchange=async e=>{try{const file=e.target.files[0];if(!file)re
  if(!confirm(`导入将覆盖本机数据（备份含 ${d.entries.length} 条记录），继续？`))return;
  d.demoSeeded=true;state=d;save();location.reload()}catch(err){alert('导入失败：'+err.message)}};
 let _rzT,_rzW=window.innerWidth;addEventListener('resize',()=>{if(window.innerWidth===_rzW)return;_rzW=window.innerWidth;clearTimeout(_rzT);_rzT=setTimeout(()=>render(),180)});
-// v133 PWA 更新提示：检测到新 SW 安装后显示底部「发现新版本 · 立即刷新」
+// v142 PWA 更新提示：紧凑单行胶囊，动态读取版本号，按 Dock 实际位置避让
 if('serviceWorker' in navigator){
+ let _swReg=null;
+ const placeSwBar=bar=>{const dock=document.querySelector('.tabbar');
+  const dockVisible=dock&&getComputedStyle(dock).display!=='none';
+  const dockTop=dockVisible?dock.getBoundingClientRect().top:innerHeight;
+  const gap=dockVisible?12:16;
+  bar.style.bottom=Math.max(gap,Math.round(innerHeight-dockTop+gap))+'px';};
  const showSwUpdate=()=>{if(document.querySelector('#swUpdateBar'))return;const bar=document.createElement('div');
-  bar.id='swUpdateBar';bar.className='sw-update';bar.setAttribute('role','status');
-  bar.innerHTML='<span>发现新版本（v136+）</span><button class="ghost small-btn" type="button" id="swReload">立即刷新</button><button class="ghost small-btn" type="button" id="swLater" aria-label="稍后">×</button>';
-  document.body.appendChild(bar);
-  bar.querySelector('#swReload').onclick=()=>{location.reload()};
+  bar.id='swUpdateBar';bar.className='sw-update';bar.setAttribute('role','status');bar.setAttribute('aria-live','polite');
+  bar.innerHTML='<span class="sw-msg"><i class="sw-dot" aria-hidden="true"></i><span id="swUpdateText">发现新版本</span></span><button type="button" id="swReload">立即刷新</button><button type="button" id="swLater" aria-label="稍后提醒">×</button>';
+  document.body.appendChild(bar);placeSwBar(bar);
+  fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{const b=+((d||{}).build||0);if(b>0){const t=bar.querySelector('#swUpdateText');if(t)t.textContent='发现新版本 v'+(b/1000).toFixed(3);placeSwBar(bar);}}).catch(()=>{});
+  bar.querySelector('#swReload').onclick=()=>{try{_swReg&&_swReg.waiting&&_swReg.waiting.postMessage({type:'SKIP_WAITING'})}catch(e){}location.reload()};
   bar.querySelector('#swLater').onclick=()=>bar.remove();};
+ const repositionSwBar=()=>{const bar=document.querySelector('#swUpdateBar');if(bar)placeSwBar(bar);};
+ window.addEventListener('resize',repositionSwBar,{passive:true});
+ window.addEventListener('orientationchange',repositionSwBar,{passive:true});
+ if(window.visualViewport)window.visualViewport.addEventListener('resize',repositionSwBar,{passive:true});
  navigator.serviceWorker.register('sw.js').then(reg=>{
+  _swReg=reg;
   if(reg.waiting)showSwUpdate();
   reg.addEventListener('updatefound',()=>{const nw=reg.installing;if(!nw)return;
    nw.addEventListener('statechange',()=>{if(nw.state==='installed'&&navigator.serviceWorker.controller)showSwUpdate();});});
