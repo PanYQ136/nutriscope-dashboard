@@ -5,7 +5,7 @@
 <meta name="description" content="本地优先、开源的营养管理仪表盘：指标公式、趋势图、食谱推荐与拍照估算。">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='10' fill='%23b5502a'/%3E%3Crect x='7' y='7' width='86' height='86' rx='6' fill='none' stroke='%23fbf8f0' stroke-opacity='.45' stroke-width='2'/%3E%3Ctext x='50' y='45' font-size='37' text-anchor='middle' fill='%23fbf8f0' font-family='serif' font-weight='700'%3E%E9%A3%9F%3C/text%3E%3Ctext x='50' y='82' font-size='37' text-anchor='middle' fill='%23fbf8f0' font-family='serif' font-weight='700'%3E%E8%A1%A1%3C/text%3E%3C/svg%3E">
-<link rel="apple-touch-icon" sizes="180x180" href="assets/icons/icon-180.png?v=140">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/icons/icon-180.png?v=141">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta property="og:site_name" content="食衡 NutriScope"><meta property="og:locale" content="zh_CN">
 <meta property="og:title" content="食衡 NutriScope · 本地营养仪表盘">
@@ -15,8 +15,8 @@
 <meta name="apple-mobile-web-app-title" content="食衡"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#f4efe4"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#171a16">
 <link rel="preconnect" href="https://world.openfoodfacts.org">
 <link rel="preconnect" href="https://api.nal.usda.gov">
-<script src="js/theme-init.js?v=140"></script>
-<link rel="stylesheet" href="css/style.css?v=140">
+<script src="js/theme-init.js?v=141"></script>
+<link rel="stylesheet" href="css/style.css?v=141">
 </head><body>
 <a class="skip-link" href="#todayWrap">跳到主要内容</a>
 <header class="top">
@@ -36,7 +36,7 @@
     </div>
     <div id="todayModules">
     <section class="hero panel module" data-module="hero" data-sort-id="hero" data-label="今日结论">
-      <div><p class="kicker">今日结论</p><h2 id="verdict">—</h2><p id="verdictSub" class="muted">—</p><p id="satietyNote" class="muted small"></p></div>
+      <div><p class="kicker">今日结论</p><h2 id="verdict">—</h2><p id="verdictSub" class="muted">—</p><p id="satietyNote" class="muted small"></p><button id="nextAction" class="next-action" type="button" hidden></button></div>
       <div class="score"><strong id="score">—</strong><span>膳食评分 / 100</span><small>透明公式 · 非临床诊断</small></div>
     </section>
     <section class="module" data-module="main" data-sort-id="main" data-label="核心指标"><div class="grid metrics" id="metricMain"></div></section>
@@ -44,7 +44,7 @@
       <div class="panel-head"><h3>营养素达成率</h3><span class="muted" id="nutrientNote">今日 / 目标 · 糖为总糖近似</span></div><div id="nutrientBars"></div>
     </section>
     <section class="grid two module" data-module="charts" data-sort-id="charts" data-label="趋势与宏量">
-      <article class="panel"><div class="panel-head"><h3 id="chartTitle">近 7 天能量</h3><span class="muted">摄入 vs 目标</span></div><canvas id="weekChart" height="220" role="img" aria-label="能量摄入趋势柱状图" aria-describedby="weekTable"></canvas><table class="sr-only" id="weekTable"><caption>能量摄入数据</caption></table></article>
+      <article class="panel"><div class="panel-head"><h3 id="chartTitle">近 7 天能量</h3><span class="muted">摄入 vs 目标</span></div><canvas id="weekChart" height="220" role="img" aria-label="能量摄入趋势柱状图" aria-describedby="weekTable"></canvas><p id="weekDetail" class="chart-detail small" hidden></p><table class="sr-only" id="weekTable"><caption>能量摄入数据</caption></table></article>
       <article class="panel"><div class="panel-head"><h3>宏量供能</h3><span class="muted">中国 AMDR 对照</span></div><div class="donut-wrap"><canvas id="macroChart" width="220" height="220" role="img" aria-label="宏量营养素供能占比环图" aria-describedby="macroLegend"></canvas><ul id="macroLegend"></ul></div></article>
     </section>
     <section class="panel module" data-module="pagoda" data-sort-id="pagoda" data-label="膳食宝塔对照">
@@ -61,6 +61,7 @@
       <h2>记录一餐</h2>
       <p class="muted small">拍照、搜索或快速选，三步记完</p>
     </div>
+    <div id="dayLogView" class="panel day-log-view" hidden aria-live="polite"></div>
     <div id="logModules">
     <article class="panel module log-module" data-log-module="photo" data-sort-id="photo" data-label="拍照估算">
       <div class="panel-head"><h3>拍照估算 / 中式菜快速选</h3></div>
@@ -168,6 +169,11 @@
     <div id="recipesModules">
     <section class="panel module r-module" data-sort-id="targets" data-label="按我的目标推荐">
       <div class="panel-head"><h3>按我的目标推荐</h3><span class="muted">填你想摄入的量</span></div>
+      <div class="target-summary-row">
+        <span id="targetSummary" class="target-summary">—</span>
+        <button id="targetToggle" class="ghost small-btn" type="button" aria-expanded="false" aria-controls="targetEditor">修改</button>
+      </div>
+      <div id="targetEditor" class="target-editor" hidden>
       <div class="target-grid" id="targetForm">
         <label>热量 kcal<input type="number" min="0" data-ct="kcal" max="4000" inputmode="numeric"></label>
         <label>蛋白质 g<input type="number" min="0" data-ct="protein" max="2000" inputmode="numeric"></label>
@@ -186,6 +192,7 @@
         <button class="ghost" data-preset="protein">高蛋白一餐</button>
         <button class="ghost" data-preset="fiber">高纤维高钙</button>
         <button class="ghost" data-preset="light">轻食低卡</button>
+      </div>
       </div>
       <div id="customRec"></div>
     </section>
@@ -216,7 +223,10 @@
   <section class="panel module m-module mine-summary" data-sort-id="summary" data-label="目标摘要">
     <div class="mine-summary-top">
       <div><span class="kicker">当前方案</span><h3>目标摘要</h3></div>
-      <span class="tag" id="mineSummaryBadge">—</span>
+      <div class="mine-summary-actions">
+        <span class="tag" id="mineSummaryBadge">—</span>
+        <button id="summaryWeightBtn" class="ghost small-btn" type="button">记录今日体重</button>
+      </div>
     </div>
     <div class="mine-summary-grid" id="mineSummary"></div>
   </section>
@@ -227,11 +237,16 @@
       <label>年龄<input name="age" type="number" inputmode="decimal" min="18" max="100" required></label>
       <label>身高 cm<input name="heightCm" type="number" inputmode="decimal" min="120" max="220" required></label>
       <label>体重 kg<input name="weightKg" type="number" inputmode="decimal" step="0.1" min="30" max="250" required></label>
-      <label>腰围 cm<input name="waistCm" type="number" inputmode="decimal" step="0.1" min="40" max="200" required></label>
-      <label>活动<select name="activity"><option value="sedentary">久坐 1.2</option><option value="light">轻体力 1.4</option><option value="moderate">中体力 1.7</option><option value="heavy">重体力 2.0</option></select></label>
-      <label>目标<select name="goal"><option value="lose">减脂</option><option value="maintain">维持</option><option value="gain">增肌</option></select></label>
-      <label>特殊阶段<select name="stage"><option value="none">普通成人</option><option value="pregnancy">孕期（女性）</option><option value="lactation">哺乳期（女性）</option></select></label>
-      <label>今日饮水 mL<input name="waterMl" type="number" inputmode="decimal" min="0" max="6000" step="50" required></label>
+      <details class="profile-more" id="profileMore">
+        <summary>更多参数 <span class="muted small">腰围 · 活动量 · 目标 · 特殊阶段 · 饮水</span></summary>
+        <div class="profile-extra">
+          <label>腰围 cm<input name="waistCm" type="number" inputmode="decimal" step="0.1" min="40" max="200" required></label>
+          <label>活动<select name="activity"><option value="sedentary">久坐 1.2</option><option value="light">轻体力 1.4</option><option value="moderate">中体力 1.7</option><option value="heavy">重体力 2.0</option></select></label>
+          <label>目标<select name="goal"><option value="lose">减脂</option><option value="maintain">维持</option><option value="gain">增肌</option></select></label>
+          <label>特殊阶段<select name="stage"><option value="none">普通成人</option><option value="pregnancy">孕期（女性）</option><option value="lactation">哺乳期（女性）</option></select></label>
+          <label>今日饮水 mL<input name="waterMl" type="number" inputmode="decimal" min="0" max="6000" step="50" required></label>
+        </div>
+      </details>
       <button class="primary" type="submit">重新计算</button>
     </form>
     <p id="driNote" class="muted small"></p>
@@ -358,5 +373,5 @@
   <button data-tab="recipes" role="tab" aria-controls="panel-recipes" aria-label="食谱"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>食谱</button>
   <button data-tab="mine" role="tab" aria-controls="panel-mine" aria-label="我的"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>我的</button>
 </nav>
-<script type="module" src="js/app.js?v=140"></script>
+<script type="module" src="js/app.js?v=141"></script>
 </body></html>
