@@ -1584,3 +1584,23 @@ h1 .brand-name{font-size:1.1em;letter-spacing:.08em;color:var(--ink)}
  [data-page="log"],[data-page="recipes"],[data-page="mine"],[data-page="settings"]{
   max-width:1160px}
 }
+
+/* v127 失衡标签放大加粗：瘦金笔画细，字号各档 +1px，0.2px 同色描边
+   + 极轻同色阴影兜底增粗，不破坏字形；标题预留同步加大。
+   指标卡右上角：手机 13px / ≤360 12px / 桌面 ≥1024 14px，预留 62/54/72。
+   列表行内（营养素/宏量/宝塔）：13px，桌面 14px。判定/颜色/布局不变。 */
+:root{--imb-size:13px;--imb-reserve:62px}
+.imbalance{-webkit-text-stroke:.2px currentColor;text-shadow:0 0 .2px currentColor;
+ letter-spacing:.06em}
+#todayModules .metric .imb-corner .imb-line{-webkit-text-stroke:.2px currentColor;
+ text-shadow:0 0 .2px currentColor}
+.bar-name .imbalance,#macroLegend .imbalance{font-size:13px}
+@media(max-width:360px){
+ :root{--imb-size:12px;--imb-reserve:54px}
+}
+@media(min-width:1024px){
+ :root{--imb-size:14px;--imb-reserve:72px}
+ .bar-name .imbalance,#macroLegend .imbalance{font-size:14px}
+ .bar-imb-row,.macro-imb-row{height:20px;line-height:20px}
+ .bar-name .imbalance,#macroLegend .imbalance{line-height:20px}
+}
