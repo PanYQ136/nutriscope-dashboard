@@ -1663,3 +1663,14 @@ h1 .brand-name{font-size:1.1em;letter-spacing:.08em;color:var(--ink)}
 #todayModules .metric .metric-head .metric-title{flex:0 1 auto;min-width:0;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #todayModules .metric .metric-head .pct{flex:none;display:inline;white-space:nowrap;font-weight:700;margin-left:0}
 .metric-sub{white-space:normal}
+
+/* v137 记录页：拍照默认置顶，各模块支持自定义顺序（按钮与今日页一致） */
+#panel-log{max-width:980px;margin-left:auto;margin-right:auto}
+.log-page-label{font-size:13px;letter-spacing:.14em;color:var(--muted)}
+#logModules{display:flex;flex-direction:column;gap:16px}
+#logModules .log-module{margin:0}
+#logModules .sub-head{margin-top:0}
+#logModules .log-module.shifted{animation:moduleShift .38s var(--ease) both}
+@media(max-width:820px){#logModules{gap:14px}}
+@media(min-width:1024px){#panel-log{max-width:1100px}}
+@media(min-width:1440px){#panel-log{max-width:1160px}}

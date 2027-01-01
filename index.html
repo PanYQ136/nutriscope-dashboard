@@ -5,7 +5,7 @@
 <meta name="description" content="本地优先、开源的营养管理仪表盘：指标公式、趋势图、食谱推荐与拍照估算。">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='10' fill='%23b5502a'/%3E%3Crect x='7' y='7' width='86' height='86' rx='6' fill='none' stroke='%23fbf8f0' stroke-opacity='.45' stroke-width='2'/%3E%3Ctext x='50' y='45' font-size='37' text-anchor='middle' fill='%23fbf8f0' font-family='serif' font-weight='700'%3E%E9%A3%9F%3C/text%3E%3Ctext x='50' y='82' font-size='37' text-anchor='middle' fill='%23fbf8f0' font-family='serif' font-weight='700'%3E%E8%A1%A1%3C/text%3E%3C/svg%3E">
-<link rel="apple-touch-icon" sizes="180x180" href="assets/icons/icon-180.png?v=136">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/icons/icon-180.png?v=137">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta property="og:site_name" content="食衡 NutriScope"><meta property="og:locale" content="zh_CN">
 <meta property="og:title" content="食衡 NutriScope · 本地营养仪表盘">
@@ -15,8 +15,8 @@
 <meta name="apple-mobile-web-app-title" content="食衡"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#f4efe4"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#171a16">
 <link rel="preconnect" href="https://world.openfoodfacts.org">
 <link rel="preconnect" href="https://api.nal.usda.gov">
-<script src="js/theme-init.js?v=136"></script>
-<link rel="stylesheet" href="css/style.css?v=136">
+<script src="js/theme-init.js?v=137"></script>
+<link rel="stylesheet" href="css/style.css?v=137">
 </head><body>
 <a class="skip-link" href="#todayWrap">跳到主要内容</a>
 <header class="top">
@@ -56,7 +56,27 @@
     </section>
     </div>
   </div>
-  <section class="panel" id="panel-log" data-page="log" role="tabpanel" aria-label="记录" tabindex="-1">
+  <section id="panel-log" data-page="log" role="tabpanel" aria-label="记录" tabindex="-1">
+    <div class="today-tools log-tools">
+      <span class="log-page-label">记录</span>
+      <button id="logOrderBtn" class="ghost small-btn" type="button">调整顺序</button>
+    </div>
+    <div id="logModules">
+    <article class="panel module log-module" data-log-module="photo" data-label="拍照估算">
+      <details class="photo-fold"><summary>拍照估算 / 中式菜快速选</summary>
+      <p class="muted small">先识别候选，再人工校正克数。</p>
+      <label class="drop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>拍摄 / 选择食物照片<input id="photoInput" type="file" accept="image/*" hidden></label>
+      <img id="photoPreview" alt="食物照片预览" hidden>
+      <p class="muted small">单张照片热量估算研究误差约 ±25%。点「AI 识别（云端）」会把压缩后的照片经本站服务器发送给智谱 GLM-4V-Flash 识别中式菜名与克数（免费模型，服务端未配置时自动改用本地候选）；点「本地模型识别」在浏览器内运行 Food-101 模型（Swin，Apache-2.0），照片不出设备，首次需下载约 93MB 并缓存，建议 WiFi。识别只给候选，克数仍需你校正。也可填自己的识别服务地址。</p>
+      <div class="form-row"><button id="aiModel" class="primary online-only">AI 识别（云端）</button><button id="localModel" class="ghost">本地模型识别（首次下载约 93MB）</button><button id="clipBtn" class="ghost online-only">中文菜识别（CLIP）</button></div><div id="photoCandidates"></div><div class="form-row"><input id="photoEndpoint" placeholder="可选：http://localhost:8000/analyze" aria-label="识别服务地址"><button id="analyzePhoto" class="ghost">调用识别服务</button></div>
+      <p id="photoResult" class="result" aria-live="polite"></p>
+      <div class="panel-head section-gap"><h3>中式菜快速选</h3><span class="muted">模型认不准时点这里</span></div>
+      <input id="dishSearch" placeholder="搜中式菜：麻婆豆腐 / 红烧肉 / 宫保鸡丁" aria-label="搜索中式菜" style="width:100%">
+      <div id="dishResults" class="food-results"></div>
+      <div id="dishEditor" class="dish-editor" hidden></div>
+      </details>
+    </article>
+    <section class="panel module log-module" data-log-module="log" data-label="记录一餐">
     <div class="panel-head"><h3>记录一餐</h3><span class="muted">三步记完</span></div>
     <div class="log-steps">
       <p class="step-label"><b>①</b> 搜 / 选食物</p>
@@ -73,7 +93,12 @@
       <button id="addFood" class="primary">加入今日</button>
       <div class="log-secondary"><button id="copyYesterday" class="ghost" title="把昨天的真实记录复制到今天">复制昨日</button><button id="onlineSearch" class="ghost" title="USDA 品牌库 + Open Food Facts + wger + Fruityvice">联网多源搜索</button></div>
     </div>
-    <h4 class="sub-head">今日已记 <span id="entrySummary" class="muted"></span></h4><ul id="entryList" class="entries"></ul><h4 class="sub-head">快捷工具</h4>
+    </section>
+    <section class="panel module log-module" data-log-module="entries" data-label="今日已记">
+    <h4 class="sub-head">今日已记 <span id="entrySummary" class="muted"></span></h4><ul id="entryList" class="entries"></ul>
+    </section>
+    <section class="panel module log-module" data-log-module="tools" data-label="快捷工具">
+    <h4 class="sub-head">快捷工具</h4>
     <details class="fold"><summary>扫条形码</summary>
     <div class="form-row" style="margin-top:12px">
       <button id="scanBtn" class="ghost">扫条形码</button>
@@ -130,24 +155,11 @@
     </div></div>
     <p class="muted small">小程序：点「小程序」自动复制短链接并打开微信，粘贴发送后点开。霸王茶姬→热量计算器，喜茶GO→配方揭秘。</p>
     </details>
-    
+    </section>
+    </div>
   </section>
 
   <section class="grid two">
-    <article class="panel" data-page="log">
-      <details class="photo-fold"><summary>拍照估算 / 中式菜快速选</summary>
-      <p class="muted small">先识别候选，再人工校正克数。</p>
-      <label class="drop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>拍摄 / 选择食物照片<input id="photoInput" type="file" accept="image/*" hidden></label>
-      <img id="photoPreview" alt="食物照片预览" hidden>
-      <p class="muted small">单张照片热量估算研究误差约 ±25%。点「AI 识别（云端）」会把压缩后的照片经本站服务器发送给智谱 GLM-4V-Flash 识别中式菜名与克数（免费模型，服务端未配置时自动改用本地候选）；点「本地模型识别」在浏览器内运行 Food-101 模型（Swin，Apache-2.0），照片不出设备，首次需下载约 93MB 并缓存，建议 WiFi。识别只给候选，克数仍需你校正。也可填自己的识别服务地址。</p>
-      <div class="form-row"><button id="aiModel" class="primary online-only">AI 识别（云端）</button><button id="localModel" class="ghost">本地模型识别（首次下载约 93MB）</button><button id="clipBtn" class="ghost online-only">中文菜识别（CLIP）</button></div><div id="photoCandidates"></div><div class="form-row"><input id="photoEndpoint" placeholder="可选：http://localhost:8000/analyze" aria-label="识别服务地址"><button id="analyzePhoto" class="ghost">调用识别服务</button></div>
-      <p id="photoResult" class="result" aria-live="polite"></p>
-      <div class="panel-head section-gap"><h3>中式菜快速选</h3><span class="muted">模型认不准时点这里</span></div>
-      <input id="dishSearch" placeholder="搜中式菜：麻婆豆腐 / 红烧肉 / 宫保鸡丁" aria-label="搜索中式菜" style="width:100%">
-      <div id="dishResults" class="food-results"></div>
-      <div id="dishEditor" class="dish-editor" hidden></div>
-      </details>
-    </article>
     <article class="panel" id="panel-recipes" data-page="recipes" role="tabpanel" aria-label="食谱" tabindex="-1">
       <div class="panel-head"><h3>按我的目标推荐</h3><span class="muted">填你想摄入的量</span></div>
       <div class="target-grid" id="targetForm">
@@ -300,5 +312,5 @@
   <button data-tab="recipes" role="tab" aria-controls="panel-recipes" aria-label="食谱"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>食谱</button>
   <button data-tab="mine" role="tab" aria-controls="panel-mine" aria-label="我的"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>我的</button>
 </nav>
-<script type="module" src="js/app.js?v=136"></script>
+<script type="module" src="js/app.js?v=137"></script>
 </body></html>

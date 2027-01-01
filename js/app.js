@@ -761,6 +761,39 @@ $('#orderBtn').onclick=()=>{
  if(!ordering)render();};
 applyOrder();
 
+// --- Custom module order for the Log page (persisted locally); photo is first by default. ---
+const LOG_MODULES=['photo','log','entries','tools'];
+function applyLogOrder(){
+ let saved=[];try{saved=JSON.parse(lsGet('nutriscope-log-order-v1')||'[]')}catch{}
+ const order=[...saved.filter(m=>LOG_MODULES.includes(m)),...LOG_MODULES.filter(m=>!saved.includes(m))];
+ const wrap=$('#logModules');if(!wrap)return;
+ order.forEach(m=>{const el=wrap.querySelector(`[data-log-module="${m}"]`);if(el)wrap.appendChild(el)});
+}
+function saveLogOrder(){
+ const order=[...document.querySelectorAll('#logModules .log-module')].map(el=>el.dataset.logModule);
+ lsSet('nutriscope-log-order-v1',JSON.stringify(order));}
+let logOrdering=false;
+const _logOrderBtn=$('#logOrderBtn');
+if(_logOrderBtn)_logOrderBtn.onclick=()=>{
+ logOrdering=!logOrdering;
+ _logOrderBtn.textContent=logOrdering?'完成':'调整顺序';
+ document.querySelectorAll('#logModules .log-module').forEach(mod=>{
+   mod.querySelector('.order-bar')?.remove();
+   if(!logOrdering)return;
+   const bar=document.createElement('div');bar.className='order-bar';
+   bar.innerHTML=`<span>${mod.dataset.label}</span><span><button type="button" data-move="-1" aria-label="上移">↑</button><button type="button" data-move="1" aria-label="下移">↓</button></span>`;
+   bar.querySelectorAll('button').forEach(b=>b.onclick=()=>{
+     const mv=+b.dataset.move;
+     const sib=mv<0?mod.previousElementSibling:mod.nextElementSibling;
+     if(!sib||!sib.classList.contains('log-module'))return;
+     if(mv<0)mod.parentNode.insertBefore(mod,sib);
+     else mod.parentNode.insertBefore(sib,mod);
+     saveLogOrder();
+     mod.classList.remove('shifted');void mod.offsetWidth;mod.classList.add('shifted');});
+   mod.prepend(bar);});
+ if(!logOrdering)applyLogOrder();};
+applyLogOrder();
+
 // Mobile bottom-tab navigation (desktop keeps the full dashboard).
 function setTab(tab,opts={}){
   document.body.dataset.tab=tab;
