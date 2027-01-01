@@ -199,15 +199,22 @@ function showFoodResults(q=''){
  hits.sort((a,b)=>(state.favorites.includes(b.id)?1:0)-(state.favorites.includes(a.id)?1:0)||_pre(a)-_pre(b)||_rank(a)-_rank(b)||a.name.length-b.name.length);
  const total=hits.length;hits=hits.slice(0,20);
  const note=dbState==='loading'?'食物库加载中，先显示内置食物…':dbState==='failed'?'本地食物库加载失败，仅内置食物可用（刷新重试）':'';
- $('#foodResults').innerHTML=((q||note)?`<p class="muted small" style="flex-basis:100%">${q?`找到 ${total} 条${total>20?'，显示前 20 条':''}（中文/品牌优先，★收藏置顶）`:''}${note?' '+note:''}</p>`:'')+hits.map(f=>`<button class="ghost food-hit${f.id===selectedFoodId?' selected':''}" data-food="${esc(f.id)}" aria-pressed="${f.id===selectedFoodId}"><span class="fh-name">${state.favorites.includes(f.id)?'★ ':''}${esc(f.name)}${f.zh?` <span class="muted">${esc(f.zh.split(' ')[0])}</span>`:''}</span><span class="fh-meta">${Math.round(f.kcal)} kcal · 蛋白 ${(+f.protein).toFixed(1)}g · 纤维 ${(+f.fiber).toFixed(1)}g /100g${f.serving?' · 一份约 '+f.serving+'g':''}${f.source?' · '+esc(f.source):''}</span></button>`).join('')||'<p class="muted small">没找到，换个关键词试试（中英文都可以）</p>';
+ $('#foodResults').innerHTML=((q||note)?`<p class="muted small" style="flex-basis:100%">${q?`找到 ${total} 条${total>20?'，显示前 20 条':''}（中文/品牌优先，★收藏置顶）`:''}${note?' '+note:''}</p>`:'')+hits.map(f=>{const _al=(f.zh||'').split(' ')[0];const _showAl=_al&&_al!==f.name&&!f.name.includes(_al)&&!_al.includes(f.name);return `<button class="ghost food-hit${f.id===selectedFoodId?' selected':''}" data-food="${esc(f.id)}" aria-pressed="${f.id===selectedFoodId}"><span class="fh-name">${state.favorites.includes(f.id)?'★ ':''}${esc(f.name)}${_showAl?` <span class="muted">${esc(_al)}</span>`:''}</span><span class="fh-meta">${Math.round(f.kcal)} kcal · 蛋白 ${(+f.protein).toFixed(1)}g · 纤维 ${(+f.fiber).toFixed(1)}g /100g${f.serving?' · 一份约 '+f.serving+'g':''}${f.source?' · '+esc(f.source):''}</span></button>`}).join('')||'<p class="muted small">没找到，换个关键词试试（中英文都可以）</p>';
  document.querySelectorAll('[data-food]').forEach(b=>b.onclick=()=>{selectedFoodId=b.dataset.food;document.querySelectorAll('[data-food]').forEach(v=>{v.classList.toggle('selected',v.dataset.food===selectedFoodId);v.setAttribute('aria-pressed',v.dataset.food===selectedFoodId)});const f=foodById(selectedFoodId);
   $('#selectedFood').innerHTML=`已选：${esc(f.name)} · 蛋白 ${(+f.protein).toFixed(1)}g 碳水 ${(+f.carbs).toFixed(1)}g 脂肪 ${(+f.fat).toFixed(1)}g /100g${f.source?`<span class="src">${esc(f.source)}</span>`:''}${f.fdcId?' · USDA FDC '+esc(f.fdcId):''} <button class="ghost small-btn" id="favBtn">${state.favorites.includes(f.id)?'★ 已收藏':'☆ 收藏'}</button>`;
+  $('#foodResults').classList.add('picked');
+  const _chg=document.createElement('button');_chg.className='ghost small-btn';_chg.textContent='换一个';
+  _chg.onclick=()=>{$('#foodResults').classList.remove('picked');$('#foodSearch').focus()};
+  $('#selectedFood').append(' ',_chg);
+  if(innerWidth<=820)setTimeout(()=>{const _s2=document.querySelectorAll('.step-label')[1];
+   if(_s2&&_s2.getBoundingClientRect().top>innerHeight-260)_s2.scrollIntoView({behavior:'smooth',block:'start'})},340);
   $('#favBtn').onclick=e=>{e.currentTarget.classList.add('pop');state.favorites=state.favorites.includes(f.id)?
    state.favorites.filter(v=>v!==f.id):[...state.favorites,f.id];save();
    e.currentTarget.textContent=state.favorites.includes(f.id)?'★ 已收藏':'☆ 收藏';
    showFoodResults($('#foodSearch').value.trim().toLowerCase());};});
 }
-let _sqT;$('#foodSearch').oninput=e=>{clearTimeout(_sqT);const v=e.target.value.trim().toLowerCase();_sqT=setTimeout(()=>showFoodResults(v),120)};
+let _sqT;$('#foodSearch').addEventListener('focus',()=>$('#foodResults').classList.remove('picked'));
+$('#foodSearch').oninput=e=>{$('#foodResults').classList.remove('picked');clearTimeout(_sqT);const v=e.target.value.trim().toLowerCase();_sqT=setTimeout(()=>showFoodResults(v),120)};
 $('#foodResults').innerHTML='<div class="skeleton" aria-label="食物库加载中"><i></i><i></i><i></i></div><p class="muted small">食物库加载中（本地约 1 万种）…</p>';
 const _loadDB=()=>Promise.allSettled([fetch('data/foods-usda.json').then(r=>r.json()),fetch('data/foods-tw.json').then(r=>r.json())]).then(([u,t])=>{
  const usda=u.status==='fulfilled'?u.value.foods.map(f=>({...f,source:'USDA SR Legacy'})):[];
@@ -969,3 +976,13 @@ $('#foodSearch').addEventListener('keydown',e=>{
  else if(e.key==='Enter'&&_kbdIdx>=0&&hits[_kbdIdx]){
   e.preventDefault();e.stopImmediatePropagation();hits[_kbdIdx].click();_kbdIdx=-1;}});
 $('#foodSearch').addEventListener('input',()=>{_kbdIdx=-1});
+
+
+// Dock贴视觉视口底：iOS Edge 工具栏伸缩时 fixed bottom 会悬空，
+// 用 visualViewport 实时校正 bottom（桌面 >1023 清除内联样式）。
+(function(){const dock=document.querySelector('.tabbar');if(!dock||!window.visualViewport)return;
+ const pin=()=>{if(innerWidth>1023){dock.style.bottom='';return}
+  const vv=visualViewport;const gap=Math.max(0,innerHeight-(vv.offsetTop+vv.height));
+  dock.style.bottom=(gap+10)+'px'};
+ visualViewport.addEventListener('resize',pin);visualViewport.addEventListener('scroll',pin);
+ addEventListener('resize',pin);pin();})();

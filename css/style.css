@@ -1086,3 +1086,37 @@ label.ghost{border:1px solid var(--line-strong);border-radius:var(--r-ctl);paddi
  .target-grid{grid-template-columns:repeat(2,1fr)}
  .brand-grid{grid-template-columns:repeat(3,1fr)}
 }
+
+/* ===== Fix mobile record 2 (2027-01-01 iPhone 二次实测) ===== */
+/* 1 列表重叠根因：.food-results 是 flex 列 + max-height，子项默认 flex-shrink:1
+   被压到按钮 min-height 44px，内容溢出压到下一项。改 block 列表 + 子项不收缩，
+   每项高度自适应；营养行单行省略号。 */
+.food-results{display:block;max-height:min(42vh,340px);overflow-y:auto;overflow-x:hidden;
+  -webkit-overflow-scrolling:touch;overscroll-behavior:contain;margin:10px 0}
+.food-results>*{flex:none;margin:0 0 6px}
+.food-results>p{margin:0 0 6px}
+.food-hit{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;
+  gap:2px;width:100%;height:auto;min-height:56px;padding:9px 12px;line-height:1.35;
+  overflow:hidden;text-align:left}
+.food-hit .fh-name{display:block;width:100%;font-size:16px;font-weight:600;text-align:left;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.food-hit .fh-meta{display:block;width:100%;font-size:13px;color:var(--muted);text-align:left;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.food-hits .food-hit{flex:none;margin-bottom:6px}
+/* 4 选中高亮 + 选中后列表收起（JS 加 .picked），第②步立即可见 */
+.food-hit.selected{border-color:var(--green);background:var(--green-soft);
+  box-shadow:inset 3px 0 0 var(--green)}
+.food-hit.selected .fh-name::after{content:" ✓";color:var(--green);font-weight:700}
+#foodResults{transition:max-height .28s var(--ease,ease),margin .28s var(--ease,ease),opacity .2s ease}
+#foodResults.picked{max-height:0;margin:0;opacity:0;overflow:hidden;pointer-events:none}
+.step-label{scroll-margin-top:14px}
+/* 3 Dock 贴底（含 safe-area；JS 再按 visualViewport 校正 iOS 工具栏）+ 内容留白 */
+@media(max-width:1023px){
+  .tabbar{position:fixed;left:50%;transform:translateX(-50%);
+    bottom:calc(10px + env(safe-area-inset-bottom));z-index:90}
+  main{padding-bottom:calc(124px + env(safe-area-inset-bottom))}
+}
+/* 5 顶部横线：3px double 墨色在深色下是刺眼白线，改 1px 低对比细线 */
+.top{border-bottom:1px solid var(--line)}
+section.hero.module{border-bottom:1px solid var(--line)}
+@media(prefers-reduced-motion:reduce){#foodResults{transition:none}}
