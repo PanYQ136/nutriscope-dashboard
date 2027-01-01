@@ -1069,3 +1069,20 @@ label:has(input[type=checkbox]){display:flex;align-items:center;gap:10px;min-hei
 .photo-fold summary::-webkit-details-marker{display:none}
 .photo-fold summary::after{content:"▾";margin-left:auto;color:var(--muted)}
 .photo-fold[open] summary::after{transform:rotate(180deg)}
+
+/* Fix mobile record batch2: 全站同类扫尾 */
+:root{color-scheme:light}
+body.dark{color-scheme:dark}
+label.ghost{border:1px solid var(--line-strong);border-radius:var(--r-ctl);padding:10px 14px;
+ min-height:44px;background-color:transparent;color:var(--ink);font-size:16px}
+.form-row>input,.form-row>textarea{min-width:0}
+.candidate label input{width:90px}
+@media(max-width:820px){
+ .candidate{gap:8px}
+ .candidate label{flex-direction:row;align-items:center}
+ .profile .primary{grid-column:1/-1;width:100%;white-space:nowrap}
+ .period-bar{flex:1}
+ .period-bar button{flex:1;padding:9px 6px;white-space:nowrap}
+ .target-grid{grid-template-columns:repeat(2,1fr)}
+ .brand-grid{grid-template-columns:repeat(3,1fr)}
+}
