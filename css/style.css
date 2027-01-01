@@ -889,3 +889,56 @@ html{background:var(--paper)}
  @page{margin:16mm}
  body{padding:0}
 }
+
+/* ===== Design iter 91-100: 设计收尾 ===== */
+/* 91 页面滚动条细纸色，不抢戏 */
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:var(--paper)}
+::-webkit-scrollbar-thumb{background:var(--line-strong);border-radius:5px;border:2px solid var(--paper)}
+/* 92 深色一致性审查：品牌 logo 垫纸、投放区/骨架/候选行跟随令牌 */
+body.dark .brand-img{background:#f4efe4;border-radius:6px;padding:3px}
+body.dark .skeleton i{background:var(--card)}
+body.dark .candidate{background:var(--card)}
+body.dark .drop{background:var(--accent-soft)}
+body.dark .search-wrap #searchClear{color:var(--muted)}
+/* 93 响应式字阶：窄屏标题/指标收敛，安全区内边距 */
+@media(max-width:480px){
+ h1{font-size:30px}.seal{width:32px;height:32px;font-size:19px}
+ .metric b{font-size:21px}
+ .top,main,footer{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+}
+/* 94 手机横屏：Dock 收窄、hero 横排、指标四列 */
+@media(max-height:480px) and (orientation:landscape){
+ .tabbar button{padding:5px 14px;min-height:44px}
+ .tabbar svg{width:18px;height:18px}
+ #todayModules .metrics{grid-template-columns:repeat(4,1fr)}
+ .hero h2{font-size:24px}
+}
+/* 95 大屏：内容限宽呼吸、今日页双列指标更舒展 */
+@media(min-width:1440px){
+ .top,main,footer{max-width:1280px}
+ #todayWrap{max-width:1240px}
+ body{font-size:16px}
+}
+/* 96 一致性审查：边框/圆角/按钮高全站对齐令牌 */
+.panel,.metric,.brand-card,.food-hit,.candidate{border-color:var(--line)}
+button{min-height:44px}
+.small-btn{min-height:38px}
+.tabbar button{min-height:52px}
+@media(min-width:1024px){.tabbar button{min-height:48px}}
+/* 97 链接与文字按钮统一赭绿语义：外链绿、动作赭 */
+footer a,.brand-card a{color:var(--green)}
+.btn-link{border-radius:var(--r-ctl)}
+/* 98 滚动体验：平滑滚动 + 过滚动纸色 + 锚点偏移 */
+html{scroll-behavior:smooth}
+body{overscroll-behavior-y:none}
+.module,.panel{scroll-margin-top:84px}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+/* 99 数字与单位排版：指标单位弱化（b 内小字） */
+.metric b{letter-spacing:-.01em}
+.bar-row span:last-child{color:var(--ink-2);text-align:right}
+/* 100 全站收尾：减少动画偏好覆盖新动画、打印与深色不冲突 */
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;
+  transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
