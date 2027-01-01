@@ -1,9 +1,9 @@
-import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js?v=122';
-import * as C from './calc.js?v=122';
-import {recognizeLocally,importTransformers} from './photo.js?v=122';
-import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=122';
-import {initSettings} from './settings.js?v=122';
-import {animateNumber,tweenValue,peekValue,resetValue,isAnimating,formatNum,easeOutQuart,reducedMotion,peekMetric,resetMetric,animateMetricCard,bindCountups,resetCountups} from './countup.js?v=122';
+import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js?v=123';
+import * as C from './calc.js?v=123';
+import {recognizeLocally,importTransformers} from './photo.js?v=123';
+import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=123';
+import {initSettings} from './settings.js?v=123';
+import {animateNumber,tweenValue,peekValue,resetValue,isAnimating,formatNum,easeOutQuart,reducedMotion,peekMetric,resetMetric,animateMetricCard,bindCountups,resetCountups} from './countup.js?v=123';
 const $=s=>document.querySelector(s);
 // canvas 图表字体与 CSS --font-display/--font-body 同一系统衬线栈（v114 字体统一）
 const FONT_STACK="Georgia,'Songti SC','STSong','Noto Serif SC',serif";
@@ -113,7 +113,7 @@ function computed(){
  const val={p,b,bmr,tdee,kcal,targets,scaled,totals,cat,score:C.dietScore(totals,targets,cat)};
  _computedCache={ver:_stateVer,day:today,val};return val;
 }
-const imbTag=imb=>imb?`<em class="imbalance lv${imb.level}" role="status" aria-label="${imb.text}">${imb.text}</em>`:'';
+const imbTag=imb=>imb?`<em class="imbalance lv${imb.level}" role="status" aria-label="${imb.text}">${imb.text.replace(' · ','<span class="imb-dot">·</span>')}</em>`:'';
 function metric(label,value,sub,ratio=0,status='ok',cu=null,imb=null){
  // cu={key,num,dec,unit}：8 张指标卡全部走同步补间——主数值/顶部填充/百分比同帧同 progress。
  // 初始渲染写当前显示帧（首次 0），render 后由 animateMetricCard 接管续接。
@@ -124,7 +124,7 @@ function metric(label,value,sub,ratio=0,status='ok',cu=null,imb=null){
  const _attrs=cu?` data-metric="${cu.key}" data-metric-to="${cu.num}" data-metric-ratio="${ratio}" data-metric-dec="${cu.dec||0}"`:'';
  const _pct=_cur?Math.round(_cur.ratio*100):Math.round(ratio*100);
  const _imb=imbTag(imb);
- return `<article class="metric ${status}"${_attrs} style="--p:${_fill}%"><span class="metric-head">${label}${_imb}</span><b>${_v}</b><span>${sub} · <b class="pct">${_pct}%</b></span></article>`}
+ return `<article class="metric ${status}"${_attrs} style="--p:${_fill}%"><span class="metric-head"><span class="metric-title">${label}</span></span><span class="metric-imb-row">${_imb}</span><b>${_v}</b><span class="metric-sub">${sub} · <b class="pct">${_pct}%</b></span></article>`}
 function runCountups(root=document){return bindCountups(root);} // v119 通用绑定（含进度条）
 function runMetricTweens(root=document){root.querySelectorAll('[data-metric]').forEach(card=>
  animateMetricCard(card,card.dataset.metric,
@@ -133,7 +133,7 @@ function runMetricTweens(root=document){root.querySelectorAll('[data-metric]').f
 function bars(rows,missing={},prefix='bar'){return rows.map(([n,v,t,u,k,imb,tLabel])=>{const pct=Math.min(100,t?v/t*100:0);const key=`${prefix}-${k||n}`;
  const _curW=peekValue(key+'-w')??0;
  const _imb=(imb&&!(k&&missing[k]&&imb.dir==='low'))?imb:null; // 源数据缺失时显示为下限，低侧不误标
- return `<div class="bar-row"><span class="bar-name">${n}${_imb?imbTag(_imb):''}</span><div class="bar"><i class="${v>t?'over':''}" data-cu-bar="${key}-w" data-cu-bar-to="${pct}" style="--w:${_curW}%"></i></div><span>${cu(key+'-v',v)}${k&&missing[k]?'*':''} / ${tLabel||cu(key+'-t',t)} ${u} <small class="bar-pct">${cu(key+'-pct',t?v/t*100:0)}%</small></span></div>`}).join('')+(Object.keys(missing).length?'<p class="muted small">* 部分食物该营养素源数据缺失，未计入（显示为下限）。</p>':'')}
+ return `<div class="bar-row"><span class="bar-name"><span class="bar-title">${n}</span><span class="bar-imb-row">${_imb?imbTag(_imb):''}</span></span><div class="bar"><i class="${v>t?'over':''}" data-cu-bar="${key}-w" data-cu-bar-to="${pct}" style="--w:${_curW}%"></i></div><span>${cu(key+'-v',v)}${k&&missing[k]?'*':''} / ${tLabel||cu(key+'-t',t)} ${u} <small class="bar-pct">${cu(key+'-pct',t?v/t*100:0)}%</small></span></div>`}).join('')+(Object.keys(missing).length?'<p class="muted small">* 部分食物该营养素源数据缺失，未计入（显示为下限）。</p>':'')}
 function drawWeek(x,pd,prog=1){
  const c=$('#weekChart');if(!c.clientWidth)return;const ctx=c.getContext('2d');
  const w=c.clientWidth,h=c.clientHeight||200;c.width=w*2;c.height=h*2;ctx.scale(2,2);
@@ -183,7 +183,7 @@ function drawMacro(x,pt,prog=1,displayKcal=null){pt=pt||x.totals;
  const _sig=_rows.map(r=>Math.round(r[2])+'/'+Math.round(r[3])+'/'+(r[5]?.text||'')).join('|');
  if(_sig!==_legendSig){_legendSig=_sig; // 值没变不重建，避免动画帧里反复触发
   $('#macroLegend').innerHTML=_rows
-   .map(([n,k,g,p,r,imb],i)=>`<li><i style="color:${colors[i]}">■</i> ${n} ${cu('macro-'+k,g,0,i*40)} g · ${cu('macro-'+k+'-pct',raw<1?0:p,0,i*40)}% <span class="muted">（AMDR ${r}）</span>${imbTag(imb)}</li>`).join('');
+   .map(([n,k,g,p,r,imb],i)=>`<li><span class="macro-main"><i style="color:${colors[i]}">■</i> ${n} ${cu('macro-'+k,g,0,i*40)} g · ${cu('macro-'+k+'-pct',raw<1?0:p,0,i*40)}% <span class="muted">（AMDR ${r}）</span></span><span class="macro-imb-row">${imbTag(imb)}</span></li>`).join('');
   runCountups($('#macroLegend')); // 三大宏量错峰 40ms
  }
 }
@@ -230,9 +230,9 @@ function render(){
   metric('腰高比',whtr.toFixed(2),'建议 < 0.50',whtr/0.5,whtr<0.5?'ok':'over',{key:'metricWhtr',num:whtr,dec:2,unit:''},C.imbalanceWhtr(whtr)),
   metric('基础代谢 BMR',Math.round(x.bmr)+' kcal','占每日总消耗',x.bmr/x.tdee,'ok',{key:'metricBmr',num:x.bmr,dec:0,unit:'kcal'},C.imbalanceBmr(null,x.bmr)),
   metric('摄入能量'+suf,Math.round(pt.kcal)+' kcal',`目标 ${cu('metricIntakeTarget',x.kcal)} kcal · TDEE ${cu('metricTdee',x.tdee)}`,pt.kcal/x.kcal,pt.kcal<=x.kcal?'ok':'over',{key:'intakeKcal',num:pt.kcal,dec:0,unit:'kcal'},C.imbalanceEnergy(x.kcal?pt.kcal/x.kcal:0)),
-  metric('蛋白质'+suf,pt.protein.toFixed(0)+' g',`目标 ${cu('metricProteinTarget',x.targets.proteinG)} g`,pt.protein/x.targets.proteinG,pt.protein<=x.targets.proteinG*1.3?'ok':'over',{key:'metricProtein',num:pt.protein,dec:0,unit:'g'},C.imbalanceProtein(pt.protein,{sex:x.p.sex,kcal:pt.kcal})),
+  metric('蛋白质'+suf,pt.protein.toFixed(0)+' g',`目标 ${cu('metricProteinTarget',x.targets.proteinG)} g`,pt.protein/x.targets.proteinG,pt.protein<=x.targets.proteinG*1.3?'ok':'over',{key:'metricProtein',num:pt.protein,dec:0,unit:'g'},C.imbalanceProtein(pt.protein,x.targets.proteinG)),
   metric('膳食纤维'+suf,pt.fiber.toFixed(1)+' g','目标 28 g（25–30）',pt.fiber/28,'ok',{key:'metricFiber',num:pt.fiber,dec:1,unit:'g'},C.imbalanceFiber(pt.fiber)),
-  metric('饮水',x.p.waterMl+' ml',`目标 ${cu('metricWaterTarget',x.targets.water)} ml`,x.p.waterMl/x.targets.water,'ok',{key:'metricWater',num:x.p.waterMl,dec:0,unit:'ml'},C.imbalanceWater(x.p.waterMl,{sex:x.p.sex})),
+  metric('饮水',x.p.waterMl+' ml',`目标 ${cu('metricWaterTarget',x.targets.water)} ml`,x.p.waterMl/x.targets.water,'ok',{key:'metricWater',num:x.p.waterMl,dec:0,unit:'ml'},C.imbalanceWater(x.p.waterMl,x.targets.water)),
   metric('能量密度',density.toFixed(2)+' kcal/g','参考上限 1.5，越低越饱腹',density/1.5,density<=1.5?'ok':'over',{key:'metricDensity',num:density,dec:2,unit:'kcal/g'},C.imbalanceDensity(density))];
  $('#metricMain').innerHTML=[_cards[3],_cards[4],_cards[5],_cards[6]].join('');runMetricTweens($('#metricMain'));
  const _wc=$('#metricMain .metric:last-child');
@@ -242,9 +242,9 @@ function render(){
  const _pE=pt.kcal>0?{protein:pt.protein*4/pt.kcal*100,carbs:pt.carbs*4/pt.kcal*100,fat:pt.fat*9/pt.kcal*100}:null;
  $('#nutrientBars').innerHTML=bars([
   ['能量',pt.kcal,x.kcal,'kcal','kcal',C.imbalanceEnergy(x.kcal?pt.kcal/x.kcal:0)],
-  ['蛋白质',pt.protein,x.targets.proteinG,'g','protein',C.imbalanceProtein(pt.protein,{sex:x.p.sex,kcal:pt.kcal})],
-  ['碳水',pt.carbs,x.targets.carbG,'g','carbs',_pE?C.imbalanceMacro('carbs',_pE.carbs,pt.carbs,{kcal:pt.kcal}):null],
-  ['脂肪',pt.fat,x.targets.fatG,'g','fat',_pE?C.imbalanceMacro('fat',_pE.fat,pt.fat,{kcal:pt.kcal}):null],
+  ['蛋白质',pt.protein,x.targets.proteinG,'g','protein',C.imbalanceProtein(pt.protein,x.targets.proteinG)],
+  ['碳水',pt.carbs,x.targets.carbG,'g','carbs',pt.kcal<1?null:C.imbalanceRatio(x.targets.carbG?pt.carbs/x.targets.carbG:null)],
+  ['脂肪',pt.fat,x.targets.fatG,'g','fat',pt.kcal<1?null:C.imbalanceRatio(x.targets.fatG?pt.fat/x.targets.fatG:null)],
   ['纤维',pt.fiber,28,'g','fiber',C.imbalanceFiber(pt.fiber)],
   ['钙',pt.calcium,800,'mg','calcium',C.imbalanceCalcium(pt.calcium)],
   ['铁',pt.iron,x.targets.iron,'mg','iron',C.imbalanceIron(pt.iron,{sex:x.p.sex})],

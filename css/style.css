@@ -1497,3 +1497,27 @@ body.dark,html.dark{--imb-1:#ff7a5c;--imb-2:#f04a30;--imb-3:#d92c1c}
    英文 NutriScope 与其余标题保持衬线。瘦金笔画细，页眉略放大补偿。 */
 .brand-name{font-family:"XuanheShoujin","Songti SC","Noto Serif SC",serif;font-weight:500;letter-spacing:.05em}
 h1 .brand-name{font-size:1.1em;letter-spacing:.08em;color:var(--ink)}
+
+/* v123 失衡标签排版统一：指标卡头部固定两行（标题行+标签行占位），
+   标签独立成行禁止与标题 inline 混排；正常时标签行留空占位，
+   四卡数字/进度条/百分比起始高度对齐。瘦金体 12px、字距 .06em、
+   「·」左右各 .35em，杜绝贴字；窄屏不换行不挤压。 */
+.metric-head{display:block;height:20px;line-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.metric-title{white-space:nowrap}
+.metric-imb-row{display:block;height:18px;line-height:18px;margin-top:4px;white-space:nowrap;overflow:hidden}
+.imbalance{font-size:12px;letter-spacing:.06em;line-height:18px;white-space:nowrap;overflow-wrap:normal}
+.imb-dot{margin:0 .35em}
+#todayModules .metric b{margin-top:6px}
+/* 营养素/宝塔行：名称一行、标签独立一行（固定高占位），行间对齐一致 */
+#todayModules .bar-name{flex-direction:column;align-items:flex-start;gap:0;flex-wrap:nowrap}
+.bar-title{display:block;height:20px;line-height:20px;white-space:nowrap}
+.bar-imb-row{display:block;height:18px;line-height:18px;margin-top:2px;white-space:nowrap;overflow:hidden}
+.bar-name .imbalance{font-size:12px;line-height:18px}
+/* 宏量图例：主行 + 标签独立行占位 */
+#macroLegend li{display:flex;flex-direction:column;align-items:flex-start;white-space:nowrap}
+#macroLegend .imbalance{font-size:12px;line-height:18px;margin-left:0}
+.macro-main{display:block;height:22px;line-height:22px;white-space:nowrap}
+.macro-imb-row{display:block;height:18px;line-height:18px;margin-top:2px;white-space:nowrap;overflow:hidden}
+/* 点号 span 必须行内（.metric span 的 block 规则会把「· 偏高」拆到下一行被裁） */
+.imb-dot,#todayModules .metric .imb-dot{display:inline}
+.metric-imb-row .imbalance,.bar-imb-row .imbalance,.macro-imb-row .imbalance{display:inline-block;vertical-align:top}
