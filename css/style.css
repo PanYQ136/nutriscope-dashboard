@@ -646,3 +646,44 @@ body.dark{background-image:radial-gradient(rgba(236,231,217,.03) 1px,transparent
 /* 30 选中/滚动/焦点三处小色统一到金与赭 */
 ::selection{background:var(--gold-soft);color:var(--ink)}
 html{scrollbar-color:var(--line-strong) var(--paper)}
+
+/* ===== Design iter 31-40: 美术细节 ===== */
+/* 31 标签：柔绿底胶囊，不再只是描边框 */
+.tag{background:var(--green-soft);border:1px solid transparent;border-radius:999px;
+ padding:3px 10px;color:var(--green);font-size:12px;letter-spacing:.02em}
+/* 32 评分：数字下加赭色短规则，像编辑批注 */
+.score strong{position:relative;padding-bottom:10px}
+.score strong::after{content:"";position:absolute;left:50%;transform:translateX(-50%);
+ bottom:0;width:34px;height:3px;background:var(--accent)}
+.score span{margin-top:10px}
+/* 33 眉题 kicker：左侧短规则 + 字距 */
+.kicker{display:flex;align-items:center;gap:8px}
+.kicker::before{content:"";width:18px;height:1px;background:var(--accent);flex:none}
+.hero .kicker::before{width:18px}
+/* 34 面板标题：小方章标记，逐节可扫读 */
+.panel-head h3{display:flex;align-items:center;gap:8px}
+.panel-head h3::before{content:"";width:7px;height:7px;background:var(--accent);flex:none}
+/* 35 核心指标卡顶线色码：能量赭/蛋白绿/纤维金/饮水墨 */
+#metricMain .metric{border-top:3px solid var(--accent)}
+#metricMain .metric:nth-child(2){border-top-color:var(--green)}
+#metricMain .metric:nth-child(3){border-top-color:var(--gold)}
+#metricMain .metric:nth-child(4){border-top-color:var(--ink-2)}
+/* 36 营养条：轨道内凹、超标段斜纹警示（克制） */
+.bar{background:var(--paper-2);box-shadow:inset 0 1px 2px rgba(32,36,31,.12)}
+.bar i.over{background:repeating-linear-gradient(45deg,var(--accent) 0 6px,#a34724 6px 12px)}
+body.dark .bar i.over{background:repeating-linear-gradient(45deg,var(--accent) 0 6px,#c4673f 6px 12px)}
+/* 37 拍照投放区：虚线赭框 + 悬停纸色加深，图标为线描相机 */
+.drop{border:1.5px dashed var(--accent);background:var(--accent-soft);color:var(--ink);
+ display:flex;flex-direction:column;align-items:center;gap:8px}
+.drop svg{width:30px;height:30px;fill:none;stroke:var(--accent);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+@media(hover:hover){.drop:hover{background:rgba(181,80,42,.14)}}
+/* 38 页脚：衡字分隔饰 */
+footer::before{content:"— 衡 —";display:block;letter-spacing:.3em;color:var(--line-strong);
+ font-size:12px;margin-bottom:10px}
+/* 39 页眉印章：赭底纸字「衡」方章 */
+.seal{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;
+ background:var(--accent);color:#fbf8f0;font-size:22px;font-weight:700;border-radius:4px;
+ vertical-align:-6px;margin-right:10px;box-shadow:inset 0 0 0 2px rgba(251,248,240,.35)}
+/* 40 打印美术：黑白友好，条纹保留、纹理去掉 */
+@media print{body{background:#fff;background-image:none}.seal{background:#000;color:#fff}
+ .bar i{background:#555}.bar i.over{background:repeating-linear-gradient(45deg,#000 0 5px,#777 5px 10px)}}

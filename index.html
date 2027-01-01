@@ -16,7 +16,7 @@
 </head><body>
 <a class="skip-link" href="#todayWrap">跳到主要内容</a>
 <header class="top">
-  <div><p class="kicker">LOCAL-FIRST · OPEN SOURCE</p><h1>食衡 <span>NutriScope</span></h1></div><p class="muted small" id="todayLabel"></p>
+  <div><p class="kicker">LOCAL-FIRST · OPEN SOURCE</p><h1><span class="seal" aria-hidden="true">衡</span>食衡 <span>NutriScope</span></h1></div><p class="muted small" id="todayLabel"></p>
 </header>
 <main id="main">
   <div id="todayWrap" data-page="today">
@@ -131,7 +131,7 @@
   <section class="grid two">
     <article class="panel" data-page="log">
       <div class="panel-head"><h3>拍照估算</h3><span class="muted">先识别候选，再人工校正克数</span></div>
-      <label class="drop">📷 拍摄 / 选择食物照片<input id="photoInput" type="file" accept="image/*" capture="environment" hidden></label>
+      <label class="drop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>拍摄 / 选择食物照片<input id="photoInput" type="file" accept="image/*" capture="environment" hidden></label>
       <img id="photoPreview" alt="食物照片预览" hidden>
       <p class="muted small">单张照片热量估算研究误差约 ±25%。本页不伪造 AI 结果：点「本地模型识别」会在浏览器内运行 Food-101 模型（Swin，Apache-2.0），照片不出设备；首次需下载约 93MB 并缓存，建议 WiFi。识别只给菜名候选，克数仍需你校正。也可填自己的识别服务地址。</p>
       <div class="form-row"><button id="localModel" class="primary">本地模型识别（首次下载约 93MB）</button><button id="clipBtn" class="ghost online-only">中文菜识别（CLIP）</button></div><div id="photoCandidates"></div><div class="form-row"><input id="photoEndpoint" placeholder="可选：http://localhost:8000/analyze" aria-label="识别服务地址"><button id="analyzePhoto" class="ghost">调用识别服务</button></div>
