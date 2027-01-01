@@ -1445,3 +1445,9 @@ strong,b{font-weight:var(--fw-display)}
 body.first-load .bar i,.module.animating .bar i{animation:barGrow .6s cubic-bezier(.165,.84,.44,1) both}
 #todayModules .metric b .cu-num{font-size:inherit;color:inherit;display:inline;line-height:inherit}
 #todayModules .metric b .unit{display:inline}
+
+/* v117 指标卡同步补间：填充宽由 JS 与主数值/百分比同帧写入 --p，
+   关掉 CSS transition 与首载 fillGrow，避免与 JS 补间双跑不同步（hero 不受影响） */
+.metric::before{transition:none}
+body.first-load .metric::before,.module.animating .metric::before{animation:none}
+.metric .pct{font-variant-numeric:tabular-nums lining-nums}

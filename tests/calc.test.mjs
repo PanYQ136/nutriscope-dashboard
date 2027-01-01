@@ -94,3 +94,67 @@ test('countup tween续接/不变不触发/错峰',async()=>{
  step(225);assert.ok(seen3.at(-1)<200&&seen3.at(-1)>50);
  step(300);assert.equal(seen3.at(-1),50);
 });
+
+test('countup 指标卡同步补间：同帧同 progress/终值/续接/reduced',async()=>{
+ const U=await import('../js/countup.js');
+ let now=0,queue=new Map(),seq=0;
+ const env={_now:()=>now,_raf:cb=>{const id=++seq;queue.set(id,cb);return id},
+  _cancel:id=>queue.delete(id),_reduced:()=>false};
+ const step=ms=>{now+=ms;const cbs=[...queue.values()];queue.clear();cbs.forEach(cb=>cb());};
+ // 首次从 0：数值 1822、比值 0.97 同一时间轴 450ms easeOutCubic
+ const frames=[];
+ U.tweenMetric('m1',{value:1822,ratio:.97},{duration:450,onUpdate:f=>frames.push(f),...env});
+ step(225); // 半程：eased progress=.875
+ let f=frames.at(-1);
+ assert.ok(Math.abs(f.progress-.875)<1e-9,`progress ${f.progress}`);
+ // 同一帧：数字进度比 == 比值进度比 == fill 进度比 == progress（严格联动）
+ assert.ok(Math.abs(f.value/1822-f.progress)<1e-9);
+ assert.ok(Math.abs(f.ratio/.97-f.progress)<1e-9);
+ assert.ok(Math.abs(f.fillPct/97-f.progress)<1e-9);
+ assert.equal(f.pct,Math.round(f.ratio*100));
+ step(225);f=frames.at(-1);
+ assert.equal(f.value,1822);assert.equal(f.ratio,.97);
+ assert.equal(f.pct,97);assert.equal(f.fillPct,97);assert.equal(f.progress,1);
+ assert.deepEqual(U.peekMetric('m1'),{value:1822,ratio:.97});
+ // 值没变：立即写终帧且不排动画帧
+ const n=frames.length;
+ U.tweenMetric('m1',{value:1822,ratio:.97},{duration:450,onUpdate:f=>frames.push(f),...env});
+ assert.equal(frames.length,n+1);assert.equal(queue.size,0);
+ // 超 100%：百分比文字不钳制、填充满格 100
+ const over=[];
+ U.tweenMetric('m1',{value:2600,ratio:1.36},{duration:450,onUpdate:f=>over.push(f),...env});
+ step(450);f=over.at(-1);
+ assert.equal(f.pct,136);assert.equal(f.fillPct,100);assert.equal(f.value,2600);
+ // 中途改目标：从当前显示帧续接，不跳回起点
+ const cont=[];
+ U.tweenMetric('m1',{value:1000,ratio:.5},{duration:450,onUpdate:f=>cont.push(f),...env});
+ step(150);const mid=cont.at(-1);
+ assert.ok(mid.value<2600&&mid.value>1000,`mid ${mid.value}`);
+ U.tweenMetric('m1',{value:2000,ratio:1},{duration:450,onUpdate:f=>cont.push(f),...env});
+ step(16);f=cont.at(-1);
+ assert.ok(f.value>=mid.value&&f.value<2000,`续接 ${f.value} >= ${mid.value}`);
+ // 续接后新旅程内三者仍同 progress
+ const pv=(f.value-mid.value)/(2000-mid.value),pr=(f.ratio-mid.ratio)/(1-mid.ratio);
+ assert.ok(Math.abs(pv-pr)<1e-9&&Math.abs(pv-f.progress)<1e-9);
+ step(500);assert.equal(cont.at(-1).value,2000);assert.equal(cont.at(-1).pct,100);
+ // 同目标进行中换回调（DOM 重建）：不重启、立即回写当前帧
+ const a=[],b=[];
+ U.tweenMetric('m2',{value:500,ratio:.5},{duration:450,onUpdate:f=>a.push(f),...env});
+ step(100);const cur=a.at(-1);
+ U.tweenMetric('m2',{value:500,ratio:.5},{duration:450,onUpdate:f=>b.push(f),...env});
+ assert.equal(b.length,1);assert.equal(b[0].value,cur.value);
+ assert.equal(b[0].progress,cur.progress);
+ step(400);assert.equal(b.at(-1).value,500);
+ // reduced-motion：直达终值、不排帧
+ const red=[];
+ U.tweenMetric('m3',{value:91,ratio:1.36},
+  {duration:450,onUpdate:f=>red.push(f),...env,_reduced:()=>true});
+ assert.equal(red.length,1);assert.equal(red[0].value,91);
+ assert.equal(red[0].pct,136);assert.equal(red[0].fillPct,100);
+ assert.equal(queue.size,0);
+ // 小数位格式（纤维 25.8 / BMI 20.9 / 腰高比 0.48 / 能量密度 0.90）
+ assert.equal(U.formatNum(25.84,1),'25.8');
+ assert.equal(U.formatNum(20.94,1),'20.9');
+ assert.equal(U.formatNum(.484,2),'0.48');
+ assert.equal(U.formatNum(.9,2),'0.90');
+});

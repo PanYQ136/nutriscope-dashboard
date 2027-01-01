@@ -62,3 +62,64 @@ export function animateNumber(el,key,to,opts={}){
  return tweenValue(key,to,{...rest,
   onUpdate:v=>{el.textContent=formatNum(v,decimals);}});
 }
+
+// ===== 指标卡同步补间（v117）：主数值 + 进度条填充 + 百分比文字同源 =====
+// 三者由同一 rAF 回调里同一个 eased progress 驱动：
+// frame={value,ratio,pct,fillPct,progress}，其中 ratio 为未钳制比值（百分比文字用，
+// 可超 100），fillPct 钳制 0–100（进度条满格规则不变），pct=round(ratio*100)。
+// 按 key 记账 {value,ratio}：DOM 重建后接上当前显示，中途改目标从当前帧续接不跳回；
+// 值与比值都没变不播；reduced-motion 直达终值。首次从 {0,0} 开始。
+const _mreg=new Map(); // key -> {value,ratio,target,progress,raf,onUpdate}
+export const peekMetric=key=>_mreg.has(key)
+ ?{value:_mreg.get(key).value,ratio:_mreg.get(key).ratio}:undefined;
+export const isMetricAnimating=key=>!!_mreg.get(key)&&_mreg.get(key).raf!=null;
+const _frame=(value,ratio,progress)=>({value,ratio,
+ pct:Math.round(ratio*100),
+ fillPct:Math.max(0,Math.min(100,ratio*100)),progress});
+export function tweenMetric(key,to,opts={}){
+ const {duration=450,ease=easeOutCubic,delay=0,onUpdate=()=>{},
+  _now=()=>performance.now(),
+  _raf=cb=>requestAnimationFrame(cb),
+  _cancel=id=>cancelAnimationFrame(id),
+  _reduced=reducedMotion}=opts;
+ const target={value:+to?.value||0,ratio:+to?.ratio||0};
+ let st=_mreg.get(key);
+ if(!st){st={value:0,ratio:0,target:null,progress:0,raf:null,onUpdate};_mreg.set(key,st);}
+ const sameTarget=st.target&&st.target.value===target.value&&st.target.ratio===target.ratio;
+ if(st.raf!=null&&sameTarget){ // 同目标进行中：换新回调并回写当前帧，不重启
+  st.onUpdate=onUpdate;onUpdate(_frame(st.value,st.ratio,st.progress));return st;}
+ if(st.raf!=null){_cancel(st.raf);st.raf=null;}
+ st.onUpdate=onUpdate;st.target=target;
+ if(_reduced()||duration<=0||(st.value===target.value&&st.ratio===target.ratio)){
+  st.value=target.value;st.ratio=target.ratio;st.progress=1;
+  onUpdate(_frame(st.value,st.ratio,1));return st;}
+ const from={value:st.value,ratio:st.ratio},t0=_now()+Math.max(0,delay);
+ st.progress=0;
+ const tick=()=>{
+  const t=_now();
+  if(t<t0){st.raf=_raf(tick);return;}
+  const k=Math.min(1,(t-t0)/duration),e=ease(k);
+  st.progress=e;
+  st.value=interpolate(from.value,target.value,e);
+  st.ratio=interpolate(from.ratio,target.ratio,e);
+  if(k<1){st.onUpdate(_frame(st.value,st.ratio,e));st.raf=_raf(tick);}
+  else{st.raf=null;st.value=target.value;st.ratio=target.ratio;st.progress=1;
+   st.onUpdate(_frame(st.value,st.ratio,1));}
+ };
+ st.raf=_raf(tick);
+ return st;
+}
+// animateMetricCard(card,key,{value,ratio},{decimals})：同一回调里同时写
+// 主数值文本、卡片 --p 填充宽、百分比文字——同帧同 progress，严格联动。
+export function animateMetricCard(card,key,to,opts={}){
+ if(!card)return null;
+ const {decimals=0,...rest}=opts;
+ const numEl=card.querySelector?.('[data-metric-num]');
+ const pctEl=card.querySelector?.('.pct');
+ numEl?.classList?.add('cu-num');
+ return tweenMetric(key,to,{...rest,onUpdate:f=>{
+  if(numEl)numEl.textContent=formatNum(f.value,decimals);
+  card.style?.setProperty('--p',f.fillPct+'%');
+  if(pctEl)pctEl.textContent=f.pct+'%';
+ }});
+}
