@@ -1,7 +1,7 @@
-import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js?v=107';
-import * as C from './calc.js?v=107';
-import {recognizeLocally,importTransformers} from './photo.js?v=107';
-import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=107';
+import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js?v=108';
+import * as C from './calc.js?v=108';
+import {recognizeLocally,importTransformers} from './photo.js?v=108';
+import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=108';
 const $=s=>document.querySelector(s);
 const fetchT=(u,ms=9000)=>{const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);return fetch(u,{signal:c.signal}).finally(()=>clearTimeout(t))};
 const nv=(v,d=1)=>v==null?'—':(+v).toFixed(d);
@@ -487,8 +487,8 @@ function setTab(tab,opts={}){
   document.body.dataset.tab=tab;
   document.querySelectorAll('.tabbar button').forEach(b=>{const on=b.dataset.tab===tab;
    b.classList.toggle('active',on);b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1});
-  if(opts.focus){const panel=document.querySelector(`[data-page="${tab}"][role="tabpanel"]`);
-   if(panel)setTimeout(()=>panel.focus({preventScroll:true}),60);}
+  if(opts.focus){const btn=document.querySelector(`.tabbar button[data-tab="${tab}"]`);
+   if(btn)setTimeout(()=>btn.focus({preventScroll:true}),60);}
   localStorage.setItem('nutriscope-tab',tab);
   document.body.classList.remove('page-enter');void document.body.offsetWidth;document.body.classList.add('page-enter');
   setTimeout(()=>document.body.classList.remove('page-enter'),450);
@@ -668,14 +668,31 @@ drawWeight();
 try{const _rm=JSON.parse(localStorage.getItem('nutriscope-remind')||'null');if(_rm){$('#remindWater').value=_rm.water||0;$('#remindLog').value=_rm.log||0;if(_rm.water||_rm.log)startReminders(_rm.water||0,_rm.log||0,false)}}catch{}
 
 // ===== Dark mode, copy yesterday, undo delete =====
-if(localStorage.getItem('nutriscope-theme')==='dark'||(!localStorage.getItem('nutriscope-theme')&&matchMedia('(prefers-color-scheme: dark)').matches))document.body.classList.add('dark');
-const syncThemeBtn=()=>{$('#themeBtn').textContent=document.body.classList.contains('dark')?'浅色模式':'深色模式'};
-syncThemeBtn();
-document.querySelectorAll('meta[name=theme-color]').forEach(m=>m.content=document.body.classList.contains('dark')?'#171a16':'#f4efe4');
-$('#themeBtn').onclick=()=>{
- document.body.classList.toggle('dark');
- localStorage.setItem('nutriscope-theme',document.body.classList.contains('dark')?'dark':'light');
- syncThemeBtn();document.querySelectorAll('meta[name=theme-color]').forEach(m=>m.content=document.body.classList.contains('dark')?'#171a16':'#f4efe4');render();drawWeight();};
+// 主题三档：跟随系统（默认）/浅色/深色。旧值 dark/light 视为手动选择，system/无值跟随系统。
+const themeMQ=matchMedia('(prefers-color-scheme: dark)');
+let themePref=['system','light','dark'].includes(localStorage.getItem('nutriscope-theme'))?localStorage.getItem('nutriscope-theme'):'system';
+function applyTheme(){
+ const dark=themePref==='dark'||(themePref==='system'&&themeMQ.matches);
+ document.documentElement.classList.toggle('dark',dark);
+ document.body.classList.toggle('dark',dark);
+ document.documentElement.dataset.themePref=themePref;
+ document.documentElement.style.colorScheme=dark?'dark':'light';
+ document.documentElement.style.backgroundColor=dark?'#171a16':'#f4efe4';
+ // 跟随系统时恢复双 media 各自颜色；手动时两条都同步为当前实际主题
+ document.querySelectorAll('meta[name=theme-color]').forEach(m=>{
+  m.content=themePref==='system'
+   ?((m.media||'').includes('dark')?'#171a16':'#f4efe4')
+   :(dark?'#171a16':'#f4efe4');});
+ document.querySelectorAll('.theme-seg [data-theme-pref]').forEach(b=>{
+  const on=b.dataset.themePref===themePref;
+  b.classList.toggle('active',on);b.setAttribute('aria-pressed',on);});
+}
+applyTheme();
+themeMQ.addEventListener('change',()=>{if(themePref==='system'){applyTheme();render();drawWeight();}});
+document.querySelectorAll('.theme-seg [data-theme-pref]').forEach(b=>b.onclick=()=>{
+ themePref=b.dataset.themePref;
+ localStorage.setItem('nutriscope-theme',themePref);
+ applyTheme();render();drawWeight();});
 $('#copyYesterday').onclick=()=>{
  const y=localDate(new Date(Date.now()-864e5));
  const items=state.entries.filter(e=>e.date===y&&!e.demo);
