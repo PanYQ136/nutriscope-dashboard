@@ -1,0 +1,25 @@
+name: Apply v146
+on:
+  push:
+    paths:
+      - '.github/workflows/apply-v146.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch v146 files
+        run: |
+          curl -fsSL "https://aka.doubaocdn.com/s/tv5gmKOUTK" -o /tmp/v146.tar.gz
+          tar -xzf /tmp/v146.tar.gz -C "$GITHUB_WORKSPACE"
+      - name: Commit and push v146
+        run: |
+          git config user.name "PanYQ136"
+          git config user.email "1368094192@qq.com"
+          git rm .github/workflows/apply-v146.yml
+          git add css/style.css js/app.js index.html manifest.webmanifest package.json sw.js version.json
+          git commit -m "v146: 帧率优化——移除 Dock 实时毛玻璃，拖动排序合批到 rAF，滚动与视口校正降频"
+          git push origin HEAD:main
