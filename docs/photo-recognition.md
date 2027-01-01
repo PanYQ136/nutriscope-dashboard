@@ -56,3 +56,5 @@ Food-101（101 类西餐为主）、Nutrition5k（称重营养标注）、Food-2
   超时/无结果时自动回退本地 Food-101 候选并提示。
 - 配置方法：Vercel 项目 → Settings → Environment Variables 新增
   `ZHIPU_API_KEY`（Production），保存后 Redeploy 一次生效。
+
+- 2027-01-01：Production 环境变量 `ZHIPU_API_KEY` 已在 Vercel 项目配置完成，此后的任意新部署即启用云端识别（无需改代码）。
