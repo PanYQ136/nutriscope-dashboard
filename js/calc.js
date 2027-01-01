@@ -162,7 +162,8 @@ const _EPS=1e-9;
 // 偏离幅度 → 档位（百分比型）：≤10% 不标，(10,20)% 轻，[20,40]% 中，>40% 重
 const _devLevel=d=>d<=0.10+_EPS?0:d<0.20-_EPS?1:d<=0.40+_EPS?2:3;
 export function imbalanceRatio(ratio,{lowOnly=false,highOnly=false,wordLow,wordHigh}={}){
- if(ratio==null||!Number.isFinite(ratio))return null;
+ // v148 0 值表示尚未记录/无摄入，不参与失衡判定（新的一天全 0 时不再全屏「重度失衡」）
+ if(ratio==null||!Number.isFinite(ratio)||ratio<=0)return null;
  const dir=ratio<1?'low':'high';
  if(dir==='low'&&highOnly||dir==='high'&&lowOnly)return null;
  const level=_devLevel(Math.abs(ratio-1));
@@ -175,7 +176,7 @@ export function imbalanceLimit(v,limit,word){
 }
 // 区间类：区间内不标；外按相对边界偏离 ≤20%轻 / ≤40%中 / >40%重
 export function imbalanceInterval(v,lo,hi){
- if(v==null||!Number.isFinite(v))return null;
+ if(v==null||!Number.isFinite(v)||v<=0)return null; // v148 0 值/无摄入不标
  if(v<lo){const d=(lo-v)/lo;return _imb(d<=0.20+_EPS?1:d<=0.40+_EPS?2:3,'low')}
  if(v>hi){const d=(v-hi)/hi;return _imb(d<=0.20+_EPS?1:d<=0.40+_EPS?2:3,'high')}
  return null;
@@ -235,7 +236,7 @@ export function imbalanceMacro(kind,pct,grams=0,{kcal=0}={}){
 // 高侧以 UL 为基准（≤110%UL 不标，>110% 标「过量」，110–120%轻/120–140%中/>140%重）。
 // 缺值 null 不标。
 const _micro=(v,rni,ul)=>{
- if(v==null||!Number.isFinite(v))return null;
+ if(v==null||!Number.isFinite(v)||v<=0)return null; // v148 0 值不标
  if(ul&&v>ul)return imbalanceLimit(v,ul,'过量');
  return imbalanceRatio(v/rni,{lowOnly:true});
 };

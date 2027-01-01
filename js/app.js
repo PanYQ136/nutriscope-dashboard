@@ -1,9 +1,9 @@
-import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js?v=147';
-import * as C from './calc.js?v=147';
-import {recognizeLocally,importTransformers} from './photo.js?v=147';
-import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=147';
-import {initSettings} from './settings.js?v=147';
-import {animateNumber,tweenValue,peekValue,resetValue,isAnimating,formatNum,easeOutQuart,reducedMotion,peekMetric,resetMetric,animateMetricCard,bindCountups,resetCountups} from './countup.js?v=147';
+import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js?v=148';
+import * as C from './calc.js?v=148';
+import {recognizeLocally,importTransformers} from './photo.js?v=148';
+import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=148';
+import {initSettings} from './settings.js?v=148';
+import {animateNumber,tweenValue,peekValue,resetValue,isAnimating,formatNum,easeOutQuart,reducedMotion,peekMetric,resetMetric,animateMetricCard,bindCountups,resetCountups} from './countup.js?v=148';
 const $=s=>document.querySelector(s);
 // canvas 图表字体与 CSS --font-display/--font-body 同一系统衬线栈（v114 字体统一）
 const FONT_STACK="Georgia,'Songti SC','STSong','Noto Serif SC',serif";
@@ -499,7 +499,7 @@ let _fullLoading=false;
 // 搜索框聚焦/输入或进入记录页时再加载，首屏更快可搜。
 function loadIndexDB(){
  if(dbState!=='loading')return Promise.resolve();
- return fetch('data/foods-index.json?v=147').then(r=>r.json()).then(list=>{
+ return fetch('data/foods-index.json?v=148').then(r=>r.json()).then(list=>{
   if(dbState==='loading'){mergeFoods(_twMap(list).map(f=>({...f,source:'台湾食品营养成分资料库'})));
    dbState='index';showFoodResults($('#foodSearch').value.trim().toLowerCase());render();}
  }).catch(()=>{if(dbState==='loading'){dbState='failed';showFoodResults();render();}});
@@ -1063,8 +1063,29 @@ function initSortable(container,storageKey,legacyKey){
 }
 SORTABLE_CONTAINERS.forEach(c=>{const el=$(c.sel);if(el)initSortable(el,c.key,c.legacy)});
 
+// v148 首次打开功能指引（只提示一次）；当次看完指引后不再叠弹长按排序提示，留到下次打开。
+let _firstGuideShown=false;
+function initFirstGuide(){
+ const KEY='nutriscope-first-guide-v1';
+ if(lsGet(KEY)==='1')return;
+ const guide=$('#firstGuide');if(!guide)return;
+ _firstGuideShown=true;
+ let closed=false;
+ const onKey=e=>{if(e.key==='Escape')close()};
+ const close=()=>{
+  if(closed)return;closed=true;lsSet(KEY,'1');
+  guide.classList.remove('show');
+  setTimeout(()=>{guide.hidden=true},220);
+  document.removeEventListener('keydown',onKey);
+ };
+ $('#firstGuideOk')?.addEventListener('click',close);
+ guide.addEventListener('click',e=>{if(e.target===guide)close()});
+ document.addEventListener('keydown',onKey);
+ setTimeout(()=>{guide.hidden=false;requestAnimationFrame(()=>guide.classList.add('show'))},500);
+}
 // 首次打开提示：长按模块拖动排序（只提示一次）。
 function initReorderHint(){
+ if(_firstGuideShown)return;
  const KEY='nutriscope-reorder-hint-v1';
  if(lsGet(KEY)==='1')return;
  const hint=$('#reorderHint');if(!hint)return;
@@ -1081,6 +1102,7 @@ function initReorderHint(){
  document.addEventListener('keydown',onKey);
  setTimeout(()=>{hint.hidden=false;requestAnimationFrame(()=>hint.classList.add('show'))},650);
 }
+initFirstGuide();
 initReorderHint();
 
 // Mobile bottom-tab navigation (desktop keeps the full dashboard).

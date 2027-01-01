@@ -342,6 +342,23 @@ test('imbalance interval/limit/micro unified (v123)',()=>{
  assert.equal(l(C.imbalanceRange,360,200,300),1);assert.equal(l(C.imbalanceRange,400,200,300),2);
  assert.equal(l(C.imbalanceRange,421,200,300),3);assert.equal(t(C.imbalanceRange,250,200,300),null);
 });
+test('v148 zero values do not carry imbalance tags',()=>{
+ const t=(f,...a)=>f(...a)?.text??null;
+ // 新的一天尚未记录：所有 0 值指标都不应标失衡
+ for(const f of [C.imbalanceEnergy,C.imbalanceFiber,C.imbalanceWater,C.imbalancePotassium,C.imbalanceCalcium,C.imbalanceIron,C.imbalanceVitC,C.imbalanceSodium,C.imbalanceSugar,C.imbalanceDensity])assert.equal(t(f,0),null,f.name);
+ assert.equal(t(C.imbalanceEnergy,0),null);
+ assert.equal(t(C.imbalanceRatio,0),null);
+ assert.equal(t(C.imbalanceProtein,0,67),null);
+ assert.equal(t(C.imbalanceFiber,0,28),null);
+ assert.equal(t(C.imbalanceWater,0,1700),null);
+ assert.equal(t(C.imbalanceMacro,'protein',0,0,{kcal:0}),null);
+ assert.equal(t(C.imbalanceRange,0,300,500),null);
+ assert.equal(t(C.imbalanceAm,0,50,65),null);
+ // 非 0 仍按原分档
+ assert.equal(t(C.imbalanceEnergy,.5),'重度失衡 · 偏低');
+ assert.equal(t(C.imbalanceCalcium,400),'重度失衡 · 偏低');
+ assert.equal(t(C.imbalanceRange,100,200,300),'重度失衡 · 偏低');
+});
 test('v129 period mean wording',()=>{
  assert.equal(C.periodMeanSuffix('today'),'');
  assert.equal(C.periodMeanSuffix('week'),'（周均）');
