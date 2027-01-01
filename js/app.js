@@ -50,12 +50,12 @@ function bars(rows){return rows.map(([n,v,t,u])=>{const pct=Math.min(100,v/t*100
 function drawWeek(x,pd,prog=1){
  const c=$('#weekChart');if(!c.clientWidth)return;const ctx=c.getContext('2d');c.width=c.clientWidth*2;c.height=440;ctx.scale(2,2);
  const w=c.clientWidth,h=220,max=x.kcal*1.25,data=(pd?pd.series:[{label:'今日',v:x.totals.kcal}]);
- ctx.strokeStyle='#b5502a';ctx.setLineDash([5,5]);const ty=h-24-(x.kcal/max)*(h-50);ctx.beginPath();ctx.moveTo(34,ty);ctx.lineTo(w-8,ty);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle='#b5502a';ctx.font='11px sans-serif';ctx.fillText('目标 '+Math.round(x.kcal),36,ty-5);
- data.forEach((d,i)=>{const bw=(w-52)/data.length,bh=(d.v/max)*(h-50)*prog,px=38+i*bw;ctx.fillStyle=i===data.length-1?'#b5502a':'#4d6b4f';ctx.fillRect(px+5,h-24-bh,bw-12,bh);ctx.fillStyle=getComputedStyle(document.body).getPropertyValue('--ink')||'#20241f';ctx.font='11px sans-serif';if(data.length<=10||i%Math.ceil(data.length/10)===0||i===data.length-1)ctx.fillText(d.label,px+4,h-7);if(data.length<=10)ctx.fillText(Math.round(d.v),px+4,h-30-bh)});
+ const _cs=getComputedStyle(document.body),_acc=_cs.getPropertyValue('--accent').trim()||'#b5502a',_grn=_cs.getPropertyValue('--green').trim()||'#4d6b4f';ctx.strokeStyle=_acc;ctx.setLineDash([5,5]);const ty=h-24-(x.kcal/max)*(h-50);ctx.beginPath();ctx.moveTo(34,ty);ctx.lineTo(w-8,ty);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle=_acc;ctx.font='11px sans-serif';ctx.fillText('目标 '+Math.round(x.kcal),36,ty-5);
+ data.forEach((d,i)=>{const bw=(w-52)/data.length,bh=(d.v/max)*(h-50)*prog,px=38+i*bw;ctx.fillStyle=i===data.length-1?_acc:_grn;ctx.globalAlpha=i===data.length-1?1:.82;const _bw=Math.max(3,bw-12);ctx.beginPath();if(ctx.roundRect)ctx.roundRect(px+5,h-24-bh,_bw,Math.max(0,bh),[3,3,0,0]);else ctx.rect(px+5,h-24-bh,_bw,Math.max(0,bh));ctx.fill();ctx.globalAlpha=1;ctx.fillStyle=getComputedStyle(document.body).getPropertyValue('--ink')||'#20241f';ctx.font='11px sans-serif';if(data.length<=10||i%Math.ceil(data.length/10)===0||i===data.length-1)ctx.fillText(d.label,px+4,h-7);if(data.length<=10)ctx.fillText(Math.round(d.v),px+4,h-30-bh)});
 }
 function drawMacro(x,pt,prog=1){pt=pt||x.totals;
- const c=$('#macroChart'),ctx=c.getContext('2d'),vals=[pt.protein*4,pt.carbs*4,pt.fat*9],sum=vals.reduce((a,b)=>a+b,0)||1,colors=['#4d6b4f','#b98a2f','#b5502a'];let a=-Math.PI/2;
- ctx.clearRect(0,0,220,220);vals.forEach((v,i)=>{const sweep=v/sum*Math.PI*2*prog;ctx.beginPath();ctx.moveTo(110,110);ctx.arc(110,110,96,a,a+sweep);ctx.closePath();ctx.fillStyle=colors[i];ctx.fill();a+=sweep});
+ const c=$('#macroChart'),ctx=c.getContext('2d'),vals=[pt.protein*4,pt.carbs*4,pt.fat*9],sum=vals.reduce((a,b)=>a+b,0)||1,colors=[getComputedStyle(document.body).getPropertyValue('--green').trim()||'#4d6b4f',getComputedStyle(document.body).getPropertyValue('--gold').trim()||'#b98a2f',getComputedStyle(document.body).getPropertyValue('--accent').trim()||'#b5502a'];let a=-Math.PI/2;
+ ctx.clearRect(0,0,220,220);vals.forEach((v,i)=>{const sweep=v/sum*Math.PI*2*prog;ctx.beginPath();ctx.moveTo(110,110);ctx.arc(110,110,96,a,a+sweep);ctx.closePath();ctx.fillStyle=colors[i];ctx.fill();ctx.strokeStyle=getComputedStyle(document.body).getPropertyValue('--card')||'#fbf8f0';ctx.lineWidth=2;ctx.stroke();a+=sweep});
  ctx.beginPath();ctx.arc(110,110,56,0,Math.PI*2);ctx.fillStyle=getComputedStyle(document.body).getPropertyValue('--card')||'#fbf8f0';ctx.fill();ctx.fillStyle=getComputedStyle(document.body).getPropertyValue('--ink')||'#20241f';ctx.font='700 24px Georgia';ctx.textAlign='center';ctx.fillText(Math.round(pt.kcal),110,112);ctx.font='12px sans-serif';ctx.fillText('kcal',110,132);
  $('#macroLegend').innerHTML=[['蛋白质',pt.protein,vals[0]/sum*100,'10–20%'],['碳水',pt.carbs,vals[1]/sum*100,'50–65%'],['脂肪',pt.fat,vals[2]/sum*100,'20–30%']]
   .map(([n,g,p,r],i)=>`<li><i style="color:${colors[i]}">■</i> ${n} ${g.toFixed(0)}g · ${p.toFixed(0)}% <span class="muted">AMDR ${r}</span></li>`).join('');
@@ -390,10 +390,10 @@ function drawWeight(prog=1){
  const X=i=>30+i*(w-50)/(data.length-1),Y=v=>h-26-(v-min)/(max-min)*(h-50);
  if(state.weightGoal){ctx.strokeStyle='#b5502a';ctx.setLineDash([5,5]);ctx.beginPath();
   ctx.moveTo(30,Y(state.weightGoal));ctx.lineTo(w-20,Y(state.weightGoal));ctx.stroke();ctx.setLineDash([]);
-  ctx.fillStyle='#b5502a';ctx.font='11px sans-serif';ctx.fillText('目标 '+state.weightGoal,w-70,Y(state.weightGoal)-5);}
- ctx.strokeStyle='#4d6b4f';ctx.lineWidth=2;ctx.beginPath();
+  ctx.fillStyle=_acc;ctx.font='11px sans-serif';ctx.fillText('目标 '+state.weightGoal,w-70,Y(state.weightGoal)-5);}
+ ctx.strokeStyle=getComputedStyle(document.body).getPropertyValue('--green').trim()||'#4d6b4f';ctx.lineWidth=2;ctx.lineJoin='round';ctx.lineCap='round';ctx.beginPath();
  const _n=Math.max(2,Math.ceil(data.length*prog));data.slice(0,_n).forEach((d,i)=>i?ctx.lineTo(X(i),Y(d.kg)):ctx.moveTo(X(i),Y(d.kg)));ctx.stroke();
- data.forEach((d,i)=>{ctx.fillStyle='#4d6b4f';ctx.beginPath();ctx.arc(X(i),Y(d.kg),3,0,7);ctx.fill();
+ data.forEach((d,i)=>{ctx.fillStyle=getComputedStyle(document.body).getPropertyValue('--green').trim()||'#4d6b4f';ctx.beginPath();ctx.arc(X(i),Y(d.kg),3,0,7);ctx.fill();
   if(i===0||i===data.length-1){ctx.fillStyle=getComputedStyle(document.body).getPropertyValue('--ink')||'#20241f';ctx.font='11px sans-serif';
    ctx.fillText(d.date.slice(5)+' '+d.kg,X(i)-18,h-8);}});
 }
