@@ -1,9 +1,9 @@
-import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js?v=139';
-import * as C from './calc.js?v=139';
-import {recognizeLocally,importTransformers} from './photo.js?v=139';
-import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=139';
-import {initSettings} from './settings.js?v=139';
-import {animateNumber,tweenValue,peekValue,resetValue,isAnimating,formatNum,easeOutQuart,reducedMotion,peekMetric,resetMetric,animateMetricCard,bindCountups,resetCountups} from './countup.js?v=139';
+import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js?v=140';
+import * as C from './calc.js?v=140';
+import {recognizeLocally,importTransformers} from './photo.js?v=140';
+import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=140';
+import {initSettings} from './settings.js?v=140';
+import {animateNumber,tweenValue,peekValue,resetValue,isAnimating,formatNum,easeOutQuart,reducedMotion,peekMetric,resetMetric,animateMetricCard,bindCountups,resetCountups} from './countup.js?v=140';
 const $=s=>document.querySelector(s);
 // canvas 图表字体与 CSS --font-display/--font-body 同一系统衬线栈（v114 字体统一）
 const FONT_STACK="Georgia,'Songti SC','STSong','Noto Serif SC',serif";
@@ -145,8 +145,7 @@ function computed(){
 const imbTag=imb=>imb?`<em class="imbalance lv${imb.level}" role="status" aria-label="${imb.text}">${imb.text.replace(' · ','<span class="imb-dot">·</span>')}</em>`:'';
 // v124 指标卡标签：右上角竖排两行（程度词 / 方向词），无「·」；
 // BMI 等临床文案同拆法（如 明显失衡/超重、重度失衡/体重过低），语义不变。
-const imbTagCard=imb=>{if(!imb)return'';const[a,b]=imb.text.split(' · ');
- return `<em class="imbalance imb-corner lv${imb.level}" role="status" aria-label="${imb.text}"><span class="imb-line">${a}</span><span class="imb-line">${b||''}</span></em>`};
+const imbTagCard=imb=>imb?imbTag(imb):'';
 function metric(label,value,sub,ratio=0,status='ok',cu=null,imb=null){
  // cu={key,num,dec,unit}：8 张指标卡全部走同步补间——主数值/顶部填充/百分比同帧同 progress。
  // 初始渲染写当前显示帧（首次 0），render 后由 animateMetricCard 接管续接。
@@ -157,7 +156,8 @@ function metric(label,value,sub,ratio=0,status='ok',cu=null,imb=null){
  const _attrs=cu?` data-metric="${cu.key}" data-metric-to="${cu.num}" data-metric-ratio="${ratio}" data-metric-dec="${cu.dec||0}"${cu.group?' data-metric-group="1"':''}`:'';
  const _pct=_cur?Math.round(_cur.ratio*100):Math.round(ratio*100);
  const _imb=imbTagCard(imb);
- return `<article class="metric ${status}"${_attrs} style="--p:${_fill}%"><span class="metric-head"><span class="metric-title">${label}</span><small class="pct">${_pct}%</small></span>${_imb}<b>${_v}</b><span class="metric-sub">${sub}</span></article>`}
+ const _stCls=imb?` imb-${imb.dir} lv${imb.level}`:'';
+ return `<article class="metric ${status}${_stCls}"${_attrs} style="--p:${_fill}%"><span class="metric-head"><span class="metric-title">${label}</span><small class="pct">${_pct}%</small></span><span class="metric-status">${_imb}</span><b>${_v}</b><span class="metric-sub">${sub}</span></article>`}
 function runCountups(root=document){return bindCountups(root);} // v119 通用绑定（含进度条）
 function runMetricTweens(root=document){root.querySelectorAll('[data-metric]').forEach(card=>
  animateMetricCard(card,card.dataset.metric,
@@ -170,7 +170,8 @@ function bars(rows,missing={},prefix='bar'){return rows.map(([n,v,t,u,k,imb,tLab
  const _pctBeside=true; // v130 营养素达成率百分比移名称旁；v135 膳食宝塔对照同样把百分比放类别名旁，右侧只留实际/目标+单位
  const _grp=prefix==='nutrient'; // v134 四位数千分位（1,880 kcal / 2,000 mg）
  const _pctHtml=`<small class="bar-pct${_pctBeside?' bar-pct-name':''}">${rawPct>999?'999%+':cu(key+'-pct',Math.round(rawPct))+ '%'}</small>`;
- return `<div class="bar-row"><span class="bar-name"><span class="bar-title">${n}${_pctBeside?_pctHtml:''}</span><span class="bar-imb-row">${_imb?imbTag(_imb):''}</span></span><div class="bar"><i class="${dv>dt?'over':''}" data-cu-bar="${key}-w" data-cu-bar-to="${pct}" style="--w:${_curW}%"></i></div><span class="bar-val">${cu(key+'-v',dv,dec,0,_grp)}${k&&missing[k]?'*':''} / ${tLabel||cu(key+'-t',dt,dec,0,_grp)} ${u}${_pctBeside?'':' '+_pctHtml}</span></div>`}).join('')+(Object.keys(missing).length?'<p class="muted small">* 部分食物该营养素源数据缺失，未计入（显示为下限）。</p>':'')}
+ const _barCls=[dv>dt?'over':'',_imb?`imb-${_imb.dir} lv${_imb.level}`:''].filter(Boolean).join(' ');
+ return `<div class="bar-row"><span class="bar-name"><span class="bar-title">${n}${_pctBeside?_pctHtml:''}</span><span class="bar-imb-row">${_imb?imbTag(_imb):''}</span></span><div class="bar"><i class="${_barCls}" data-cu-bar="${key}-w" data-cu-bar-to="${pct}" style="--w:${_curW}%"></i></div><span class="bar-val">${cu(key+'-v',dv,dec,0,_grp)}${k&&missing[k]?'*':''} / ${tLabel||cu(key+'-t',dt,dec,0,_grp)} ${u}${_pctBeside?'':' '+_pctHtml}</span></div>`}).join('')+(Object.keys(missing).length?'<p class="muted small">* 部分食物该营养素源数据缺失，未计入（显示为下限）。</p>':'')}
 function drawWeek(x,pd,prog=1){
  const c=$('#weekChart');if(!c.clientWidth)return;const ctx=c.getContext('2d');
  const w=c.clientWidth,h=c.clientHeight||200;c.width=w*2;c.height=h*2;ctx.scale(2,2);
@@ -225,6 +226,46 @@ function drawMacro(x,pt,prog=1,displayKcal=null){pt=pt||x.totals;
  }
 }
 function recipeNutrition(r){return C.sumEntries(r.items.map(([id,g])=>C.scaleFood(foodById(id),g)))}
+// 食物名中文优先：有 zh 别名时主名用中文、英文作副名；纯英文数据保留原名，不编造翻译。
+function foodLabel(f){
+ const en=String(f?.name||'').trim();
+ // 部分 USDA 食物 zh 是整串别名（"黑甜菜,乌甜(田)菜,..."），主名只取第一段，避免卡片被超长名撑开。
+ let zh=String(f?.zh||'').trim();
+ if(zh){const first=zh.split(/[，,、;；]/)[0].trim();if(first)zh=first;}
+ if(zh&&zh!==en)return{main:zh,sub:en};
+ return{main:en||zh||'—',sub:''};
+}
+const hasZhName=f=>/[\u4e00-\u9fff]/.test(String(f?.zh||f?.name||''));
+function recipeCardHtml(r,n,{prefix='recipe',titlePrefix='',extraTag='',extraNutrition=false}={}){
+ const ing=r.items.map(([id,g])=>{const l=foodLabel(foodById(id));return `<span class="ing-chip"><b>${esc(l.main)}</b><span>${formatNum(g,Number.isInteger(g)?0:1)}g</span></span>`}).join('');
+ const base=`${prefix}-${r.id}`;
+ return `<article class="recipe recipe-card" data-recipe-card="${r.id}">
+  <div class="rc-head"><div><h4>${esc(titlePrefix+r.name)}</h4><div class="rc-tags">${r.tags.map(t=>`<span class="tag">${esc(t)}</span>`).join('')}${extraTag}<span class="rc-time">${cu(base+'-time',r.time)} 分钟</span></div></div></div>
+  <div class="rc-metrics">
+   <div class="rc-metric rc-kcal"><span>热量</span><b>${cu(base+'-kcal',n.kcal)} <small>kcal</small></b></div>
+   <div class="rc-metric"><span>蛋白质</span><b>${cu(base+'-protein',n.protein)} <small>g</small></b></div>
+   <div class="rc-metric"><span>膳食纤维</span><b>${cu(base+'-fiber',n.fiber,1)} <small>g</small></b></div>
+   <div class="rc-metric"><span>钙</span><b>${cu(base+'-calcium',n.calcium)} <small>mg</small></b></div>
+  </div>
+  ${extraNutrition?`<div class="rc-extra"><span>铁 ${cu(base+'-iron',n.iron,1)} mg</span><span>维生素C ${cu(base+'-vitC',n.vitC)} mg</span></div>`:''}
+  <div class="rc-ingredients">${ing}</div>
+  <p class="rc-steps muted small">${esc(r.steps)}</p>
+  <button class="ghost rc-action" data-recipe="${r.id}">整份加入今日</button>
+ </article>`;
+}
+function renderMineSummary(x){
+ const el=$('#mineSummary');if(!el)return;
+ const goalMap={lose:'减脂',maintain:'维持',gain:'增肌'},actMap={sedentary:'久坐',light:'轻体力',moderate:'中体力',heavy:'重体力'};
+ const badge=$('#mineSummaryBadge');if(badge)badge.textContent=`${actMap[x.p.activity]||'轻体力'} · ${goalMap[x.p.goal]||'维持'}`;
+ const wSub=state.weightGoal?`目标 ${formatNum(state.weightGoal,1)} kg`:'未设目标体重';
+ const rows=[
+  ['每日能量',formatNum(Math.round(x.kcal),0,true),'kcal',`${actMap[x.p.activity]||'轻体力'}方案`],
+  ['蛋白质',Math.round(x.targets.proteinG),'g',`膳食纤维 ${Math.round(x.targets.fiber)} g`],
+  ['饮水',formatNum(x.targets.water,0,true),'mL',`今日已喝 ${formatNum(x.p.waterMl,0,true)} mL`],
+  ['当前体重',formatNum(x.p.weightKg,1),'kg',wSub]
+ ];
+ el.innerHTML=rows.map(([k,v,u,sub])=>`<div class="mine-summary-item"><span>${k}</span><b>${v} <small>${u}</small></b><small>${sub}</small></div>`).join('');
+}
 
 function periodRange(){
  const now=new Date(),p=state.period;let start,days,label;
@@ -257,7 +298,9 @@ function render(){
  const _sc=$('#score'),_scoreChanged=peekValue('score')!==x.score;
  animateNumber(_sc,'score',x.score,{decimals:0}); // 450ms easeOutCubic，续接/不变不触发/reduced 直接终值
  if(_scoreChanged){_sc.classList.remove('pulse');void _sc.offsetWidth;_sc.classList.add('pulse');}
- $('#verdict').innerHTML=x.totals.kcal<1?'今日还没开始记录':remain>250?`还可摄入约 ${cu('verdictRemain',remain,0,0,true)} kcal`:remain<-150?`今日已超出约 ${cu('verdictRemain',-remain,0,0,true)} kcal`:'今日能量接近目标';
+ const _scBox=_sc.closest('.score'),_band=x.score>=80?'good':x.score>=60?'mid':'low';
+ if(_scBox){_scBox.dataset.band=_band;_scBox.style.setProperty('--score-color',_band==='good'?'var(--green)':_band==='mid'?'var(--gold)':'var(--imb-1)');}
+ $('#verdict').innerHTML=x.totals.kcal<1?'今日还没开始记录':remain>250?`还可摄入约 <span class="nowrap">${cu('verdictRemain',remain,0,0,true)} kcal</span>`:remain<-150?`今日已超出约 <span class="nowrap">${cu('verdictRemain',-remain,0,0,true)} kcal</span>`:'今日能量接近目标';
  const gaps=[];if(x.totals.protein<x.targets.proteinG*.8)gaps.push('蛋白质');if(x.totals.fiber<x.targets.fiber*.8)gaps.push('膳食纤维');if((x.cat.vegetable||0)<300)gaps.push('蔬菜');if(x.totals.calcium<x.targets.calcium*.75)gaps.push('钙');
  $('#verdictSub').innerHTML=(x.totals.sodium>x.targets.sodium?`钠已超 ${formatNum(x.targets.sodium,0,true)} mg 上限，下一餐清淡些。`:'')+(gaps.length?`优先补：${gaps.join('、')}。钠 ${cu('verdictSodium',x.totals.sodium,0,0,true)} mg，糖 ${cu('verdictSugar',x.totals.sugar)} g，GL ${cu('verdictGl',x.totals.gl)}。`:'主要缺口不明显，保持食物多样。');
  const whtr=C.waistHeightRatio(x.p.waistCm,x.p.heightCm);
@@ -311,9 +354,10 @@ function render(){
  const ranked=RECIPES.filter(r=>!_recipeAvoided(r)).map(r=>{const n=recipeNutrition(r);let s=0;
    if(x.totals.protein<x.targets.proteinG)s+=Math.min(30,n.protein); if(x.totals.fiber<x.targets.fiber)s+=n.fiber*2; if(x.totals.calcium<x.targets.calcium)s+=n.calcium/20;
    if(remain>0&&n.kcal>remain)s-=20; return {r,n,s}}).sort((a,b)=>b.s-a.s).slice(0,3);
- $('#recipes').innerHTML=ranked.map(({r,n})=>`<article class="recipe"><h4>${r.name}</h4><div>${r.tags.map(t=>`<span class="tag">${t}</span>`).join('')}<span class="muted">${cu('recipe-'+r.id+'-time',r.time)} 分钟</span></div><p><b class="kcal-num">${cu('recipe-'+r.id+'-kcal',n.kcal)} <span class="unit">kcal</span></b> · 蛋白 ${cu('recipe-'+r.id+'-protein',n.protein)}g · 纤维 ${cu('recipe-'+r.id+'-fiber',n.fiber,1)}g · 钙 ${cu('recipe-'+r.id+'-calcium',n.calcium)}mg</p><p class="muted small">${r.steps}</p><button class="ghost" data-recipe="${r.id}">整份加入今日</button></article>`).join('');
+ $('#recipes').innerHTML=ranked.map(({r,n})=>recipeCardHtml(r,n,{prefix:'recipe'})).join('');
  document.querySelectorAll('[data-recipe]').forEach(btn=>btn.onclick=()=>{const r=RECIPES.find(v=>v.id===btn.dataset.recipe);const k=+($('#servings')?.value||1);r.items.forEach(([foodId,grams])=>state.entries.push({foodId,grams:Math.round(grams*k),meal:$('#mealSelect').value,date:today}));save();render();toast('食谱已加入今日'+$('#mealSelect').value);btn.classList.add('done');const _t=btn.textContent;btn.textContent='已加入 ✓';setTimeout(()=>{btn.classList.remove('done');btn.textContent=_t},1600)});
  const form=$('#profileForm');if(!form.contains(document.activeElement))Object.entries(x.p).forEach(([k,v])=>{if(form.elements[k])form.elements[k].value=v});
+ renderMineSummary(x);
  renderCustom(x);
  $('#chartTitle').textContent=pd.label+'能量';
  const note=$('#periodNote');if(note)note.innerHTML=`${cu('periodDays',pd.days)} 天 · 有记录 ${cu('periodRecorded',pd.recorded)} 天（含演示记录，可在「我的」清除）`;
@@ -372,7 +416,7 @@ let _fullLoading=false;
 // 搜索框聚焦/输入或进入记录页时再加载，首屏更快可搜。
 function loadIndexDB(){
  if(dbState!=='loading')return Promise.resolve();
- return fetch('data/foods-index.json?v=139').then(r=>r.json()).then(list=>{
+ return fetch('data/foods-index.json?v=140').then(r=>r.json()).then(list=>{
   if(dbState==='loading'){mergeFoods(_twMap(list).map(f=>({...f,source:'台湾食品营养成分资料库'})));
    dbState='index';showFoodResults($('#foodSearch').value.trim().toLowerCase());render();}
  }).catch(()=>{if(dbState==='loading'){dbState='failed';showFoodResults();render();}});
@@ -574,16 +618,19 @@ function renderCustom(x){
    .map(r=>{const n=recipeNutrition(r);return{r,n,s:matchScore(n,t)}})
    .sort((a,b)=>b.s-a.s).slice(0,3);
  // Single foods/ingredients: nutrient yield toward targets per 100 kcal.
- const foods=ALL_FOODS.filter(f=>f.kcal>=20&&f.kcal<=450&&f.category!=='fat'&&!avoided(f))
+ // 中文食物库足够时只用中文名候选，避免自动拼配菜单混进 "Broccoli raab, cooked" 这类英文数据名。
+ const _foodCand=ALL_FOODS.filter(f=>f.kcal>=20&&f.kcal<=450&&f.category!=='fat'&&!avoided(f))
    .map(f=>{const per100=100/f.kcal;
      const y=CT_KEYS.filter(k=>t[k]>0).reduce((a,k)=>a+Math.min(1,(f[k]||0)*per100/t[k]),0);
-     return{f,y}}).sort((a,b)=>b.y-a.y).slice(0,8);
+     return{f,y}});
+ const _zhCand=_foodCand.filter(o=>hasZhName(o.f));
+ const foods=(_zhCand.length>=8?_zhCand:_foodCand).sort((a,b)=>b.y-a.y).slice(0,8);
  // Greedy menu: best recipe + ingredient portions that most raise coverage
  // without blowing the calorie target by more than 10%.
  const menu=[]; let tot={kcal:0,protein:0,fiber:0,calcium:0,iron:0,vitC:0};
- const add=(label,n,foodId,grams)=>{menu.push({label,n,foodId,grams});
+ const add=(name,n,foodId,grams,isRecipe=false)=>{menu.push({name,n,foodId,grams,isRecipe});
    Object.keys(tot).forEach(k=>tot[k]+=n[k]||0);};
- if(recs.length&&coverage(recs[0].n,t)>0)add(esc(recs[0].r.name)+'（整份）',recs[0].n,recs[0].r.id,null);
+ if(recs.length&&coverage(recs[0].n,t)>0)add(recs[0].r.name,recs[0].n,recs[0].r.id,null,true);
  for(let step=0;step<4;step++){
    let best=null;
    for(const {f} of foods.slice(0,8))for(const g of [50,100,150,200]){
@@ -593,19 +640,20 @@ function renderCustom(x){
        calcium:tot.calcium+n.calcium,iron:tot.iron+n.iron,vitC:tot.vitC+n.vitC},t)-coverage(tot,t);
      if(gain>0.01&&(!best||gain>best.gain))best={f,g,n,gain};}
    if(!best)break;
-   add(`${esc(best.f.name)} ${cu('menu-'+best.f.id+'-g',best.g)}g`,best.n,best.f.id,best.g);}
+   add(foodLabel(best.f).main,best.n,best.f.id,best.g);}
  const pct=k=>t[k]>0?cu('menuPct-'+k,tot[k]/t[k]*100)+'%':'—';
+ const covKeys=['kcal',...CT_KEYS].filter(k=>(t[k]||0)>0);
  el.innerHTML=`
   <h4 class="rec-h">推荐菜单（自动拼配）</h4>
-  ${menu.length?`<article class="recipe"><p>${menu.map(m=>m.label).join(' ＋ ')}</p>
-    <p class="muted">${['kcal',...CT_KEYS].map(k=>`${CT_LABEL[k]} ${pct(k)} ${cu('menuTot-'+k,tot[k])}${CT_UNIT[k]}`).join(' · ')}</p>
-    <button class="ghost" id="addMenu">整套加入今日</button></article>`:'<p class="muted">目标太低或为 0——填上你想摄入的量，或点上方预设（补齐今日缺口等）。</p>'}
+  ${menu.length?`<article class="recipe recipe-card menu-card">
+    <div class="rc-head"><div><h4>今日搭配建议</h4><div class="rc-tags"><span class="tag">自动拼配</span><span class="rc-time">共 ${menu.length} 项</span></div></div></div>
+    <div class="rc-ingredients">${menu.map(m=>`<span class="ing-chip"><b>${esc(m.name)}</b><span>${m.isRecipe?'整份':formatNum(m.grams,0)+'g'}</span></span>`).join('')}</div>
+    <div class="rc-metrics cov">${covKeys.map(k=>`<div class="rc-metric"><span>${CT_LABEL[k]}</span><b>${pct(k)}</b><small>${cu('menuTot-'+k,tot[k],k==='protein'||k==='fiber'?1:0)} ${CT_UNIT[k]} / ${formatNum(t[k],Number.isInteger(t[k])?0:1)}</small></div>`).join('')}</div>
+    <button class="ghost rc-action" id="addMenu">整套加入今日</button></article>`:'<p class="muted">目标太低或为 0——填上你想摄入的量，或点上方预设（补齐今日缺口等）。</p>'}
   <h4 class="rec-h">最匹配的食谱</h4>
-  ${recs.map(({r,n,s})=>`<article class="recipe"><h4>${r.name} <span class="tag">匹配 ${cu('custom-'+r.id+'-match',Math.max(0,s*100))}%</span></h4>
-    <p><b class="kcal-num">${cu('custom-'+r.id+'-kcal',n.kcal)} <span class="unit">kcal</span></b> · 蛋白 ${cu('custom-'+r.id+'-protein',n.protein)}g · 纤维 ${cu('custom-'+r.id+'-fiber',n.fiber,1)}g · 钙 ${cu('custom-'+r.id+'-calcium',n.calcium)}mg · 铁 ${cu('custom-'+r.id+'-iron',n.iron,1)}mg · 维C ${cu('custom-'+r.id+'-vitC',n.vitC)}mg</p>
-    <p class="muted small">${r.steps}</p><button class="ghost" data-recipe="${r.id}">整份加入今日</button></article>`).join('')}
+  ${recs.map(({r,n,s})=>recipeCardHtml(r,n,{prefix:'custom',extraTag:`<span class="tag rc-match">匹配 ${cu('custom-'+r.id+'-match',Math.max(0,s*100))}%</span>`,extraNutrition:true})).join('')}
   <h4 class="rec-h">高收益食物 / 原料（每 100 kcal 补得最多）</h4>
-  <div class="food-hits">${foods.map(({f})=>`<button class="ghost food-hit" data-ing="${esc(f.id)}"><span class="fh-name">${esc(f.name)}</span><span class="fh-meta">蛋白 ${cun('ing-'+f.id+'-protein',f.protein)}g · 纤维 ${cun('ing-'+f.id+'-fiber',f.fiber)}g · 钙 ${cun('ing-'+f.id+'-calcium',f.calcium,0)}mg /100g</span></button>`).join('')}</div>`;
+  <div class="food-hits">${foods.map(({f})=>{const l=foodLabel(f);return `<button class="ghost food-hit" data-ing="${esc(f.id)}"><span class="fh-name">${esc(l.main)}${l.sub?`<small class="fh-en">${esc(l.sub)}</small>`:''}</span><span class="fh-meta">蛋白 ${cun('ing-'+f.id+'-protein',f.protein)}g · 纤维 ${cun('ing-'+f.id+'-fiber',f.fiber)}g · 钙 ${cun('ing-'+f.id+'-calcium',f.calcium,0)}mg /100g</span></button>`}).join('')}</div>`;
  bindCountups(el);
  const addMenu=$('#addMenu');
  if(addMenu)addMenu.onclick=()=>{const k=+($('#servings')?.value||1),meal=$('#mealSelect').value;
@@ -777,7 +825,8 @@ const SORTABLE_CONTAINERS=[
  {sel:'#todayModules',key:'nutriscope-order-v3',legacy:'nutriscope-order-v2'},
  {sel:'#logModules',key:'nutriscope-log-order-v2',legacy:'nutriscope-log-order-v1'},
  {sel:'#recipesModules',key:'nutriscope-recipes-order-v1'},
- {sel:'#mineModules',key:'nutriscope-mine-order-v1'}
+ {sel:'#mineModules',key:'nutriscope-mine-order-v1'},
+ {sel:'#panel-settings',key:'nutriscope-settings-order-v1'}
 ];
 const SORT_IGNORE='button,a,input,textarea,select,option,label,video,audio,[contenteditable="true"],.collapse-btn';
 function initSortable(container,storageKey,legacyKey){
@@ -790,7 +839,8 @@ function initSortable(container,storageKey,legacyKey){
   if(!saved)return;
   const list=items(),map=new Map(list.map(el=>[el.dataset.sortId,el])),order=[];
   saved.forEach(id=>{if(map.has(id)&&!order.includes(id))order.push(id)});
-  list.forEach(el=>{if(!order.includes(el.dataset.sortId))order.push(el.dataset.sortId)});
+  // v140 新增“目标摘要”卡：老用户旧顺序里没有 summary，补在“我的”首位而不是排到末尾。
+  list.forEach(el=>{const id=el.dataset.sortId;if(!order.includes(id)){if(storageKey==='nutriscope-mine-order-v1'&&id==='summary')order.unshift(id);else order.push(id)}});
   order.forEach(id=>container.appendChild(map.get(id)));
  }
  function save(){lsSet(storageKey,JSON.stringify(items().map(el=>el.dataset.sortId)));}
@@ -1182,12 +1232,9 @@ $('#weekBtn').onclick=()=>{
  const picks=days.map((d,i)=>pool[(i+wk)%pool.length]);
  const shop={};
  picks.forEach(r=>r.items.forEach(([id,g])=>{shop[id]=(shop[id]||0)+g}));
- $('#weekMenu').innerHTML=picks.map((r,i)=>{const n=recipeNutrition(r);
-  return `<article class="recipe"><h4>${days[i]} · ${r.name}</h4>
-   <p><b class="kcal-num">${cu('week-'+r.id+'-kcal',n.kcal)} <span class="unit">kcal</span></b> · 蛋白 ${cu('week-'+r.id+'-protein',n.protein)}g · 纤维 ${cu('week-'+r.id+'-fiber',n.fiber,1)}g · 钙 ${cu('week-'+r.id+'-calcium',n.calcium)}mg</p>
-   <button class="ghost" data-recipe="${r.id}">整份加入今日</button></article>`}).join('')+
-  `<p class="muted small">菜单按食谱轮换生成，营养为原料估算；忌口食物请自行替换。</p><h4 class="rec-h">一周购物清单</h4><p class="muted">${Object.entries(shop)
-   .map(([id,g])=>`${esc(foodById(id).name)} ${cu('shop-'+id,g)}g`).join(' · ')}</p>`;
+ $('#weekMenu').innerHTML=picks.map((r,i)=>recipeCardHtml(r,recipeNutrition(r),{prefix:'week',titlePrefix:days[i]+' · '})).join('')+
+  `<p class="muted small">菜单按食谱轮换生成，营养为原料估算；忌口食物请自行替换。</p><h4 class="rec-h">一周购物清单</h4><div class="rc-ingredients shop-list">${Object.entries(shop)
+   .map(([id,g])=>`<span class="ing-chip"><b>${esc(foodLabel(foodById(id)).main)}</b><span>${cu('shop-'+id,g)}g</span></span>`).join('')}</div>`;
  bindCountups($('#weekMenu'));
  document.querySelectorAll('#weekMenu [data-recipe]').forEach(btn=>btn.onclick=()=>{
   const r=RECIPES.find(v=>v.id===btn.dataset.recipe),k=+($('#servings')?.value||1),meal=$('#mealSelect').value;
@@ -1696,7 +1743,7 @@ $('#foodSearch').addEventListener('input',()=>{_kbdIdx=-1});
 (function(){const dock=document.querySelector('.tabbar');if(!dock||!window.visualViewport)return;
  const pin=()=>{if(innerWidth>1023){dock.style.bottom='';return}
   const vv=visualViewport;const gap=Math.max(0,innerHeight-(vv.offsetTop+vv.height));
-  dock.style.bottom=(gap+10)+'px'};
+  dock.style.bottom=(gap+6)+'px'};
  visualViewport.addEventListener('resize',pin);visualViewport.addEventListener('scroll',pin);
  addEventListener('resize',pin);pin();})();
 

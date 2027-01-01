@@ -5,7 +5,7 @@
 <meta name="description" content="本地优先、开源的营养管理仪表盘：指标公式、趋势图、食谱推荐与拍照估算。">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='10' fill='%23b5502a'/%3E%3Crect x='7' y='7' width='86' height='86' rx='6' fill='none' stroke='%23fbf8f0' stroke-opacity='.45' stroke-width='2'/%3E%3Ctext x='50' y='45' font-size='37' text-anchor='middle' fill='%23fbf8f0' font-family='serif' font-weight='700'%3E%E9%A3%9F%3C/text%3E%3Ctext x='50' y='82' font-size='37' text-anchor='middle' fill='%23fbf8f0' font-family='serif' font-weight='700'%3E%E8%A1%A1%3C/text%3E%3C/svg%3E">
-<link rel="apple-touch-icon" sizes="180x180" href="assets/icons/icon-180.png?v=139">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/icons/icon-180.png?v=140">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta property="og:site_name" content="食衡 NutriScope"><meta property="og:locale" content="zh_CN">
 <meta property="og:title" content="食衡 NutriScope · 本地营养仪表盘">
@@ -15,8 +15,8 @@
 <meta name="apple-mobile-web-app-title" content="食衡"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#f4efe4"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#171a16">
 <link rel="preconnect" href="https://world.openfoodfacts.org">
 <link rel="preconnect" href="https://api.nal.usda.gov">
-<script src="js/theme-init.js?v=139"></script>
-<link rel="stylesheet" href="css/style.css?v=139">
+<script src="js/theme-init.js?v=140"></script>
+<link rel="stylesheet" href="css/style.css?v=140">
 </head><body>
 <a class="skip-link" href="#todayWrap">跳到主要内容</a>
 <header class="top">
@@ -24,7 +24,7 @@
 </header>
 <main id="main">
   <div id="todayWrap" data-page="today" role="tabpanel" aria-label="今日" tabindex="-1">
-    <div id="demoBanner" class="demo-banner" hidden><span>当前含<b>演示记录</b>（2026-11-01 至 2027-01-01 共 62 天，让今日/周/月/自定义视图有数据），你的真实记录不受影响。</span><span><button id="demoInject2" class="ghost small-btn">重新注入</button> <button id="demoClear2" class="ghost small-btn">清除演示</button> <button id="demoDismiss" class="ghost small-btn">知道了</button></span></div>
+    <div id="demoBanner" class="demo-banner" hidden><span class="demo-dot" aria-hidden="true"></span><span class="demo-text">当前含演示记录 · 62 天 · 不动真实记录</span><span class="demo-actions"><button id="demoClear2" class="ghost small-btn">清除</button><button id="demoDismiss" class="ghost small-btn">知道了</button></span></div>
     <div class="today-tools">
       <div class="period-bar" role="group" aria-label="统计周期">
         <button data-period="today" aria-pressed="true">今日</button><button data-period="week">本周</button><button data-period="month">本月</button><button data-period="custom">自定义</button>
@@ -56,8 +56,10 @@
     </div>
   </div>
   <section id="panel-log" data-page="log" role="tabpanel" aria-label="记录" tabindex="-1">
-    <div class="today-tools log-tools">
-      <span class="log-page-label">记录</span>
+    <div class="page-head">
+      <span class="kicker">记录</span>
+      <h2>记录一餐</h2>
+      <p class="muted small">拍照、搜索或快速选，三步记完</p>
     </div>
     <div id="logModules">
     <article class="panel module log-module" data-log-module="photo" data-sort-id="photo" data-label="拍照估算">
@@ -158,17 +160,27 @@
 
   <section class="grid two">
     <article id="panel-recipes" data-page="recipes" role="tabpanel" aria-label="食谱" tabindex="-1">
+    <div class="page-head">
+      <span class="kicker">食谱</span>
+      <h2>今天吃什么</h2>
+      <p class="muted small">按你的目标和今日缺口，自动排好优先顺序</p>
+    </div>
     <div id="recipesModules">
     <section class="panel module r-module" data-sort-id="targets" data-label="按我的目标推荐">
       <div class="panel-head"><h3>按我的目标推荐</h3><span class="muted">填你想摄入的量</span></div>
       <div class="target-grid" id="targetForm">
         <label>热量 kcal<input type="number" min="0" data-ct="kcal" max="4000" inputmode="numeric"></label>
         <label>蛋白质 g<input type="number" min="0" data-ct="protein" max="2000" inputmode="numeric"></label>
-        <label>膳食纤维 g<input type="number" min="0" data-ct="fiber" max="2000" inputmode="numeric"></label>
-        <label>钙 mg<input type="number" min="0" data-ct="calcium" max="2000" inputmode="numeric"></label>
-        <label>铁 mg<input type="number" min="0" data-ct="iron" max="2000" inputmode="numeric"></label>
-        <label>维生素C mg<input type="number" min="0" data-ct="vitC" max="2000" inputmode="numeric"></label>
       </div>
+      <details class="target-more">
+        <summary>更多营养素目标 <span class="muted small">纤维 · 钙 · 铁 · 维C</span></summary>
+        <div class="target-grid">
+          <label>膳食纤维 g<input type="number" min="0" data-ct="fiber" max="2000" inputmode="numeric"></label>
+          <label>钙 mg<input type="number" min="0" data-ct="calcium" max="2000" inputmode="numeric"></label>
+          <label>铁 mg<input type="number" min="0" data-ct="iron" max="2000" inputmode="numeric"></label>
+          <label>维生素C mg<input type="number" min="0" data-ct="vitC" max="2000" inputmode="numeric"></label>
+        </div>
+      </details>
       <div class="form-row">
         <button class="ghost" data-preset="gap">补齐今日缺口</button>
         <button class="ghost" data-preset="protein">高蛋白一餐</button>
@@ -195,7 +207,19 @@
   </section>
 
   <section id="panel-mine" data-page="mine" role="tabpanel" aria-label="我的" tabindex="-1">
+  <div class="page-head">
+    <span class="kicker">我的</span>
+    <h2>目标与档案</h2>
+    <p class="muted small">参数只存本机浏览器，长按模块可调整顺序</p>
+  </div>
   <div id="mineModules">
+  <section class="panel module m-module mine-summary" data-sort-id="summary" data-label="目标摘要">
+    <div class="mine-summary-top">
+      <div><span class="kicker">当前方案</span><h3>目标摘要</h3></div>
+      <span class="tag" id="mineSummaryBadge">—</span>
+    </div>
+    <div class="mine-summary-grid" id="mineSummary"></div>
+  </section>
   <section class="panel module m-module" data-sort-id="profile" data-label="个人参数">
     <div class="panel-head"><h3>个人参数</h3><span class="muted">只存本机浏览器</span></div>
     <form id="profileForm" class="profile">
@@ -248,12 +272,12 @@
 
   <section class="panel" id="panel-settings" data-page="settings" role="region" aria-label="设置" tabindex="-1">
     <div class="settings-top"><button id="settingsBack" class="ghost settings-back" type="button" aria-label="返回我的">‹ 返回</button><h3 class="settings-title">设置</h3><span class="muted small" id="settingsVersion"></span></div>
-    <div class="settings-group"><div class="panel-head section-gap"><h3>外观</h3><span class="muted">默认跟随系统</span></div>
+    <div class="settings-group" data-sort-id="appearance" data-label="外观"><div class="panel-head section-gap"><h3>外观</h3><span class="muted">默认跟随系统</span></div>
 <div class="theme-seg" role="group" aria-label="主题">
       <button type="button" data-theme-pref="system" aria-pressed="true">跟随系统</button><button type="button" data-theme-pref="light" aria-pressed="false">浅色</button><button type="button" data-theme-pref="dark" aria-pressed="false">深色</button>
     </div>
     </div>
-    <div class="settings-group"><div class="panel-head section-gap"><h3>偏好与提醒</h3><span class="muted">忌口 · 提醒 · 安装</span></div>
+    <div class="settings-group" data-sort-id="preferences" data-label="偏好与提醒"><div class="panel-head section-gap"><h3>偏好与提醒</h3><span class="muted">忌口 · 提醒 · 安装</span></div>
 <div class="panel-head section-gap"><h3>忌口 / 过敏</h3><span class="muted">推荐时避开</span></div>
     <div class="form-row"><input id="avoidInput" aria-label="忌口食物" placeholder="如：虾 花生 牛奶（空格分隔）" style="flex:1">
     <button id="avoidBtn" class="ghost">保存</button></div>
@@ -267,7 +291,7 @@
 <div class="panel-head section-gap"><h3>安装到主屏幕</h3><button id="installBtn" class="ghost small-btn">安装</button></div>
     <p id="installNote" class="muted small">iPhone：浏览器分享按钮 → 添加到主屏幕。安卓/电脑 Chrome/Edge：点上方安装。</p>
     </div>
-    <div class="settings-group"><div class="panel-head section-gap"><h3>数据与云备份</h3><span class="muted">同步 · 导出 / 导入 · API Key</span></div>
+    <div class="settings-group" data-sort-id="data" data-label="数据与云备份"><div class="panel-head section-gap"><h3>数据与云备份</h3><span class="muted">同步 · 导出 / 导入 · API Key</span></div>
 <div class="panel-head section-gap"><h3>多设备同步</h3><span class="muted">同步码复制到另一台设备</span></div>
     <div class="form-row">
       <button id="syncOut" class="ghost">生成同步码</button>
@@ -286,12 +310,12 @@
     <div class="form-row"><input id="usdaKey" aria-label="USDA API Key" autocomplete="off" placeholder="留空用 DEMO_KEY（限流）；自己的 key 在 api.data.gov 免费申请" style="flex:1">
     <button id="usdaKeyBtn" class="ghost">保存</button></div>
     </div>
-    <div class="settings-group"><div class="panel-head section-gap"><h3>演示数据</h3><span class="muted">不碰真实记录</span></div>
+    <div class="settings-group" data-sort-id="demo" data-label="演示数据"><div class="panel-head section-gap"><h3>演示数据</h3><span class="muted">不碰真实记录</span></div>
 <div class="form-row"><button id="injectDemo" class="ghost">注入演示数据</button><button id="clearDemo" class="ghost">清除演示记录</button></div>
     <p class="muted small">演示数据覆盖 2026-11-01 至 2027-01-01 共 62 天、992 条（早/午/晚/加餐），末日约 1800–2000 kcal；实际今日晚于 2027-01-01 时今日页按实际今日，自定义区间可选 2026-11-01 至 2027-01-01 看全程。重复注入会先清掉旧演示，真实记录不受影响。</p>
     
         </div>
-    <div class="settings-group"><div class="panel-head section-gap"><h3>更多工具</h3><span class="muted">低频功能收在这里</span></div>
+    <div class="settings-group" data-sort-id="tools" data-label="更多工具"><div class="panel-head section-gap"><h3>更多工具</h3><span class="muted">低频功能收在这里</span></div>
 <details class="fold"><summary>奶茶热量计算</summary><div class="panel-head" style="display:none"><h3>奶茶热量</h3><span class="muted">隐形热量</span></div>
     <div class="form-row">
       <select id="teaSize" aria-label="奶茶杯型"><option value="350">中杯</option><option value="500">大杯</option></select>
@@ -312,7 +336,7 @@
       </div>
       <p class="muted small">增肌吃不下时优先液体蛋白（牛奶/酸奶），单顿别硬塞；加餐间隔 2.5-3 小时。</p></details>
     </div>
-    <div class="settings-group"><div class="panel-head section-gap"><h3>关于</h3><span class="muted"><span class="brand-name">食衡</span> NutriScope</span></div>
+    <div class="settings-group" data-sort-id="about" data-label="关于"><div class="panel-head section-gap"><h3>关于</h3><span class="muted"><span class="brand-name">食衡</span> NutriScope</span></div>
     <p class="muted small">本地优先、开源的营养管理仪表盘，数据默认不出本机。版本 <span id="aboutVersion">—</span>。</p>
     <p class="muted small"><a href="https://github.com/PanYQ136/nutriscope-dashboard" target="_blank" rel="noopener">GitHub 开源仓库</a> · 公式与来源见仓库 docs/</p>
 <p class="muted small">成人一般健康人群的规划工具，不替代医生/注册营养师建议。孕期、儿童、肾病、糖尿病用药等情况请先咨询专业人员。</p>
@@ -322,9 +346,9 @@
 <footer><span class="brand-name">食衡</span> NutriScope · 数据默认不出本机 · <a href="https://github.com/PanYQ136/nutriscope-dashboard" target="_blank" rel="noopener">GitHub 开源仓库</a> · 公式与来源见仓库 docs/</footer>
 <div id="reorderHint" class="reorder-hint" hidden role="dialog" aria-modal="true" aria-labelledby="reorderHintTitle">
   <div class="reorder-hint-card">
-    <div class="reorder-hint-icon" aria-hidden="true"><span>☰</span></div>
+    <div class="reorder-hint-icon" aria-hidden="true"><svg viewBox="0 0 64 64"><rect x="7" y="8" width="31" height="11" rx="3.5"/><rect x="7" y="26" width="31" height="11" rx="3.5"/><rect x="7" y="44" width="31" height="11" rx="3.5"/><path d="M52 15v9M49 18l3-3 3 3M52 49V34M49 37l3-3 3 3"/><circle cx="52" cy="32" r="5.5"/></svg></div>
     <h3 id="reorderHintTitle">长按模块可调整顺序</h3>
-    <p>长按任意模块约半秒，再上下拖动即可重新排序；松手自动保存，短按仍然正常使用。</p>
+    <p>长按任意模块约半秒，再上下拖动即可重新排序（设置页分组同样支持）；松手自动保存，短按仍然正常使用。</p>
     <button id="reorderHintOk" class="primary" type="button">知道了</button>
   </div>
 </div>
@@ -334,5 +358,5 @@
   <button data-tab="recipes" role="tab" aria-controls="panel-recipes" aria-label="食谱"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>食谱</button>
   <button data-tab="mine" role="tab" aria-controls="panel-mine" aria-label="我的"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>我的</button>
 </nav>
-<script type="module" src="js/app.js?v=139"></script>
+<script type="module" src="js/app.js?v=140"></script>
 </body></html>
