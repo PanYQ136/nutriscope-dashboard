@@ -1,7 +1,8 @@
-import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js?v=110';
-import * as C from './calc.js?v=110';
-import {recognizeLocally,importTransformers} from './photo.js?v=110';
-import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=110';
+import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js?v=111';
+import * as C from './calc.js?v=111';
+import {recognizeLocally,importTransformers} from './photo.js?v=111';
+import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=111';
+import {initSettings} from './settings.js?v=111';
 const $=s=>document.querySelector(s);
 // localStorage 读写全走 try/catch：隐私模式/配额满/旧 WebKit 抛错不中断功能（主题尤其）。
 const lsGet=k=>{try{return localStorage.getItem(k)}catch{return null}};
@@ -499,11 +500,12 @@ applyOrder();
 // Mobile bottom-tab navigation (desktop keeps the full dashboard).
 function setTab(tab,opts={}){
   document.body.dataset.tab=tab;
-  document.querySelectorAll('.tabbar button').forEach(b=>{const on=b.dataset.tab===tab;
+  const navTab=tab==='settings'?'mine':tab; // 设置是「我的」的二级页，Dock 高亮仍归「我的」
+  document.querySelectorAll('.tabbar button').forEach(b=>{const on=b.dataset.tab===navTab;
    b.classList.toggle('active',on);b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1});
   if(opts.focus){const btn=document.querySelector(`.tabbar button[data-tab="${tab}"]`);
    if(btn)setTimeout(()=>btn.focus({preventScroll:true}),60);}
-  lsSet('nutriscope-tab',tab);
+  lsSet('nutriscope-tab',navTab); // 设置页不作为恢复页，刷新回「我的」
   document.body.classList.remove('page-enter');void document.body.offsetWidth;document.body.classList.add('page-enter');
   setTimeout(()=>document.body.classList.remove('page-enter'),450);
   scrollTo({top:0,behavior:'instant'});
@@ -511,6 +513,7 @@ function setTab(tab,opts={}){
   else{const t0=performance.now();const step=t=>{const k=Math.min(1,(t-t0)/700);drawWeight(1-Math.pow(1-k,3));if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step);}}
 }
 document.querySelectorAll('.tabbar button').forEach(b=>b.onclick=()=>{if(typeof stopScan==='function')stopScan();setTab(b.dataset.tab)});
+initSettings(setTab);
 setTab(new URLSearchParams(location.search).get('tab')||lsGet('nutriscope-tab')||'today');
 {const d=new Date();$('#todayLabel').textContent=`${d.getFullYear()} 年 ${d.getMonth()+1} 月 ${d.getDate()} 日 · 星期${'日一二三四五六'[d.getDay()]}`;const hr=d.getHours();$('#mealSelect').value=hr<10?'早餐':hr<15?'午餐':hr<21?'晚餐':'加餐';}
 
@@ -1028,6 +1031,7 @@ document.addEventListener('keydown',e=>{
   e.preventDefault();$('#foodSearch').value='';syncSearchClear();showFoodResults('');return}
  if(/INPUT|TEXTAREA|SELECT/.test(tag)||e.metaKey||e.ctrlKey||e.altKey)return;
  const tabs=['today','log','recipes','mine'],cur=tabs.indexOf(document.body.dataset.tab);
+ if(cur<0)return; // 设置二级页内不响应数字/方向切页，Esc 或返回退出
  if(e.key==='/'){e.preventDefault();setTab('log');setTimeout(()=>$('#foodSearch').focus(),50);return}
  if(/BUTTON|A|SUMMARY/.test(tag))return;
  if(e.key>='1'&&e.key<='4')setTab(tabs[+e.key-1],{focus:true});

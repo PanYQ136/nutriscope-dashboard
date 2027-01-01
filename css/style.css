@@ -1253,3 +1253,32 @@ html[data-theme-pref="dark"]{color-scheme:dark}
  /* 跟随系统且系统切回浅色时，盖掉 theme-init 可能残留的深色内联底色 */
  html[data-theme-pref="system"]{background-color:#f4efe4!important;color-scheme:light}
 }
+
+/* ===== 设置二级页（v111）：「我的」底部入口 + 分组收纳 ===== */
+body[data-tab="settings"] main [data-page="settings"]{display:block!important}
+[data-page="settings"]{max-width:980px;margin-left:auto;margin-right:auto}
+[data-page="settings"] .panel-head h3{font-size:var(--fs-md)}
+.settings-entry{display:flex;align-items:center;gap:14px;width:100%;margin-top:36px;
+  padding:16px 18px;min-height:64px;text-align:left;cursor:pointer;
+  background:var(--card);color:var(--ink);border:1px solid var(--line);
+  border-radius:var(--r-panel);font:inherit}
+.settings-entry svg{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.settings-entry-text{display:flex;flex-direction:column;gap:2px;min-width:0}
+.settings-entry-text strong{font-size:17px;letter-spacing:.02em}
+.settings-entry-arrow{margin-left:auto;font-size:22px;color:var(--muted);flex:none}
+@media(hover:hover){.settings-entry:hover{border-color:var(--line-strong)}}
+.settings-entry:active{transform:scale(.995)}
+.settings-top{display:flex;align-items:center;gap:14px;border-bottom:1px solid var(--line);
+  padding-bottom:12px;margin-bottom:8px}
+.settings-back{min-height:44px;padding:8px 14px}
+.settings-title{margin:0;font-size:22px;letter-spacing:.02em}
+.settings-top .muted{margin-left:auto}
+.settings-group>.panel-head.section-gap{margin-top:32px}
+.settings-group:first-of-type>.panel-head.section-gap{margin-top:20px}
+.settings-group .panel-head.section-gap{margin-top:24px}
+@media(max-width:640px){
+  .settings-entry{padding:14px 16px}
+  .settings-entry-text .small{white-space:normal}
+}
+.settings-group>.panel-head:first-child{border-bottom:2px solid var(--line-strong)}
+.settings-group>.panel-head:first-child h3{font-size:19px}
