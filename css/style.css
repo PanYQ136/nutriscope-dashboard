@@ -1451,3 +1451,16 @@ body.first-load .bar i,.module.animating .bar i{animation:barGrow .6s cubic-bezi
 .metric::before{transition:none}
 body.first-load .metric::before,.module.animating .metric::before{animation:none}
 .metric .pct{font-variant-numeric:tabular-nums lining-nums}
+
+/* v119 全站数字补间：营养素/宝塔条宽由 JS 与数值同帧写入 --w，
+   关掉 CSS transition 与首载/展开 barGrow，避免双跑不同步；
+   hero 填充同理与评分数字同帧。数字一律 tabular-nums 等宽不抖。 */
+.bar i{transition:background var(--dur) var(--ease)}
+body.first-load .bar i,.module.animating .bar i{animation:none}
+.hero::before{transition:none}
+body.first-load .hero::before{animation:none}
+.bar-pct{color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums lining-nums}
+#todayModules .bar-row{grid-template-columns:64px 1fr 128px}
+@media(max-width:540px){#todayModules .bar-row{grid-template-columns:56px 1fr 122px}}
+/* v119 指标卡小字里的补间数字保持行内，不被 .metric span 的 block 拆行 */
+#todayModules .metric .cu-num{display:inline;font-size:inherit;line-height:inherit}

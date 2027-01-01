@@ -205,3 +205,66 @@ test('countup 折叠展开重置：resetMetric 后从 0 重滚且三者同步（
   {duration:450,onUpdate:f=>red.push(f),...env,_reduced:()=>true});
  assert.equal(red.length,1);assert.equal(red[0].value,91);assert.equal(red[0].pct,136);
 });
+
+test('countup v119 通用绑定：data-cu/data-cu-bar/排除规则/重置重滚/单调度',async()=>{
+ const U=await import('../js/countup.js');
+ let now=0,queue=new Map(),seq=0;
+ const env={_now:()=>now,_raf:cb=>{const id=++seq;queue.set(id,cb);return id},
+  _cancel:id=>queue.delete(id),_reduced:()=>false};
+ const step=ms=>{now+=ms;const cbs=[...queue.values()];queue.clear();cbs.forEach(cb=>cb());};
+ const el=(dataset,tagName='SPAN',closest=null)=>({dataset,tagName,textContent:'',
+  style:{props:{},setProperty(k,v){this.props[k]=v}},
+  classList:{add(){}},closest:sel=>closest});
+ const num=el({cu:'g1',cuTo:'1822',cuDec:'0'});
+ const pct=el({cu:'g1pct',cuTo:'97',cuDec:'0'});
+ const bar=el({cuBar:'g1w',cuBarTo:'97'},'I');
+ const input=el({cu:'bad1',cuTo:'150'},'INPUT');            // 输入框排除
+ const stat=el({cu:'bad2',cuTo:'2027',cuStatic:''});        // 日期/版本标记排除
+ const inStatic=el({cu:'bad3',cuTo:'5'},'SPAN',{});         // 静态子树排除
+ const sr=el({cu:'bad4',cuTo:'5'},'SPAN',{});               // sr-only 表排除
+ const canvas=el({cu:'bad5',cuTo:'5'},'CANVAS');            // 坐标轴排除
+ const root={querySelectorAll:sel=>sel==='[data-cu]'
+   ?[num,pct,input,stat,inStatic,sr,canvas]:sel==='[data-cu-bar]'?[bar]:[]};
+ const bound=U.bindCountups(root,env);
+ assert.deepEqual(bound,{numbers:2,bars:1},'只绑数据数字与进度条');
+ assert.equal(queue.size,1,'大量数字共用单一 rAF 调度');
+ assert.equal(U.activeTweenCount(),3);
+ step(225); // 半程 easeOutCubic progress=.875，三者同进度
+ assert.equal(num.textContent,'1594'); // 1822*.875=1594.25
+ assert.equal(pct.textContent,'85');   // 97*.875=84.875
+ assert.ok(Math.abs(parseFloat(bar.style.props['--w'])-97*.875)<1e-9);
+ step(225);
+ assert.equal(num.textContent,'1822');assert.equal(pct.textContent,'97');
+ assert.equal(bar.style.props['--w'],'97%');
+ assert.equal(queue.size,0);assert.equal(U.activeTweenCount(),0);
+ // 值没变重绑：立即写终值、不排帧
+ U.bindCountups(root,env);assert.equal(queue.size,0);
+ assert.equal(num.textContent,'1822');
+ // 变化续接：目标改 2000，从当前 1822 补间不跳回 0
+ num.dataset.cuTo='2000';U.bindCountups(root,env);
+ step(16);const v=+num.textContent;
+ assert.ok(v>1822&&v<2000,`续接 ${v}`);
+ step(500);assert.equal(num.textContent,'2000');
+ // 折叠展开重置：全部回 0 帧，再绑从 0 重滚
+ const reset=U.resetCountups(root);
+ assert.deepEqual(reset,{numbers:2,bars:1,metrics:0});
+ assert.equal(num.textContent,'0');assert.equal(pct.textContent,'0');
+ assert.equal(bar.style.props['--w'],'0%');
+ assert.equal(U.peekValue('g1'),0);
+ U.bindCountups(root,env);
+ step(225);assert.equal(num.textContent,'1750'); // 2000*.875，从 0 重滚
+ step(225);assert.equal(num.textContent,'2000');
+ // reduced-motion：直达终值不排帧
+ const num2=el({cu:'g2',cuTo:'25.8',cuDec:'1'});
+ const root2={querySelectorAll:sel=>sel==='[data-cu]'?[num2]:[]};
+ U.bindCountups(root2,{...env,_reduced:()=>true});
+ assert.equal(num2.textContent,'25.8');assert.equal(queue.size,0);
+ // parseCuSpec 排除与非法值
+ assert.equal(U.parseCuSpec(input),null);
+ assert.equal(U.parseCuSpec(stat),null);
+ assert.equal(U.parseCuSpec(canvas),null);
+ assert.equal(U.parseCuSpec(el({cu:'x',cuTo:'abc'})),null);
+ assert.deepEqual(U.parseCuSpec(el({cu:'x',cuTo:'0.48',cuDec:'2',cuDelay:'40'})),
+  {key:'x',to:.48,decimals:2,delay:40});
+ assert.equal(U.parseCuBarSpec(el({cuBar:'b',cuBarTo:'136'})).to,100); // 条钳制满格
+});
