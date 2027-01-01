@@ -56,3 +56,41 @@ test('period tab label follows selected period',()=>{
  assert.deepEqual(C.periodTabLabel({}).lines,['今日']);
  assert.deepEqual(C.periodTabLabel({type:'bogus'}).lines,['今日']);
 });
+test('countup easing/interpolate/format',async()=>{
+ const U=await import('../js/countup.js');
+ assert.equal(U.easeOutCubic(0),0);assert.equal(U.easeOutCubic(1),1);
+ assert.ok(Math.abs(U.easeOutCubic(.5)-.875)<1e-9);
+ assert.ok(Math.abs(U.easeOutQuart(.5)-.9375)<1e-9);
+ assert.equal(U.interpolate(100,200,.25),125);
+ assert.equal(U.interpolate(200,100,.5),150); // 递减同样补间
+ assert.equal(U.formatNum(1942.6,0),'1943');
+ assert.equal(U.formatNum(70,1),'70.0');assert.equal(U.formatNum(70.25,1),'70.3');
+ assert.equal(U.formatNum(NaN,0),'0');
+});
+test('countup tween续接/不变不触发/错峰',async()=>{
+ const U=await import('../js/countup.js');
+ // 假时钟+假 rAF 手动驱动
+ let now=0,queue=new Map(),seq=0;
+ const env={_now:()=>now,_raf:cb=>{const id=++seq;queue.set(id,cb);return id},
+  _cancel:id=>queue.delete(id)};
+ const step=ms=>{now+=ms;const cbs=[...queue.values()];queue.clear();cbs.forEach(cb=>cb());};
+ const seen=[];const onUpdate=v=>seen.push(v);
+ U.tweenValue('t1',100,{duration:450,onUpdate,...env});
+ step(225);const mid=seen.at(-1);
+ assert.ok(mid>80&&mid<100,`mid ${mid}`); // easeOutCubic 半程约 87.5
+ // 中途改目标 200：从当前显示值续接，不跳回 0
+ U.tweenValue('t1',200,{duration:450,onUpdate,...env});
+ step(16);assert.ok(seen.at(-1)>=mid&&seen.at(-1)<200,`续接 ${seen.at(-1)} >= ${mid}`);
+ step(500);assert.equal(seen.at(-1),200);
+ // 值没变：立即写终值且不排动画帧
+ const n=seen.length;U.tweenValue('t1',200,{duration:450,onUpdate,...env});
+ assert.equal(seen.length,n+1);assert.equal(queue.size,0);
+ // 错峰 delay：等待期保持起始值
+ const seen2=[];U.tweenValue('t2',80,{duration:450,delay:80,onUpdate:v=>seen2.push(v),...env});
+ step(40);assert.equal(seen2.length,0);
+ step(600);assert.equal(seen2.at(-1),80);
+ // 递减
+ const seen3=[];U.tweenValue('t1',50,{duration:450,onUpdate:v=>seen3.push(v),...env});
+ step(225);assert.ok(seen3.at(-1)<200&&seen3.at(-1)>50);
+ step(300);assert.equal(seen3.at(-1),50);
+});

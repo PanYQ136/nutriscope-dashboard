@@ -1438,3 +1438,10 @@ button,input,select,textarea,label,.tag,.small,.muted,.tabbar button,
  font-family:var(--font-body)}
 input::placeholder,textarea::placeholder{font-family:var(--font-body)}
 strong,b{font-weight:var(--fw-display)}
+
+/* v116 数字滚动：补间数字等宽防宽度抖动；柱条宽度 600ms easeOutQuart 与环进度同步 */
+.cu-num{font-variant-numeric:tabular-nums lining-nums}
+.bar i{transition:width .6s cubic-bezier(.165,.84,.44,1),background var(--dur) var(--ease)}
+body.first-load .bar i,.module.animating .bar i{animation:barGrow .6s cubic-bezier(.165,.84,.44,1) both}
+#todayModules .metric b .cu-num{font-size:inherit;color:inherit;display:inline;line-height:inherit}
+#todayModules .metric b .unit{display:inline}

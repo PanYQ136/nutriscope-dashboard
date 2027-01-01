@@ -1,8 +1,9 @@
-import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js?v=115';
-import * as C from './calc.js?v=115';
-import {recognizeLocally,importTransformers} from './photo.js?v=115';
-import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=115';
-import {initSettings} from './settings.js?v=115';
+import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js?v=116';
+import * as C from './calc.js?v=116';
+import {recognizeLocally,importTransformers} from './photo.js?v=116';
+import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=116';
+import {initSettings} from './settings.js?v=116';
+import {animateNumber,tweenValue,peekValue,resetValue,isAnimating,formatNum,easeOutQuart,reducedMotion} from './countup.js?v=116';
 const $=s=>document.querySelector(s);
 // canvas 图表字体与 CSS --font-display/--font-body 同一系统衬线栈（v114 字体统一）
 const FONT_STACK="Georgia,'Songti SC','STSong','Noto Serif SC',serif";
@@ -106,10 +107,15 @@ function computed(){
  const val={p,b,bmr,tdee,kcal,targets,scaled,totals,cat,score:C.dietScore(totals,targets,cat)};
  _computedCache={ver:_stateVer,day:today,val};return val;
 }
-function metric(label,value,sub,ratio=0,status='ok'){
+function metric(label,value,sub,ratio=0,status='ok',cu=null){
  const pct=Math.max(0,Math.min(100,ratio*100));
- const _v=String(value).replace(/\s(kcal\/g|kcal|g|ml)$/,' <small class="unit">$1</small>');
+ // cu={key,num,dec,unit}：大数字滚动补间，初始文本=当前显示值（首次 0），render 后由 animateNumber 接管
+ const _v=cu?`<span class="cu-num" data-cu="${cu.key}" data-cu-to="${cu.num}" data-cu-dec="${cu.dec||0}">${formatNum(peekValue(cu.key)??0,cu.dec||0)}</span> <small class="unit">${cu.unit}</small>`
+  :String(value).replace(/\s(kcal\/g|kcal|g|ml)$/,' <small class="unit">$1</small>');
  return `<article class="metric ${status}" style="--p:${pct}%"><span>${label}</span><b>${_v}</b><span>${sub} · <b class="pct">${Math.round(ratio*100)}%</b></span></article>`}
+function runCountups(root=document){root.querySelectorAll('[data-cu]').forEach(el=>
+ animateNumber(el,el.dataset.cu,+el.dataset.cuTo,{decimals:+el.dataset.cuDec||0,
+  delay:+el.dataset.cuDelay||0}));}
 function bars(rows,missing={}){return rows.map(([n,v,t,u,k])=>{const pct=Math.min(100,v/t*100);return `<div class="bar-row"><span>${n}</span><div class="bar"><i class="${v>t?'over':''}" style="--w:${pct}%"></i></div><span>${Math.round(v)}${k&&missing[k]?'*':''} / ${Math.round(t)} ${u}</span></div>`}).join('')+(Object.keys(missing).length?'<p class="muted small">* 部分食物该营养素源数据缺失，未计入（显示为下限）。</p>':'')}
 function drawWeek(x,pd,prog=1){
  const c=$('#weekChart');if(!c.clientWidth)return;const ctx=c.getContext('2d');
@@ -141,7 +147,8 @@ function drawWeek(x,pd,prog=1){
   if(data.length<=10&&d.v>=1)ctx.fillText(String(Math.round(d.v)),px+bw/2,Math.max(12,B-bh-6));
   ctx.textAlign='left';});
 }
-function drawMacro(x,pt,prog=1){pt=pt||x.totals;
+let _legendSig='';
+function drawMacro(x,pt,prog=1,displayKcal=null){pt=pt||x.totals;
  const c=$('#macroChart'),ctx=c.getContext('2d'),vals=[pt.protein*4,pt.carbs*4,pt.fat*9],raw=vals.reduce((a,b)=>a+b,0),sum=raw||1,colors=[getComputedStyle(document.body).getPropertyValue('--green').trim()||'#4d6b4f',getComputedStyle(document.body).getPropertyValue('--gold').trim()||'#b98a2f',getComputedStyle(document.body).getPropertyValue('--accent').trim()||'#b5502a'];let a=-Math.PI/2;
  const _cs=getComputedStyle(document.body),_ink=_cs.getPropertyValue('--ink').trim()||'#20241f',_mut=_cs.getPropertyValue('--muted').trim()||'#6b6f66',_line=_cs.getPropertyValue('--line').trim()||'#d8d0bd',_card=_cs.getPropertyValue('--card').trim()||'#fbf8f0';
  ctx.clearRect(0,0,220,220);
@@ -151,10 +158,15 @@ function drawMacro(x,pt,prog=1){pt=pt||x.totals;
   vals.forEach((v,i)=>{if(v<=0)return;const sweep=v/sum*Math.PI*2*prog;ctx.beginPath();ctx.moveTo(110,110);ctx.arc(110,110,96,a,a+sweep);ctx.closePath();ctx.fillStyle=colors[i];ctx.fill();ctx.strokeStyle=_card;ctx.lineWidth=2;ctx.stroke();a+=sweep});
   ctx.beginPath();ctx.arc(110,110,56,0,Math.PI*2);ctx.fillStyle=_card;ctx.fill();
  }
- ctx.fillStyle=_ink;ctx.font='700 24px '+FONT_STACK;ctx.textAlign='center';ctx.fillText(Math.round(pt.kcal),110,raw<1?108:112);
+ ctx.fillStyle=_ink;ctx.font='700 24px '+FONT_STACK;ctx.textAlign='center';ctx.fillText(formatNum(displayKcal??pt.kcal,0),110,raw<1?108:112);
  ctx.font='12px '+FONT_STACK;ctx.fillStyle=_mut;ctx.fillText(raw<1?'kcal · 暂无记录':'kcal',110,raw<1?128:132);
- $('#macroLegend').innerHTML=[['蛋白质',pt.protein,vals[0]/sum*100,'10–20%'],['碳水',pt.carbs,vals[1]/sum*100,'50–65%'],['脂肪',pt.fat,vals[2]/sum*100,'20–30%']]
-  .map(([n,g,p,r],i)=>`<li><i style="color:${colors[i]}">■</i> ${n} ${g.toFixed(0)} g · ${raw<1?0:p.toFixed(0)}% <span class="muted">（AMDR ${r}）</span></li>`).join('');
+ const _rows=[['蛋白质','protein',pt.protein,vals[0]/sum*100,'10–20%'],['碳水','carbs',pt.carbs,vals[1]/sum*100,'50–65%'],['脂肪','fat',pt.fat,vals[2]/sum*100,'20–30%']];
+ const _sig=_rows.map(r=>Math.round(r[2])+'/'+Math.round(r[3])).join('|');
+ if(_sig!==_legendSig){_legendSig=_sig; // 值没变不重建，避免动画帧里反复触发
+  $('#macroLegend').innerHTML=_rows
+   .map(([n,k,g,p,r],i)=>`<li><i style="color:${colors[i]}">■</i> ${n} <span class="cu-num" data-cu="macro-${k}" data-cu-to="${g}" data-cu-dec="0" data-cu-delay="${i*40}">${formatNum(peekValue('macro-'+k)??0,0)}</span> g · ${raw<1?0:p.toFixed(0)}% <span class="muted">（AMDR ${r}）</span></li>`).join('');
+  runCountups($('#macroLegend')); // 三大宏量错峰 40ms
+ }
 }
 function recipeNutrition(r){return C.sumEntries(r.items.map(([id,g])=>C.scaleFood(foodById(id),g)))}
 
@@ -185,13 +197,9 @@ function render(){
  const x=computed(),remain=x.kcal-x.totals.kcal;document.title=`食衡 · 还可摄入 ${Math.max(0,Math.round(remain))} kcal`;
  const pd=periodData(x),pt=state.period.type==='today'?x.totals:pd.avg;
  const suf=state.period.type==='today'?'':'（日均）';
- const _sc=$('#score'),_from=+_sc.dataset.v||0;_sc.dataset.v=x.score;
- if(_from!==x.score&&!(typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches)){
-  const t0=performance.now();const tick=()=>{if(+_sc.dataset.v!==x.score)return;const k=Math.min(1,(performance.now()-t0)/600);
-   _sc.textContent=Math.round(_from+(x.score-_from)*(1-Math.pow(1-k,3)));
-   if(k<1)requestAnimationFrame(tick)};requestAnimationFrame(tick);}
- else _sc.textContent=x.score;
- if(_from!==x.score){_sc.classList.remove('pulse');void _sc.offsetWidth;_sc.classList.add('pulse');}
+ const _sc=$('#score'),_scoreChanged=peekValue('score')!==x.score;
+ animateNumber(_sc,'score',x.score,{decimals:0}); // 450ms easeOutCubic，续接/不变不触发/reduced 直接终值
+ if(_scoreChanged){_sc.classList.remove('pulse');void _sc.offsetWidth;_sc.classList.add('pulse');}
  $('#verdict').textContent=x.totals.kcal<1?'今日还没开始记录':remain>250?`还可摄入约 ${Math.round(remain)} kcal`:remain<-150?`今日已超出约 ${Math.round(-remain)} kcal`:'今日能量接近目标';
  const gaps=[];if(x.totals.protein<x.targets.proteinG*.8)gaps.push('蛋白质');if(x.totals.fiber<20)gaps.push('膳食纤维');if((x.cat.vegetable||0)<300)gaps.push('蔬菜');if(x.totals.calcium<600)gaps.push('钙');
  $('#verdictSub').textContent=(x.totals.sodium>2000?'钠已超 2000mg 上限，下一餐清淡些。':'')+(gaps.length?`优先补：${gaps.join('、')}。钠 ${Math.round(x.totals.sodium)}mg，糖 ${x.totals.sugar.toFixed(0)}g，GL ${x.totals.gl.toFixed(0)}。`:'主要缺口不明显，保持食物多样。');
@@ -202,12 +210,12 @@ function render(){
   metric('BMI',x.b.toFixed(1),`${C.bmiClassChina(x.b)} · 健康上限 24`,x.b/24,(x.b>=18.5&&x.b<24)?'ok':'over'),
   metric('腰高比',whtr.toFixed(2),'建议 < 0.50',whtr/0.5,whtr<0.5?'ok':'over'),
   metric('基础代谢 BMR',Math.round(x.bmr)+' kcal','占每日总消耗',x.bmr/x.tdee,'ok'),
-  metric('摄入能量'+suf,Math.round(pt.kcal)+' kcal',`目标 ${Math.round(x.kcal)} kcal · TDEE ${Math.round(x.tdee)}`,pt.kcal/x.kcal,pt.kcal<=x.kcal?'ok':'over'),
-  metric('蛋白质'+suf,pt.protein.toFixed(0)+' g',`目标 ${Math.round(x.targets.proteinG)} g`,pt.protein/x.targets.proteinG,pt.protein<=x.targets.proteinG*1.3?'ok':'over'),
+  metric('摄入能量'+suf,Math.round(pt.kcal)+' kcal',`目标 ${Math.round(x.kcal)} kcal · TDEE ${Math.round(x.tdee)}`,pt.kcal/x.kcal,pt.kcal<=x.kcal?'ok':'over',{key:'intakeKcal',num:pt.kcal,dec:0,unit:'kcal'}),
+  metric('蛋白质'+suf,pt.protein.toFixed(0)+' g',`目标 ${Math.round(x.targets.proteinG)} g`,pt.protein/x.targets.proteinG,pt.protein<=x.targets.proteinG*1.3?'ok':'over',{key:'metricProtein',num:pt.protein,dec:0,unit:'g'}),
   metric('膳食纤维'+suf,pt.fiber.toFixed(1)+' g','目标 28 g（25–30）',pt.fiber/28,'ok'),
   metric('饮水',x.p.waterMl+' ml',`目标 ${x.targets.water} ml`,x.p.waterMl/x.targets.water,'ok'),
   metric('能量密度',density.toFixed(2)+' kcal/g','参考上限 1.5，越低越饱腹',density/1.5,density<=1.5?'ok':'over')];
- $('#metricMain').innerHTML=[_cards[3],_cards[4],_cards[5],_cards[6]].join('');
+ $('#metricMain').innerHTML=[_cards[3],_cards[4],_cards[5],_cards[6]].join('');runCountups($('#metricMain'));
  const _wc=$('#metricMain .metric:last-child');
  if(_wc){_wc.title='点一下 +250ml';_wc.style.cursor='pointer';_wc.tabIndex=0;_wc.setAttribute('role','button');_wc.setAttribute('aria-label','饮水，点按增加 250 毫升');_wc.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();_wc.click()}};
   _wc.onclick=()=>{state.profile.waterMl=Math.min(6000,(+state.profile.waterMl||0)+250);save();render();const nw=document.querySelector('#metricMain .metric:last-child');if(nw){const f=document.createElement('span');f.className='water-float';f.textContent='+250 ml';nw.appendChild(f);setTimeout(()=>f.remove(),1150)}};}
@@ -236,10 +244,23 @@ function render(){
  renderCustom(x);
  $('#chartTitle').textContent=pd.label+'能量';
  const note=$('#periodNote');if(note)note.textContent=`${pd.days} 天 · 有记录 ${pd.recorded} 天（含演示记录，可在「我的」清除）`;
- if(document.body.classList.contains('first-load')&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
-  const t0=performance.now();const step=t=>{const k=Math.min(1,(t-t0)/750),e=1-Math.pow(1-k,3);
-   drawWeek(x,pd,e);drawMacro(x,pt,e);if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step);}
- else{drawWeek(x,pd);drawMacro(x,pt);}
+ // 能量环进度+柱状图 600ms easeOutQuart 同步启动；环中心数字 450ms easeOutCubic 续接补间。
+ // 图表数据签名没变时不重播（普通 render 不闪），值变/切周期/首次加载才播。
+ const _chartSig=[state.period.type,Math.round(pt.kcal),Math.round(pt.protein),Math.round(pt.carbs),Math.round(pt.fat),
+  pd.series.map(d=>Math.round(d.v)).join(',')].join('|');
+ if(_chartSig!==render._chartSig&&!reducedMotion()){
+  render._chartSig=_chartSig;let _prog=0,_center=peekValue('ringKcal')??0;
+  const _draw=()=>{drawWeek(x,pd,_prog);drawMacro(x,pt,_prog,_center);};
+  tweenValue('ringKcal',pt.kcal,{duration:450,onUpdate:v=>{_center=v;_draw();}});
+  // 进度每次从 0 扫到 1：先清旧记录再补间（数字本身仍从当前显示值续接）
+  resetValue('chartProg',0);
+  tweenValue('chartProg',1,{duration:600,ease:easeOutQuart,
+   onUpdate:v=>{_prog=v;_draw();}});
+ }else{render._chartSig=_chartSig;
+  if(!isAnimating('chartProg')){ // 扫过动画进行中且数据没变：不打断、不跳终帧
+   tweenValue('ringKcal',pt.kcal,{duration:450,
+    onUpdate:v=>drawMacro(x,pt,1,v)});
+   drawWeek(x,pd);}}
  if(refreshExtras)refreshExtras();
 }
 state.favorites=state.favorites||[];state.avoid=state.avoid||[];
@@ -532,8 +553,12 @@ function drawWeight(prog=1){
  c.width=c.clientWidth*2;c.height=360;ctx.scale(2,2);
  const w=c.clientWidth,h=180,data=[...state.weights].sort((a,b)=>a.date.localeCompare(b.date)).slice(-30);
  const _wtab=$('#weightTable');if(_wtab)_wtab.innerHTML='<caption>体重记录数据</caption><tr><th>日期</th><th>体重 kg</th></tr>'+data.map(d=>`<tr><td>${d.date}</td><td>${d.kg}</td></tr>`).join('');
- $('#weightNote').textContent=data.length?
-  `最新 ${data[data.length-1].kg} kg${state.weightGoal?` · 离目标 ${Math.abs(data[data.length-1].kg-state.weightGoal).toFixed(1)} kg`:''}`:'还没有记录';
+ const _wn=$('#weightNote'),_latest=data.length?data[data.length-1].kg:null;
+ const _wsig=_latest==null?'none':_latest+'/'+(state.weightGoal||'');
+ if(_wn.dataset.sig!==_wsig){_wn.dataset.sig=_wsig;
+  if(_latest==null)_wn.textContent='还没有记录';
+  else{_wn.innerHTML=`最新 <span class="cu-num" id="weightNow">${formatNum(peekValue('weightKg')??0,Number.isInteger(_latest)?0:1)}</span> kg${state.weightGoal?` · 离目标 ${Math.abs(_latest-state.weightGoal).toFixed(1)} kg`:''}`;
+   animateNumber($('#weightNow'),'weightKg',_latest,{decimals:Number.isInteger(_latest)?0:1});}}
  if(data.length<2){ctx.fillStyle='#6b6f66';ctx.font='13px '+FONT_STACK;ctx.fillText('记录至少 2 天后显示趋势线',10,30);return}
  const ks=data.map(d=>d.kg),min=Math.min(...ks,state.weightGoal||1e9)-1,max=Math.max(...ks,state.weightGoal||0)+1;
  const X=i=>30+i*(w-50)/(data.length-1),Y=v=>h-26-(v-min)/(max-min)*(h-50);
