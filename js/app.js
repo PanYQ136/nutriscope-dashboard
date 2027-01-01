@@ -374,7 +374,7 @@ document.addEventListener('keydown',e=>{
  const tabs=['today','log','recipes','mine'];
  if(e.key>='1'&&e.key<='4')setTab(tabs[+e.key-1]);
  if(e.key==='/'){e.preventDefault();setTab('log');setTimeout(()=>$('#foodSearch').focus(),50)}});
-setTab(localStorage.getItem('nutriscope-tab')||'today');
+setTab(new URLSearchParams(location.search).get('tab')||localStorage.getItem('nutriscope-tab')||'today');
 {const d=new Date();$('#todayLabel').textContent=`${d.getFullYear()} 年 ${d.getMonth()+1} 月 ${d.getDate()} 日 · 星期${'日一二三四五六'[d.getDay()]}`;const hr=d.getHours();$('#mealSelect').value=hr<10?'早餐':hr<15?'午餐':hr<21?'晚餐':'加餐';}
 
 // ===== Weight trend =====
