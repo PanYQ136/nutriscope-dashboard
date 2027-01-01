@@ -37,11 +37,20 @@ spaghetti_bolognese:['肉酱意面',160,8,22,5,350],spaghetti_carbonara:['培根
 steak:['牛排',250,26,0,16,250],strawberry_shortcake:['草莓蛋糕',300,4,42,13,140],sushi:['寿司',150,6,26,2,250],
 tacos:['塔可',220,10,22,10,220],takoyaki:['章鱼小丸子',200,7,24,8,180],tiramisu:['提拉米苏',300,5,32,17,120],
 tuna_tartare:['金枪鱼塔塔',150,22,2,6,150],waffles:['华夫饼',310,7,42,13,150]};
+// Transformers.js 多 CDN 轮换：jsdelivr 主源 + fastly/gcore 镜像 + unpkg 兜底，
+// 单个 CDN 在国内不可达时自动换源。动态 import 无 SRI 机制，靠版本锁定 3.5.2。
+const TF_CDNS=['https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.5.2/dist/transformers.min.js',
+ 'https://fastly.jsdelivr.net/npm/@huggingface/transformers@3.5.2/dist/transformers.min.js',
+ 'https://gcore.jsdelivr.net/npm/@huggingface/transformers@3.5.2/dist/transformers.min.js',
+ 'https://unpkg.com/@huggingface/transformers@3.5.2/dist/transformers.min.js'];
+export async function importTransformers(){
+ let lastErr;for(const url of TF_CDNS){try{return await import(url)}catch(e){lastErr=e}}
+ throw new Error('识别引擎所有 CDN 均加载失败：'+(lastErr?.message||''));}
 let classifier=null;
 export async function recognizeLocally(imageUrl,onStatus){
   if(!classifier){
     onStatus('正在加载本地模型（首次约 93MB，之后走缓存）…');
-    const {pipeline,env}=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.5.2/dist/transformers.min.js');
+    const {pipeline,env}=await importTransformers();
     env.allowLocalModels=false;
     classifier=await pipeline('image-classification','onnx-community/swin-finetuned-food101-ONNX',{dtype:'q8',
       progress_callback:p=>{if(p.status==='progress'&&p.total)onStatus(`下载模型 ${Math.round(p.loaded/p.total*100)}%`)}});

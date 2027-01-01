@@ -1,7 +1,7 @@
-import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js?v=104';
-import * as C from './calc.js?v=104';
-import {recognizeLocally} from './photo.js?v=104';
-import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=104';
+import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js?v=105';
+import * as C from './calc.js?v=105';
+import {recognizeLocally,importTransformers} from './photo.js?v=105';
+import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=105';
 const $=s=>document.querySelector(s);
 const fetchT=(u,ms=9000)=>{const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);return fetch(u,{signal:c.signal}).finally(()=>clearTimeout(t))};
 const nv=(v,d=1)=>v==null?'—':(+v).toFixed(d);
@@ -50,7 +50,8 @@ function sanitizeState(raw){
 let state,_fresh=false;try{state=sanitizeState(JSON.parse(localStorage.getItem('nutriscope')||'null'))}catch{state=null}
 if(!state){state=sanitizeState(structuredClone(defaultState));_fresh=true}
 let _saveWarned=false;
-const save=()=>{try{localStorage.setItem('nutriscope',JSON.stringify(state))}
+let _stateVer=0,_computedCache=null;
+const save=()=>{_stateVer++;try{localStorage.setItem('nutriscope',JSON.stringify(state))}
  catch(e){console.warn('保存失败',e);if(!_saveWarned){_saveWarned=true;
   setTimeout(()=>toast('本机存储已满，最新修改可能没保存——请导出备份后清理浏览器数据'),300)}}};
 let refreshExtras=null;
@@ -82,16 +83,22 @@ function rememberCustom(food){if(!food||!food.id)return;
 let dbState='loading';
 function mergeFoods(extra){const seen=new Map();
  [...FOODS,...BRAND_FOODS,...CN_FOODS,...extra,..._onlineFound,...state.customFoods].forEach(f=>seen.set(f.id,f));
- ALL_FOODS=[...seen.values()];}
+ ALL_FOODS=[...seen.values()];
+ // 预建轻量搜索索引：小写名+中文别名拼一次，搜索时不再逐条 toLowerCase
+ ALL_FOODS.forEach(f=>{f._q=(f.name+' '+(f.zh||'')).toLowerCase();
+  f._rank=(f.id.startsWith('cn-')||f.id.startsWith('brand-'))?0:1;});
+ _stateVer++;}
 const foodById=id=>ALL_FOODS.find(f=>f.id===id)||state.customFoods.find(f=>f.id===id)||{id,name:'（已删除食物）',category:'other',kcal:0,protein:0,carbs:0,fat:0,fiber:0,sodium:0,sugar:0,calcium:0,iron:0,vitC:0,potassium:0,gi:0};
 function computed(){
+ if(_computedCache&&_computedCache.ver===_stateVer&&_computedCache.day===today)return _computedCache.val;
  const p=state.profile,b=C.bmi(p.weightKg,p.heightCm),bmr=C.bmrMifflin(p),tdee=C.tdee(bmr,p.activity);let kcal=C.targetCalories(tdee,p.goal);if(state.modes?.period)kcal+=150;if(state.modes?.night)kcal+=200;
  const protein=C.proteinTarget(p),macros=C.macroTargets(kcal,protein);
  const targets={kcal,proteinG:protein,fiber:28,sodium:2000,sugar:25,calcium:800,iron:p.sex==='female'?18:12,vitC:100,potassium:2000,water:p.sex==='female'?1500:1700,...macros};
  const scaled=state.entries.filter(e=>e.date===today).map(e=>({...C.scaleFood(foodById(e.foodId),e.grams),meal:e.meal,foodId:e.foodId}));
  const totals=C.sumEntries(scaled),cat={};
  scaled.forEach(e=>cat[e.category]=(cat[e.category]||0)+e.grams);
- return {p,b,bmr,tdee,kcal,targets,scaled,totals,cat,score:C.dietScore(totals,targets,cat)};
+ const val={p,b,bmr,tdee,kcal,targets,scaled,totals,cat,score:C.dietScore(totals,targets,cat)};
+ _computedCache={ver:_stateVer,day:today,val};return val;
 }
 function metric(label,value,sub,ratio=0,status='ok'){
  const pct=Math.max(0,Math.min(100,ratio*100));
@@ -230,10 +237,11 @@ function render(){
 state.favorites=state.favorites||[];state.avoid=state.avoid||[];
 function avoided(f){return state.avoid.some(a=>a&&(f.name.includes(a)||(f.zh||'').includes(a)))}
 function showFoodResults(q=''){
- let hits=ALL_FOODS.filter(f=>!avoided(f)&&(!q||f.name.toLowerCase().includes(q)||(f.zh||'').includes(q)));
- const _rank=f=>f.id.startsWith('cn-')||f.id.startsWith('brand-')?0:1;
- const _pre=f=>q&&(f.name.toLowerCase().startsWith(q)||(f.zh||'').startsWith(q))?0:1;
- hits.sort((a,b)=>(state.favorites.includes(b.id)?1:0)-(state.favorites.includes(a.id)?1:0)||_pre(a)-_pre(b)||_rank(a)-_rank(b)||a.name.length-b.name.length);
+ const _t0=performance.now(),_fav=new Set(state.favorites);
+ let hits=ALL_FOODS.filter(f=>!avoided(f)&&(!q||(f._q||(f._q=(f.name+' '+(f.zh||'')).toLowerCase())).includes(q)));
+ const _pre=f=>q&&(f._q.startsWith(q)||(f.zh||'').startsWith(q))?0:1;
+ hits.sort((a,b)=>(_fav.has(b.id)?1:0)-(_fav.has(a.id)?1:0)||_pre(a)-_pre(b)||(a._rank??1)-(b._rank??1)||a.name.length-b.name.length);
+ document.body.dataset.searchMs=Math.round(performance.now()-_t0);
  const total=hits.length;hits=hits.slice(0,20);
  const note=dbState==='loading'?'食物库加载中，先显示内置食物…':dbState==='failed'?'本地食物库加载失败，仅内置食物可用（刷新重试）':'';
  $('#foodResults').innerHTML=((q||note)?`<p class="muted small" style="flex-basis:100%">${q?`找到 ${total} 条${total>20?'，显示前 20 条':''}（中文/品牌优先，★收藏置顶）`:''}${note?' '+note:''}</p>`:'')+hits.map(f=>{const _al=(f.zh||'').split(' ').filter(t=>t&&t!==f.name&&!f.name.includes(t)).slice(0,3).join(' ');const _showAl=!!_al;const _enOnly=!f.zh&&!/[\u4e00-\u9fff]/.test(f.name);return `<button class="ghost food-hit${f.id===selectedFoodId?' selected':''}" data-food="${esc(f.id)}" aria-pressed="${f.id===selectedFoodId}"><span class="fh-name">${state.favorites.includes(f.id)?'★ ':''}${esc(f.name)}${_showAl?` <span class="muted">${esc(_al)}</span>`:''}</span><span class="fh-meta">${Math.round(f.kcal)} kcal · 蛋白 ${nv(f.protein)}g · 纤维 ${nv(f.fiber)}g /100g${f.serving?' · 一份约 '+f.serving+'g':''}${_enOnly?' · 仅英文名':''}${f.source?' · '+esc(f.source):''}</span></button>`}).join('')||'<p class="muted small">没找到，换个关键词试试（中英文都可以）</p>';
@@ -548,10 +556,17 @@ $('#scanBtn').onclick=async()=>{
   // Fallback: ZXing JS decoder (works in iOS Edge/Safari via camera frames).
   el.textContent='正在加载扫码引擎…';
   try{
-   if(!window.ZXingBrowser)await new Promise((res,rej)=>{
-     const sc=document.createElement('script');
-     sc.src='https://unpkg.com/@zxing/browser@0.1.5/umd/zxing-browser.min.js';
-     sc.onload=res;sc.onerror=rej;document.head.appendChild(sc);});
+   if(!window.ZXingBrowser){ // 多 CDN 轮换 + SRI 校验，国内/单点故障时自动换源
+    const CDNS=['https://unpkg.com/@zxing/browser@0.1.5/umd/zxing-browser.min.js',
+     'https://cdn.jsdelivr.net/npm/@zxing/browser@0.1.5/umd/zxing-browser.min.js',
+     'https://fastly.jsdelivr.net/npm/@zxing/browser@0.1.5/umd/zxing-browser.min.js',
+     'https://gcore.jsdelivr.net/npm/@zxing/browser@0.1.5/umd/zxing-browser.min.js'];
+    let lastErr;for(const src of CDNS){try{await new Promise((res,rej)=>{
+      const sc=document.createElement('script');sc.src=src;sc.crossOrigin='anonymous';
+      sc.integrity='sha384-ylLhng89kD62+PVK1cjm4rAYg69zDlGrbbSfAE2Eb8Xqf8RoAQCMcRoUXZh7pAPC';
+      sc.onload=res;sc.onerror=rej;document.head.appendChild(sc);});lastErr=null;break}
+     catch(e){lastErr=e}}
+    if(lastErr)throw new Error('扫码引擎所有 CDN 均加载失败');}
    video.hidden=false;
    const reader=new window.ZXingBrowser.BrowserMultiFormatReader();
    const controls=await reader.decodeFromVideoDevice(undefined,video,(result)=>{
@@ -793,7 +808,7 @@ const _renderSatiety=()=>{
  const el=$('#satietyNote');if(!el)return;
  el.textContent=t.kcal<200?'饱腹感：记录太少还看不出。':
   `饱腹感 ${score}/100（蛋白+纤维+食物体积）：${score>=70?'很顶饿，下午不容易找零食':score>=45?'中等，饿了先加蛋白或蔬菜体积':'偏低，容易饿馋——加蛋白、纤维和蔬菜体积，别只加热量'}`;};
-setInterval(()=>{if(!document.hidden)_renderSatiety()},8000);_renderSatiety();
+_renderSatiety();
 // cheat meal plan: weekly budget from daily deficit
 function cheatPlan(){
  const x=computed();const daily=x.kcal;
@@ -904,8 +919,10 @@ document.getElementById('clipBtn')?.addEventListener('click',async()=>{
  const btn=document.getElementById('clipBtn');btn.disabled=true;btn.textContent=_clipClf?'识别中…':'模型加载中（首次约150MB）…';
  try{
   if(!_clipClf){
-   const {pipeline}=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.5.2');
-   _clipClf=await pipeline('zero-shot-image-classification','Xenova/clip-vit-base-patch32');}
+   const {pipeline}=await importTransformers();
+   _clipClf=await pipeline('zero-shot-image-classification','Xenova/clip-vit-base-patch32',
+    {progress_callback:p=>{if(p.status==='progress'&&p.total)
+      btn.textContent=`模型下载中 ${Math.round(p.loaded/p.total*100)}%（首次约150MB）`;}});}
   const out=await _clipClf(img.src,CLIP_LABELS.map(l=>l[0]));
   const zh=Object.fromEntries(CLIP_LABELS);
   const box=document.getElementById('photoCandidates');
