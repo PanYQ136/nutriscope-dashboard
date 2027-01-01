@@ -1,8 +1,8 @@
 :root{--paper:#f4efe4;--ink:#20241f;--muted:#6b6f66;--line:#d8d0bd;--card:#fbf8f0;--accent:#b5502a;--green:#4d6b4f;--gold:#b98a2f}
 *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--font-body)}
 .top,main,footer{max-width:1180px;margin:auto;padding:20px}.top{display:flex;justify-content:space-between;align-items:end;gap:16px;border-bottom:2px solid var(--ink)}
-h1{font-size:clamp(30px,5vw,52px);margin:0;font-weight:600}h1 span{font-size:.45em;letter-spacing:.08em;color:var(--accent)}
-h2{font-size:clamp(24px,4vw,38px);margin:6px 0}h3{margin:0;font-size:21px}.kicker{letter-spacing:.18em;font-size:11px;color:var(--accent);margin:0}
+h1{font-size:clamp(30px,5vw,52px);margin:0;font-weight:600}h1 span{font-size:max(12px,.45em);letter-spacing:.08em;color:var(--accent)}
+h2{font-size:clamp(24px,4vw,38px);margin:6px 0}h3{margin:0;font-size:21px}.kicker{letter-spacing:.18em;font-size:12px;color:var(--accent);margin:0}
 .muted{color:var(--muted)}.small{font-size:13px;line-height:1.6}.panel{background:var(--card);border:1px solid var(--line);padding:20px;margin:16px 0}
 .hero{display:flex;justify-content:space-between;gap:24px;align-items:center}.score{text-align:center;border-left:1px solid var(--line);padding-left:24px;min-width:150px}
 .score strong{display:block;font-size:64px;line-height:1;color:var(--green)}.score span,.score small{display:block;color:var(--muted);margin-top:6px}
@@ -623,10 +623,10 @@ canvas{transition:opacity var(--dur) var(--ease)}
  --green:#4d6b4f;--green-soft:rgba(77,107,79,.10);--gold:#b98a2f;--gold-soft:rgba(185,138,47,.12)}
 /* 22 深色配色：暖炭而非纯黑，点缀色提亮保对比 */
 body.dark{--paper:#171a16;--paper-2:#1d211c;--ink:#ece7d9;--ink-2:#cfc9b8;--muted:#b3b7a8;
- --line:#3a3f36;--line-strong:#565d50;--card:#1f231e;--accent:#d97a52;--accent-soft:rgba(217,122,82,.14);
+ --line:#3a3f36;--line-strong:#565d50;--card:#1f231e;--accent:#e08a5c;--accent-soft:rgba(224,138,92,.14);
  --green:#8fb493;--green-soft:rgba(143,180,147,.14);--gold:#d3a94f;--gold-soft:rgba(211,169,79,.14)}
 /* 23 图表色由 JS 读令牌（见 app.js），图例色块改小方章 */
-#macroLegend i{font-style:normal;font-size:11px;vertical-align:1px}
+#macroLegend i{font-style:normal;font-size:12px;vertical-align:1px}
 /* 24 环图分段留纸色缝（JS 描边），图例行距呼吸 */
 #macroLegend li{padding:2px 0}
 /* 25 趋势柱圆角顶（JS roundRect），今日柱赭色、历史柱绿 */
@@ -1172,7 +1172,7 @@ html{scrollbar-width:none}
    首屏（body.dark 未加前）也正确。 */
 html{background-color:#f4efe4;color-scheme:light}
 html.dark{--paper:#171a16;--paper-2:#1d211c;--ink:#ece7d9;--ink-2:#cfc9b8;--muted:#b3b7a8;
- --line:#3a3f36;--line-strong:#565d50;--card:#1f231e;--accent:#d97a52;--accent-soft:rgba(217,122,82,.14);
+ --line:#3a3f36;--line-strong:#565d50;--card:#1f231e;--accent:#e08a5c;--accent-soft:rgba(224,138,92,.14);
  --green:#8fb493;--green-soft:rgba(143,180,147,.14);--gold:#d3a94f;--gold-soft:rgba(211,169,79,.14);
  background-color:#171a16;color-scheme:dark}
 body{background-color:var(--paper);min-height:100dvh}
@@ -1190,7 +1190,7 @@ html.dark body{background-color:#171a16;color:#ece7d9}
    组件级深色覆盖（输入框底等）在 media 内镜像 body.dark 规则，改时两处同步。 */
 :root{--d-paper:#171a16;--d-paper-2:#1d211c;--d-ink:#ece7d9;--d-ink-2:#cfc9b8;
  --d-muted:#b3b7a8;--d-line:#3a3f36;--d-line-strong:#565d50;--d-card:#1f231e;
- --d-accent:#d97a52;--d-accent-soft:rgba(217,122,82,.14);--d-green:#8fb493;
+ --d-accent:#e08a5c;--d-accent-soft:rgba(224,138,92,.14);--d-green:#8fb493;
  --d-green-soft:rgba(143,180,147,.14);--d-gold:#d3a94f;--d-gold-soft:rgba(211,169,79,.14);
  --d-field:#24281f}
 html.dark,body.dark{--paper:var(--d-paper);--paper-2:var(--d-paper-2);--ink:var(--d-ink);
@@ -1275,8 +1275,8 @@ body[data-tab="settings"] main [data-page="settings"]{display:block!important}
 /* 底栏周期文案联动：自定义起止日期上下两行，居中不溢出 */
 .tab-label{display:flex;flex-direction:column;align-items:center;justify-content:center;
   text-align:center;line-height:1.15;white-space:nowrap}
-.tab-label.two{font-size:10px;letter-spacing:0;font-variant-numeric:tabular-nums;line-height:1.2}
-@media(min-width:821px){.tab-label.two{font-size:11px}}
+.tab-label.two{font-size:12px;letter-spacing:0;font-variant-numeric:tabular-nums;line-height:1.2}
+@media(min-width:821px){.tab-label.two{font-size:12px}}
 @media(max-width:820px){.tabbar button[data-tab="today"]{min-width:47px}}
 
 /* ===== UI 三原则（v113）：文字层级 / 间距留白 / 亲密性分组 =====
@@ -1300,7 +1300,7 @@ body{font-size:var(--fs-body);color:var(--ink-2)}
 h1,h2,h3,h4{color:var(--ink-1)}
 .small{font-size:var(--fs-caption)}
 .muted{color:var(--ink-3)}
-.unit{font-size:.52em;font-weight:500;color:var(--ink-3);letter-spacing:.02em}
+.unit{font-size:max(12px,.52em);font-weight:500;color:var(--ink-3);letter-spacing:.02em}
 .kcal-num{font-size:17px;color:var(--ink-1);font-variant-numeric:tabular-nums}
 .kcal-num .unit{font-size:var(--fs-caption)}
 
@@ -1331,7 +1331,7 @@ label,.profile label,.target-grid label{font-size:var(--fs-caption)}
 .sub-head{font-size:var(--fs-caption)}
 .settings-entry-text strong{font-size:17px;color:var(--ink-1)}
 .settings-title{font-size:22px}
-.entries li .en-name{font-size:var(--fs-body);color:var(--ink-1)}
+.entries li .en-name{font-size:var(--fs-body);color:var(--ink-1);font-weight:600}
 .entries li .en-grams{font-size:var(--fs-caption);color:var(--ink-3);margin-left:2px}
 .entries li .en-kcal{font-size:16px;font-weight:600;color:var(--ink-1)}
 .entries .meal-head{font-size:17px;color:var(--ink-1)}
@@ -1405,14 +1405,11 @@ input,select,textarea{padding:12px 14px}
  .score{padding-left:20px}
 }
 
-/* ===== 字体统一（v114）：单一字体体系 =====
-   选型：系统中文衬线栈，不引外部字体（国内加载/离线可靠）。
-   大标题与大数字同一字体族+同一字重，只差字号阶梯；数字衬线字形
-   + tabular-nums/lining-nums 等宽对齐，与标题同体系（不另用无衬线数字）。
-   正文/辅助同族，靠字号与灰度拉层级；仅同步码等代码文本用等宽栈。 */
+/* ===== 字体体系（v145 可读性）：衬线只给标题与大数字，正文/标签/控件统一系统无衬线 =====
+   中文优先 PingFang SC / 微软雅黑，西文数字回退 Segoe UI；不引外部字体，国内/离线可靠。 */
 :root{
  --font-display:Georgia,"Songti SC","STSong","Noto Serif SC","Source Han Serif SC",serif;
- --font-body:Georgia,"Songti SC","STSong","Noto Serif SC","Source Han Serif SC",serif;
+ --font-body:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC","Source Han Sans SC",sans-serif;
  --font-num:Georgia,"Songti SC","STSong","Noto Serif SC","Source Han Serif SC",serif;
  --font-mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
  --fw-display:700; /* 大标题/大数字统一字重 */
@@ -1459,7 +1456,7 @@ body.first-load .metric::before,.module.animating .metric::before{animation:none
 body.first-load .bar i,.module.animating .bar i{animation:none}
 .hero::before{transition:none}
 body.first-load .hero::before{animation:none}
-.bar-pct{color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums lining-nums}
+.bar-pct{color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums lining-nums}
 #todayModules .bar-row{grid-template-columns:64px 1fr 128px}
 @media(max-width:540px){#todayModules .bar-row{grid-template-columns:56px 1fr 122px}}
 /* v119 指标卡小字里的补间数字保持行内，不被 .metric span 的 block 拆行 */
@@ -1473,7 +1470,7 @@ body.first-load .hero::before{animation:none}
 body.dark,html.dark{--imb-1:#ff7a5c;--imb-2:#f04a30;--imb-3:#d92c1c}
 @media(prefers-color-scheme:dark){html:not([data-theme-pref="light"]):not([data-theme-pref="dark"]){--imb-1:#ff7a5c;--imb-2:#f04a30;--imb-3:#d92c1c}}
 .metric-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.imbalance{font-family:"XuanheShoujin","Songti SC","Noto Serif SC",serif;font-style:normal;
+.imbalance{font-family:var(--font-body);font-style:normal;font-weight:600;
  font-size:16px;line-height:1.2;letter-spacing:.04em;white-space:nowrap}
 .imbalance.lv1{color:var(--imb-1)}.imbalance.lv2{color:var(--imb-2)}.imbalance.lv3{color:var(--imb-3)}
 
@@ -1531,7 +1528,7 @@ h1 .brand-name{font-size:1.1em;letter-spacing:.08em;color:var(--ink)}
  display:block;text-align:right;font-size:12px;line-height:1.15;letter-spacing:.06em;white-space:nowrap}
 #todayModules .metric .imb-corner .imb-line{display:block;white-space:nowrap;line-height:1.15}
 @media(max-width:360px){
- #todayModules .metric .imb-corner{top:12px;right:12px;font-size:11px}
+ #todayModules .metric .imb-corner{top:12px;right:12px;font-size:12px}
  .metric-head{padding-right:50px}
 }
 
@@ -1608,6 +1605,7 @@ h1 .brand-name{font-size:1.1em;letter-spacing:.08em;color:var(--ink)}
 /* v130 营养素达成率百分比移名称旁：第一行「名称 百分比」同基线，
    失衡标签第二行（v127 颜色字号不变），右侧只留实际/目标+单位并顶部右对齐。
    百分比轻量样式不抢标题，tabular-nums 补间不抖；宝塔行保持原样。 */
+.bar-title{font-weight:600}
 .bar-title .bar-pct-name{margin-left:7px;font-size:13px;font-weight:400;
  color:var(--ink-3);font-variant-numeric:tabular-nums lining-nums;white-space:nowrap}
 #todayModules [data-module="nutrients"] .bar-row>span.bar-val{
@@ -1656,9 +1654,9 @@ h1 .brand-name{font-size:1.1em;letter-spacing:.08em;color:var(--ink)}
 @media(prefers-reduced-motion:reduce){.sw-update{animation:none}}
 /* v134 28天热力图：7列周历 + MM/DD 日期 + 点按详情；中档黄底加深保证白字对比度 */
 #trend28Chart{width:100%;height:150px;display:block}
-.heat-head{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;max-width:440px;margin:10px 0 0;font-size:11px;line-height:1.4;color:var(--muted,#6b6f66);text-align:center}
+.heat-head{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;max-width:440px;margin:10px 0 0;font-size:12px;line-height:1.4;color:var(--muted,#6b6f66);text-align:center}
 .heat-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;max-width:440px;margin:4px 0 6px}
-.heat-cell{appearance:none;-webkit-appearance:none;display:flex;align-items:center;justify-content:center;height:36px;padding:0;border:1px solid transparent;border-radius:7px;font-family:var(--font-body);font-size:11px;line-height:1;font-variant-numeric:tabular-nums lining-nums;background:var(--line,#d8d0bd);color:var(--ink,#20241f);opacity:.92;cursor:pointer}
+.heat-cell{appearance:none;-webkit-appearance:none;display:flex;align-items:center;justify-content:center;height:36px;padding:0;border:1px solid transparent;border-radius:7px;font-family:var(--font-body);font-size:12px;line-height:1;font-variant-numeric:tabular-nums lining-nums;background:var(--line,#d8d0bd);color:var(--ink,#20241f);opacity:.92;cursor:pointer}
 .heat-blank{height:36px}
 .heat-cell.none{background:transparent;border:1px dashed var(--line,#d8d0bd);color:var(--muted,#6b6f66);opacity:.75}
 .heat-cell.lo{background:#b5502a;color:#fff}.heat-cell.mid{background:#8a6516;color:#fff}.heat-cell.hi{background:#4d6b4f;color:#fff}
@@ -1668,9 +1666,9 @@ h1 .brand-name{font-size:1.1em;letter-spacing:.08em;color:var(--ink)}
 .weight-history{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
 .weight-history li{display:flex;align-items:center;gap:10px;padding:7px 10px;border:1px solid var(--line);border-radius:10px;font-size:13px}
 .weight-history li b{margin-left:auto}
-.weight-history li .tag{font-size:11px;padding:1px 7px}
+.weight-history li .tag{font-size:12px;padding:1px 7px}
 .weight-history li button{padding:2px 8px;font-size:12px}
-@media(max-width:420px){.heat-head,.heat-grid{gap:4px}.heat-cell,.heat-blank{height:32px;font-size:10.5px}.confirm-card label{flex:1 1 45%}.confirm-card input,.confirm-card select{max-width:100%}}
+@media(max-width:420px){.heat-head,.heat-grid{gap:4px}.heat-cell,.heat-blank{height:32px;font-size:12px}.confirm-card label{flex:1 1 45%}.confirm-card input,.confirm-card select{max-width:100%}}
 
 /* v136 指标卡：达成率百分比统一放在标题旁（延续营养素/宝塔/宏量图例口径），小字不再拼接百分比 */
 #todayModules .metric .metric-head{display:flex;align-items:baseline;gap:5px;height:20px;line-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1741,7 +1739,7 @@ body.reorder-active{user-select:none;-webkit-user-select:none;touch-action:none}
  .score{min-width:64px;padding-left:8px;border-left:1px solid var(--line)}
  .score strong{font-size:38px;padding-bottom:6px;line-height:1}
  .score strong::after{width:26px;height:2px}
- .score span{font-size:11px;line-height:1.3;margin-top:6px}
+ .score span{font-size:12px;line-height:1.3;margin-top:6px}
 }
 /* 4 v144 指标卡失衡标签移到右侧区域：两行竖排右对齐，不占标题下方流以压缩卡片高度；
    等级颜色显式落到两行文字，避免被 .metric span 的灰色规则覆盖 */
@@ -1764,7 +1762,7 @@ body.reorder-active{user-select:none;-webkit-user-select:none;touch-action:none}
 @media(max-width:360px){
  /* 窄屏卡片内宽不足：标题行不预留右侧，标签落标题右下方，数值在标签下方起排，避免百分比被挤掉 */
  .metric .metric-status{top:38px;right:12px}
- .metric .metric-status .imbalance,.metric .metric-status .imb-line{font-size:11px;line-height:15px;letter-spacing:.02em}
+ .metric .metric-status .imbalance,.metric .metric-status .imb-line{font-size:12px;line-height:16px;letter-spacing:.01em}
  #todayModules .metric.imb-low .metric-head,#todayModules .metric.imb-high .metric-head{padding-right:0!important}
  #todayModules .metric b{margin-top:44px}
 }
@@ -1807,11 +1805,11 @@ body.reorder-active{user-select:none;-webkit-user-select:none;touch-action:none}
 .rc-match{margin-left:0}
 .rc-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:0 0 10px}
 .rc-metric{display:flex;flex-direction:column;gap:1px;padding:7px 8px;border-radius:8px;background:var(--paper-2);min-width:0}
-.rc-metric span{font-size:11px;line-height:1.3;color:var(--muted)}
+.rc-metric span{font-size:12px;line-height:1.3;color:var(--muted)}
 .rc-metric b{font-size:16px;line-height:1.25;white-space:nowrap;font-variant-numeric:tabular-nums}
-.rc-metric b small{font-size:11px;font-weight:400;color:var(--muted)}
+.rc-metric b small{font-size:12px;font-weight:400;color:var(--muted)}
 .rc-metrics.cov{grid-template-columns:repeat(3,minmax(0,1fr))}
-.rc-metrics.cov .rc-metric small{display:block;font-size:10.5px;line-height:1.35;color:var(--muted);font-variant-numeric:tabular-nums}
+.rc-metrics.cov .rc-metric small{display:block;font-size:12px;line-height:1.35;color:var(--muted);font-variant-numeric:tabular-nums}
 .rc-extra{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--muted);margin:-4px 0 10px}
 .rc-ingredients{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
 .ing-chip{display:inline-flex;align-items:baseline;gap:5px;padding:3px 9px;border:1px solid var(--line);border-radius:999px;background:var(--card);font-size:12px;line-height:1.45;max-width:100%}
@@ -1832,10 +1830,10 @@ body.reorder-active{user-select:none;-webkit-user-select:none;touch-action:none}
 .mine-summary-top .tag{white-space:nowrap;flex:none}
 .mine-summary-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
 .mine-summary-item{display:flex;flex-direction:column;gap:2px;padding:9px 10px;border-radius:9px;background:var(--paper-2);min-width:0}
-.mine-summary-item>span{font-size:11px;color:var(--muted);line-height:1.35}
+.mine-summary-item>span{font-size:12px;color:var(--muted);line-height:1.35}
 .mine-summary-item>b{font-size:18px;line-height:1.25;white-space:nowrap;font-variant-numeric:tabular-nums}
-.mine-summary-item>b small{font-size:11px;font-weight:400;color:var(--muted)}
-.mine-summary-item>small{font-size:11px;line-height:1.35;color:var(--muted);overflow-wrap:anywhere}
+.mine-summary-item>b small{font-size:12px;font-weight:400;color:var(--muted)}
+.mine-summary-item>small{font-size:12px;line-height:1.35;color:var(--muted);overflow-wrap:anywhere}
 @media(max-width:640px){
  .mine-summary{padding:14px}
  .mine-summary-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -1850,7 +1848,7 @@ body.reorder-active{user-select:none;-webkit-user-select:none;touch-action:none}
   background:color-mix(in srgb,var(--card) 82%,transparent);
   backdrop-filter:blur(20px) saturate(1.3);-webkit-backdrop-filter:blur(20px) saturate(1.3);
   box-shadow:0 8px 26px rgba(0,0,0,.18)}
- .tabbar button{padding:5px 12px;min-height:46px;font-size:11px;border-radius:16px;gap:3px}
+ .tabbar button{padding:5px 12px;min-height:46px;font-size:12px;border-radius:16px;gap:3px}
  .tabbar svg{width:20px;height:20px}
  main{padding-bottom:calc(102px + env(safe-area-inset-bottom))}
 }
@@ -1880,11 +1878,11 @@ body.reorder-active{user-select:none;-webkit-user-select:none;touch-action:none}
 .menu-actions .small-btn{min-height:44px;padding:4px 14px;border-radius:999px}
 .menu-empty{margin:8px 0 12px;padding:12px;border:1px dashed var(--line);border-radius:12px;background:var(--card)}
 .menu-empty p{margin:0 0 8px}
-.rc-metric .cov-gap{display:block;font-size:10.5px;line-height:1.35;font-weight:600;font-variant-numeric:tabular-nums}
+.rc-metric .cov-gap{display:block;font-size:12px;line-height:1.35;font-weight:600;font-variant-numeric:tabular-nums}
 .cov-gap.under{color:var(--imb-1)!important}
 .cov-gap.over{color:var(--imb-3)!important}
 .cov-gap.ok{color:var(--green)!important}
-.rc-tags .week-reroll{min-height:26px;padding:1px 9px;font-size:11px;line-height:1.3;border-radius:999px;white-space:nowrap}
+.rc-tags .week-reroll{min-height:26px;padding:1px 9px;font-size:12px;line-height:1.3;border-radius:999px;white-space:nowrap}
 /* 3 我的页：常用参数露出，更多参数折叠；摘要卡加记体重快捷入口 */
 .mine-summary-actions{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex:none}
 .mine-summary-actions .small-btn{min-height:30px;padding:2px 10px;font-size:12px;line-height:1.3;border-radius:999px;white-space:nowrap}
@@ -1893,7 +1891,7 @@ body.reorder-active{user-select:none;-webkit-user-select:none;touch-action:none}
 .profile .profile-more>summary::-webkit-details-marker{display:none}
 .profile .profile-more>summary::after{content:"▾";margin-left:auto;color:var(--muted);font-size:12px;transition:transform .18s ease}
 .profile .profile-more[open]>summary::after{transform:rotate(180deg)}
-.profile .profile-more>summary .muted{font-weight:400;font-size:11.5px;line-height:1.4}
+.profile .profile-more>summary .muted{font-weight:400;font-size:12px;line-height:1.4}
 .profile-extra{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding:4px 12px 12px;border-top:1px solid var(--line)}
 .profile .profile-more:not([open]) .profile-extra{display:none!important}
 @media(max-width:820px){.profile-extra{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -1902,7 +1900,7 @@ body.reorder-active{user-select:none;-webkit-user-select:none;touch-action:none}
 #panel-settings .settings-group .panel-head.section-gap{margin-top:14px!important;margin-bottom:4px!important;padding-bottom:4px}
 #panel-settings .settings-group>.panel-head.section-gap:first-child{margin-top:2px!important}
 #panel-settings .settings-group .panel-head.section-gap h3{font-size:14px!important;line-height:1.35}
-#panel-settings .settings-group .panel-head.section-gap .muted{font-size:11.5px;line-height:1.4}
+#panel-settings .settings-group .panel-head.section-gap .muted{font-size:12px;line-height:1.4}
 #panel-settings .settings-group>.panel-head:first-child h3{font-size:17px!important}
 #panel-settings .settings-group .form-row{gap:8px;margin-top:6px;margin-bottom:6px}
 #panel-settings .settings-group details.fold{margin-top:6px;margin-bottom:6px}
@@ -1939,5 +1937,5 @@ body.reorder-active{user-select:none;-webkit-user-select:none;touch-action:none}
  .fh-quick .small-btn{min-height:34px;padding:2px 13px}
  .target-summary-row{align-items:flex-start}
  .mine-summary-top{gap:6px}
- .mine-summary-actions .small-btn{font-size:11.5px}
+ .mine-summary-actions .small-btn{font-size:12px}
 }
