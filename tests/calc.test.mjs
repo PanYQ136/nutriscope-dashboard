@@ -45,3 +45,14 @@ test('demo entries cover today + past 29 days, today 1800-2000 kcal',async()=>{
   const k=e2.filter(x=>x.date==='2027-01-01').reduce((a,x)=>a+byId.get(x.foodId).kcal*x.grams/100,0);
   assert.ok(k>=1750&&k<=2050,`target ${t} -> ${k}`);}
 });
+test('period tab label follows selected period',()=>{
+ assert.deepEqual(C.periodTabLabel({type:'today'}),{lines:['今日'],aria:'今日'});
+ assert.deepEqual(C.periodTabLabel({type:'week'}).lines,['本周']);
+ assert.deepEqual(C.periodTabLabel({type:'month'}).lines,['本月']);
+ const c=C.periodTabLabel({type:'custom',start:'2026-12-18',end:'2026-12-31'});
+ assert.deepEqual(c.lines,['12/18','12/31']);
+ assert.equal(c.aria,'今日（自定义 2026-12-18 至 2026-12-31）');
+ assert.deepEqual(C.periodTabLabel({type:'custom'}).lines,['自定义']);
+ assert.deepEqual(C.periodTabLabel({}).lines,['今日']);
+ assert.deepEqual(C.periodTabLabel({type:'bogus'}).lines,['今日']);
+});

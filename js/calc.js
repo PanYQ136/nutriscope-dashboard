@@ -75,6 +75,24 @@ export function localDate(d=new Date()){
 }
 export function isNewDay(prevDate,now=new Date()){return localDate(now)!==prevDate}
 
+// 底栏第一个按钮文案随选中周期联动（纯函数，可单测）。
+// 返回 lines（按钮内逐行显示）与 aria（无障碍标签）。
+// 自定义：起止日期上下两行，MM/DD 简洁格式；aria 带完整日期。
+export function periodTabLabel(period={}){
+  const names={today:'今日',week:'本周',month:'本月'};
+  if(names[period.type])return{lines:[names[period.type]],aria:names[period.type]};
+  if(period.type==='custom'){
+    const ok=d=>/^\d{4}-\d{2}-\d{2}$/.test(d||'');
+    if(ok(period.start)&&ok(period.end)){
+      const fmt=d=>`${d.slice(5,7)}/${d.slice(8,10)}`;
+      return{lines:[fmt(period.start),fmt(period.end)],
+        aria:`今日（自定义 ${period.start} 至 ${period.end}）`};
+    }
+    return{lines:['自定义'],aria:'今日（自定义）'};
+  }
+  return{lines:['今日'],aria:'今日'};
+}
+
 // 演示数据生成（纯函数，可单测）：今天 + 过去 29 天，三套菜单轮换，
 // 早/午/晚/加餐分布；只用内置 starter 食物 id（库未加载完也能注入）。
 // 今日热量按当前目标动态缩放：目标×0.82 并钳制在 1800–2000 kcal

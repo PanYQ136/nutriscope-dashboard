@@ -1,8 +1,8 @@
-import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js?v=111';
-import * as C from './calc.js?v=111';
-import {recognizeLocally,importTransformers} from './photo.js?v=111';
-import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=111';
-import {initSettings} from './settings.js?v=111';
+import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js?v=112';
+import * as C from './calc.js?v=112';
+import {recognizeLocally,importTransformers} from './photo.js?v=112';
+import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=112';
+import {initSettings} from './settings.js?v=112';
 const $=s=>document.querySelector(s);
 // localStorage 读写全走 try/catch：隐私模式/配额满/旧 WebKit 抛错不中断功能（主题尤其）。
 const lsGet=k=>{try{return localStorage.getItem(k)}catch{return null}};
@@ -403,7 +403,12 @@ function syncPeriodUI(){
  document.querySelectorAll('[data-period]').forEach(b=>{b.classList.toggle('active',b.dataset.period===state.period.type);b.setAttribute('aria-pressed',b.dataset.period===state.period.type)});
  $('#customPeriod').hidden=state.period.type!=='custom';
  $('#periodStart').value=state.period.start;$('#periodEnd').value=state.period.end;
- $('#periodStart').max=today;$('#periodEnd').max=today;}
+ $('#periodStart').max=today;$('#periodEnd').max=today;
+ // 底栏第一个按钮文案随周期联动（自定义为起止日期上下两行）；切到其它 tab 也保持周期名
+ const _tl=C.periodTabLabel(state.period),_lab=$('#todayTabLabel'),_btn=document.querySelector('.tabbar button[data-tab="today"]');
+ if(_lab){_lab.classList.toggle('two',_tl.lines.length>1);
+  _lab.innerHTML=_tl.lines.map(l=>`<span>${l}</span>`).join('');}
+ if(_btn)_btn.setAttribute('aria-label',_tl.aria);}
 document.querySelectorAll('[data-period]').forEach(b=>b.onclick=()=>{
  state.period.type=b.dataset.period;save();syncPeriodUI();animateData();});
 $('#periodStart').onchange=e=>{if(e.target.value){state.period.start=e.target.value;
