@@ -1,9 +1,9 @@
-import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js?v=117';
-import * as C from './calc.js?v=117';
-import {recognizeLocally,importTransformers} from './photo.js?v=117';
-import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=117';
-import {initSettings} from './settings.js?v=117';
-import {animateNumber,tweenValue,peekValue,resetValue,isAnimating,formatNum,easeOutQuart,reducedMotion,peekMetric,animateMetricCard} from './countup.js?v=117';
+import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js?v=118';
+import * as C from './calc.js?v=118';
+import {recognizeLocally,importTransformers} from './photo.js?v=118';
+import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=118';
+import {initSettings} from './settings.js?v=118';
+import {animateNumber,tweenValue,peekValue,resetValue,isAnimating,formatNum,easeOutQuart,reducedMotion,peekMetric,resetMetric,animateMetricCard} from './countup.js?v=118';
 const $=s=>document.querySelector(s);
 // canvas 图表字体与 CSS --font-display/--font-body 同一系统衬线栈（v114 字体统一）
 const FONT_STACK="Georgia,'Songti SC','STSong','Noto Serif SC',serif";
@@ -495,7 +495,17 @@ function initCollapse(){
      lsSet('nutriscope-collapsed',JSON.stringify(saved));
      if(!mod.classList.contains('closed')){
        mod.classList.remove('animating');void mod.offsetWidth;mod.classList.add('animating');
-       setTimeout(()=>mod.classList.remove('animating'),1400);}
+       setTimeout(()=>mod.classList.remove('animating'),1400);
+       // v118：手动收起→展开，区内指标卡从 0 重新滚动（数值/填充/百分比同帧同步）；
+       // 先重置记账起点再跑补间，reduced-motion 由 tweenMetric 直达终值。
+       // 首次加载不走这里（保持 v117 从 0 滚）；普通 render 也不重置（续接不变）。
+       const _mc=mod.querySelectorAll('[data-metric]');
+       if(_mc.length){_mc.forEach(c=>{resetMetric(c.dataset.metric);
+         // 同步先写 0 帧，避免展开瞬间先闪终值再掉回 0（reduced-motion 下补间会立即写终值）
+         const _n=c.querySelector('[data-metric-num]'),_p=c.querySelector('.pct');
+         if(_n)_n.textContent=formatNum(0,+c.dataset.metricDec||0);
+         c.style.setProperty('--p','0%');if(_p)_p.textContent='0%';});
+        runMetricTweens(mod);}}
      if(!mod.classList.contains('closed')&&mod.dataset.module==='charts'){
        const x=computed();drawWeek(x,periodData(x));drawMacro(x);}};
    btn.onclick=e=>{e.stopPropagation();toggle();};

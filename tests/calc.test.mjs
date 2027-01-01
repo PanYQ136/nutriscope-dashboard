@@ -158,3 +158,50 @@ test('countup 指标卡同步补间：同帧同 progress/终值/续接/reduced',
  assert.equal(U.formatNum(.484,2),'0.48');
  assert.equal(U.formatNum(.9,2),'0.90');
 });
+
+test('countup 折叠展开重置：resetMetric 后从 0 重滚且三者同步（v118）',async()=>{
+ const U=await import('../js/countup.js');
+ let now=0,queue=new Map(),seq=0;
+ const env={_now:()=>now,_raf:cb=>{const id=++seq;queue.set(id,cb);return id},
+  _cancel:id=>queue.delete(id),_reduced:()=>false};
+ const step=ms=>{now+=ms;const cbs=[...queue.values()];queue.clear();cbs.forEach(cb=>cb());};
+ // 先滚到终值（模拟展开前已显示真实值）
+ U.tweenMetric('mx',{value:1822,ratio:.97},{duration:450,onUpdate:()=>{},...env});
+ step(450);assert.deepEqual(U.peekMetric('mx'),{value:1822,ratio:.97});
+ // 收起不倒滚：不调用 reset 时记账保持终值（普通补间续接前提）
+ assert.deepEqual(U.peekMetric('mx'),{value:1822,ratio:.97});
+ // 展开：重置起点为 0，再滚同一目标——从近 0 单调递增、三者同 progress
+ U.resetMetric('mx');
+ assert.deepEqual(U.peekMetric('mx'),{value:0,ratio:0});
+ assert.equal(U.isMetricAnimating('mx'),false);
+ const frames=[];
+ U.tweenMetric('mx',{value:1822,ratio:.97},{duration:450,onUpdate:f=>frames.push(f),...env});
+ step(16);let f=frames.at(-1);
+ assert.ok(f.value>0&&f.value<1822*.2,`首帧近 0：${f.value}`);
+ assert.ok(Math.abs(f.value/1822-f.progress)<1e-9);
+ assert.ok(Math.abs(f.ratio/.97-f.progress)<1e-9);
+ assert.ok(Math.abs(f.fillPct/97-f.progress)<1e-9);
+ step(209);f=frames.at(-1); // 半程 progress=.875
+ assert.ok(Math.abs(f.progress-.875)<1e-9);
+ step(225);f=frames.at(-1);
+ assert.equal(f.value,1822);assert.equal(f.pct,97);assert.equal(f.fillPct,97);
+ // 再次收起→展开：再次从 0 重滚（不因同目标被当作不变不触发）
+ U.resetMetric('mx');const again=[];
+ U.tweenMetric('mx',{value:1822,ratio:.97},{duration:450,onUpdate:f=>again.push(f),...env});
+ step(225);assert.ok(Math.abs(again.at(-1).value-1822*.875)<1e-6);
+ step(225);assert.equal(again.at(-1).value,1822);
+ // 动画中途重置：旧帧取消，不再回调旧 onUpdate
+ const old=[],neu=[];
+ U.tweenMetric('mx',{value:500,ratio:.5},{duration:450,onUpdate:f=>old.push(f),...env});
+ step(100);const oldN=old.length;
+ U.resetMetric('mx',env._cancel);
+ U.tweenMetric('mx',{value:1822,ratio:.97},{duration:450,onUpdate:f=>neu.push(f),...env});
+ step(450);
+ assert.equal(old.length,oldN,'旧动画已取消');
+ assert.equal(neu.at(-1).value,1822);
+ // reset 后 reduced-motion：直达终值
+ U.resetMetric('mx');const red=[];
+ U.tweenMetric('mx',{value:91,ratio:1.36},
+  {duration:450,onUpdate:f=>red.push(f),...env,_reduced:()=>true});
+ assert.equal(red.length,1);assert.equal(red[0].value,91);assert.equal(red[0].pct,136);
+});

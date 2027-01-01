@@ -73,6 +73,13 @@ const _mreg=new Map(); // key -> {value,ratio,target,progress,raf,onUpdate}
 export const peekMetric=key=>_mreg.has(key)
  ?{value:_mreg.get(key).value,ratio:_mreg.get(key).ratio}:undefined;
 export const isMetricAnimating=key=>!!_mreg.get(key)&&_mreg.get(key).raf!=null;
+// resetMetric：折叠区收起→展开时把记账起点重置为 {0,0}（v118），
+// 随后 tweenMetric 从 0 滚到当前真实值；取消进行中的旧动画防打架。
+// 普通补间（周期切换/增删/+250）不要用它——那些从当前显示值续接。
+export function resetMetric(key,_cancel){const st=_mreg.get(key);
+ if(st&&st.raf!=null){if(_cancel)_cancel(st.raf);
+  else if(typeof cancelAnimationFrame==='function')cancelAnimationFrame(st.raf);}
+ _mreg.set(key,{value:0,ratio:0,target:null,progress:0,raf:null,onUpdate:()=>{}});}
 const _frame=(value,ratio,progress)=>({value,ratio,
  pct:Math.round(ratio*100),
  fillPct:Math.max(0,Math.min(100,ratio*100)),progress});
