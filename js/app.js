@@ -1,7 +1,7 @@
-import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js?v=101';
-import * as C from './calc.js?v=101';
-import {recognizeLocally} from './photo.js?v=101';
-import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=101';
+import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js?v=102';
+import * as C from './calc.js?v=102';
+import {recognizeLocally} from './photo.js?v=102';
+import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=102';
 const $=s=>document.querySelector(s);
 const fetchT=(u,ms=9000)=>{const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);return fetch(u,{signal:c.signal}).finally(()=>clearTimeout(t))};
 const nv=(v,d=1)=>v==null?'—':(+v).toFixed(d);
@@ -653,11 +653,11 @@ try{const _rm=JSON.parse(localStorage.getItem('nutriscope-remind')||'null');if(_
 if(localStorage.getItem('nutriscope-theme')==='dark'||(!localStorage.getItem('nutriscope-theme')&&matchMedia('(prefers-color-scheme: dark)').matches))document.body.classList.add('dark');
 const syncThemeBtn=()=>{$('#themeBtn').textContent=document.body.classList.contains('dark')?'浅色模式':'深色模式'};
 syncThemeBtn();
-document.querySelector('meta[name=theme-color]').content=document.body.classList.contains('dark')?'#171a16':'#f4efe4';
+document.querySelectorAll('meta[name=theme-color]').forEach(m=>m.content=document.body.classList.contains('dark')?'#171a16':'#f4efe4');
 $('#themeBtn').onclick=()=>{
  document.body.classList.toggle('dark');
  localStorage.setItem('nutriscope-theme',document.body.classList.contains('dark')?'dark':'light');
- syncThemeBtn();document.querySelector('meta[name=theme-color]').content=document.body.classList.contains('dark')?'#171a16':'#f4efe4';render();drawWeight();};
+ syncThemeBtn();document.querySelectorAll('meta[name=theme-color]').forEach(m=>m.content=document.body.classList.contains('dark')?'#171a16':'#f4efe4');render();drawWeight();};
 $('#copyYesterday').onclick=()=>{
  const y=localDate(new Date(Date.now()-864e5));
  const items=state.entries.filter(e=>e.date===y&&!e.demo);
