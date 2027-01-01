@@ -1,9 +1,9 @@
-import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js?v=123';
-import * as C from './calc.js?v=123';
-import {recognizeLocally,importTransformers} from './photo.js?v=123';
-import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=123';
-import {initSettings} from './settings.js?v=123';
-import {animateNumber,tweenValue,peekValue,resetValue,isAnimating,formatNum,easeOutQuart,reducedMotion,peekMetric,resetMetric,animateMetricCard,bindCountups,resetCountups} from './countup.js?v=123';
+import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js?v=124';
+import * as C from './calc.js?v=124';
+import {recognizeLocally,importTransformers} from './photo.js?v=124';
+import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=124';
+import {initSettings} from './settings.js?v=124';
+import {animateNumber,tweenValue,peekValue,resetValue,isAnimating,formatNum,easeOutQuart,reducedMotion,peekMetric,resetMetric,animateMetricCard,bindCountups,resetCountups} from './countup.js?v=124';
 const $=s=>document.querySelector(s);
 // canvas 图表字体与 CSS --font-display/--font-body 同一系统衬线栈（v114 字体统一）
 const FONT_STACK="Georgia,'Songti SC','STSong','Noto Serif SC',serif";
@@ -114,6 +114,10 @@ function computed(){
  _computedCache={ver:_stateVer,day:today,val};return val;
 }
 const imbTag=imb=>imb?`<em class="imbalance lv${imb.level}" role="status" aria-label="${imb.text}">${imb.text.replace(' · ','<span class="imb-dot">·</span>')}</em>`:'';
+// v124 指标卡标签：右上角竖排两行（程度词 / 方向词），无「·」；
+// BMI 等临床文案同拆法（如 明显失衡/超重、重度失衡/体重过低），语义不变。
+const imbTagCard=imb=>{if(!imb)return'';const[a,b]=imb.text.split(' · ');
+ return `<em class="imbalance imb-corner lv${imb.level}" role="status" aria-label="${imb.text}"><span class="imb-line">${a}</span><span class="imb-line">${b||''}</span></em>`};
 function metric(label,value,sub,ratio=0,status='ok',cu=null,imb=null){
  // cu={key,num,dec,unit}：8 张指标卡全部走同步补间——主数值/顶部填充/百分比同帧同 progress。
  // 初始渲染写当前显示帧（首次 0），render 后由 animateMetricCard 接管续接。
@@ -123,8 +127,8 @@ function metric(label,value,sub,ratio=0,status='ok',cu=null,imb=null){
   :String(value).replace(/\s(kcal\/g|kcal|g|ml)$/,' <small class="unit">$1</small>');
  const _attrs=cu?` data-metric="${cu.key}" data-metric-to="${cu.num}" data-metric-ratio="${ratio}" data-metric-dec="${cu.dec||0}"`:'';
  const _pct=_cur?Math.round(_cur.ratio*100):Math.round(ratio*100);
- const _imb=imbTag(imb);
- return `<article class="metric ${status}"${_attrs} style="--p:${_fill}%"><span class="metric-head"><span class="metric-title">${label}</span></span><span class="metric-imb-row">${_imb}</span><b>${_v}</b><span class="metric-sub">${sub} · <b class="pct">${_pct}%</b></span></article>`}
+ const _imb=imbTagCard(imb);
+ return `<article class="metric ${status}"${_attrs} style="--p:${_fill}%"><span class="metric-head"><span class="metric-title">${label}</span></span>${_imb}<b>${_v}</b><span class="metric-sub">${sub} · <b class="pct">${_pct}%</b></span></article>`}
 function runCountups(root=document){return bindCountups(root);} // v119 通用绑定（含进度条）
 function runMetricTweens(root=document){root.querySelectorAll('[data-metric]').forEach(card=>
  animateMetricCard(card,card.dataset.metric,

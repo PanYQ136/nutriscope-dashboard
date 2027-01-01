@@ -1521,3 +1521,16 @@ h1 .brand-name{font-size:1.1em;letter-spacing:.08em;color:var(--ink)}
 /* 点号 span 必须行内（.metric span 的 block 规则会把「· 偏高」拆到下一行被裁） */
 .imb-dot,#todayModules .metric .imb-dot{display:inline}
 .metric-imb-row .imbalance,.bar-imb-row .imbalance,.macro-imb-row .imbalance{display:inline-block;vertical-align:top}
+
+/* v124 指标卡失衡标签移右上角竖排：程度词/方向词两行右对齐，无「·」；
+   绝对定位不参与标题流，正常卡不显示不留空行，四卡数字/目标/百分比对齐。
+   列表类（营养素/宏量/宝塔）标签保持行内，不受影响。 */
+.metric{position:relative}
+.metric-head{padding-right:56px}
+#todayModules .metric .imb-corner{position:absolute;top:14px;right:14px;z-index:2;
+ display:block;text-align:right;font-size:12px;line-height:1.15;letter-spacing:.06em;white-space:nowrap}
+#todayModules .metric .imb-corner .imb-line{display:block;white-space:nowrap;line-height:1.15}
+@media(max-width:360px){
+ #todayModules .metric .imb-corner{top:12px;right:12px;font-size:11px}
+ .metric-head{padding-right:50px}
+}
