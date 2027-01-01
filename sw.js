@@ -1,18 +1,28 @@
-const CACHE='nutriscope-v98';
-const ASSETS=['.','index.html','css/style.css','js/app.js','js/calc.js','js/data.js','js/photo.js','js/brands.js','js/calc.js?v=42','js/data.js?v=42','js/photo.js?v=42','js/brands.js?v=42','data/foods-usda.json','data/foods-tw.json','manifest.webmanifest','assets/logos/chagee.svg','assets/logos/heytea.svg','assets/logos/luckin.svg','assets/logos/starbucks.svg','assets/logos/mcdonalds.svg','assets/logos/kfc.svg'];
+// 缓存策略：HTML network-first（更新立即生效，离线回退缓存）；
+// CSS/JS/data/图片 stale-while-revalidate（先给缓存、后台更新）。
+// 带 ?v=<build> 的资源 URL 随版本变化，旧缓存不会挡住新版本。
+// 食物库 JSON 不进 install 预缓存，运行时按需缓存，避免首次访问重复下载 3.3MB。
+const CACHE='nutriscope-v99';
+const ASSETS=['index.html','css/style.css?v=99','js/app.js?v=99','js/calc.js?v=99','js/data.js?v=99','js/photo.js?v=99','js/brands.js?v=99','manifest.webmanifest','assets/logos/chagee.svg','assets/logos/heytea.svg','assets/logos/luckin.svg','assets/logos/starbucks.svg','assets/logos/mcdonalds.svg','assets/logos/kfc.svg'];
 self.addEventListener('install',e=>e.waitUntil(
   caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(
   caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k))))
   .then(()=>self.clients.claim())));
-// Network-first so updates show immediately; cache is the offline fallback.
+const putCache=(req,res)=>{if(res.ok){const copy=res.clone();
+  caches.open(CACHE).then(c=>c.put(req,copy));}return res;};
 self.addEventListener('fetch',e=>{
   if(e.request.method!=='GET'||new URL(e.request.url).origin!==location.origin)return;
-  e.respondWith(
-    fetch(e.request).then(r=>{
-      if(r.ok){const copy=r.clone();
-        caches.open(CACHE).then(c=>c.put(e.request,copy));}
-      return r;
-    }).catch(()=>caches.match(e.request,{ignoreSearch:true}).then(r=>r||(e.request.mode==='navigate'?caches.match('index.html'):Response.error())))
-  );
+  const isHTML=e.request.mode==='navigate'||/\.html?$/.test(new URL(e.request.url).pathname);
+  if(isHTML){ // network-first
+    e.respondWith(fetch(e.request).then(r=>putCache(e.request,r))
+      .catch(()=>caches.match(e.request,{ignoreSearch:true})
+        .then(r=>r||caches.match('index.html'))));
+    return;
+  }
+  // stale-while-revalidate：有缓存先返回，后台拉新版写回
+  e.respondWith(caches.match(e.request).then(hit=>{
+    const net=fetch(e.request).then(r=>putCache(e.request,r)).catch(()=>hit);
+    return hit||net;
+  }));
 });
