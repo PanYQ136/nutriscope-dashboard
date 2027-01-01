@@ -274,8 +274,8 @@ test('imbalance labels thresholds (v120)',()=>{
  assert.equal(t(C.imbalanceEnergy,1),null);
  assert.equal(l(C.imbalanceEnergy,.8),1);assert.equal(l(C.imbalanceEnergy,.799),2);
  assert.equal(l(C.imbalanceEnergy,.6),2);assert.equal(l(C.imbalanceEnergy,.599),3);
- assert.equal(t(C.imbalanceEnergy,1.2),'失衡·偏高');assert.equal(l(C.imbalanceEnergy,1.21),2);
- assert.equal(l(C.imbalanceEnergy,1.5),2);assert.equal(t(C.imbalanceEnergy,1.51),'重度失衡·偏高');
+ assert.equal(t(C.imbalanceEnergy,1.2),'失衡 · 偏高');assert.equal(l(C.imbalanceEnergy,1.21),2);
+ assert.equal(l(C.imbalanceEnergy,1.5),2);assert.equal(t(C.imbalanceEnergy,1.51),'重度失衡 · 偏高');
  // 蛋白质：男RNI65；80%轻、60%中、<60重；超RNI且≤20%E不标；>20%E中、>30%E重
  assert.equal(l(C.imbalanceProtein,52,{sex:'male',kcal:2000}),1);
  assert.equal(l(C.imbalanceProtein,39,{sex:'male',kcal:2000}),2);
@@ -290,9 +290,9 @@ test('imbalance labels thresholds (v120)',()=>{
  assert.equal(t(C.imbalanceWater,1700,{sex:'male'}),null);assert.equal(t(C.imbalanceWater,3000,{sex:'male'}),null);
  assert.equal(l(C.imbalanceWater,1200,{sex:'female'}),1); // 1500的80%
  // BMI/腰高比/能量密度
- assert.equal(t(C.imbalanceBmi,22.9),null);assert.equal(t(C.imbalanceBmi,17),'明显失衡·体重过低');
- assert.equal(t(C.imbalanceBmi,15.9),'重度失衡·体重过低');assert.equal(t(C.imbalanceBmi,24),'明显失衡·超重');
- assert.equal(t(C.imbalanceBmi,28),'重度失衡·肥胖');
+ assert.equal(t(C.imbalanceBmi,22.9),null);assert.equal(t(C.imbalanceBmi,17),'明显失衡 · 体重过低');
+ assert.equal(t(C.imbalanceBmi,15.9),'重度失衡 · 体重过低');assert.equal(t(C.imbalanceBmi,24),'明显失衡 · 超重');
+ assert.equal(t(C.imbalanceBmi,28),'重度失衡 · 肥胖');
  assert.equal(l(C.imbalanceWhtr,.39),1);assert.equal(t(C.imbalanceWhtr,.49),null);
  assert.equal(l(C.imbalanceWhtr,.5),2);assert.equal(l(C.imbalanceWhtr,.6),3);
  assert.equal(t(C.imbalanceDensity,1.5),null);assert.equal(l(C.imbalanceDensity,2),2);assert.equal(l(C.imbalanceDensity,2.01),3);
@@ -300,4 +300,43 @@ test('imbalance labels thresholds (v120)',()=>{
  assert.equal(t(C.imbalanceBmr,null,1684),null);
  assert.equal(l(C.imbalanceBmr,1684*.85,1684),2);assert.equal(l(C.imbalanceBmr,1684*.7,1684),3);
  assert.equal(t(C.imbalanceBmr,1800,1684),null);
+});
+
+test('imbalance labels extended (v121 nutrients/macro/pagoda)',()=>{
+ const t=(f,...a)=>f(...a)?.text??null, l=(f,...a)=>f(...a)?.level??0;
+ // AMDR 相对超出：<20%轻 20–50%中 >50%重；区间内不标
+ assert.equal(t(C.imbalanceAm,55,50,65),null);assert.equal(t(C.imbalanceAm,50,50,65),null);assert.equal(t(C.imbalanceAm,65,50,65),null);
+ assert.equal(l(C.imbalanceAm,45,50,65),1);assert.equal(l(C.imbalanceAm,40,50,65),2);assert.equal(l(C.imbalanceAm,24,50,65),3);
+ assert.equal(l(C.imbalanceAm,70,50,65),1);assert.equal(l(C.imbalanceAm,80,50,65),2);assert.equal(l(C.imbalanceAm,100,50,65),3);
+ assert.equal(t(C.imbalanceAm,25,20,30),null);assert.equal(l(C.imbalanceAm,35,20,30),1);assert.equal(l(C.imbalanceAm,16,20,30),2);
+});
+
+test('imbalance micro/sodium/sugar/range (v121)',()=>{
+ const t=(f,...a)=>f(...a)?.text??null, l=(f,...a)=>f(...a)?.level??0;
+ // 钙 RNI800 UL2000：80%轻 60%中 <60重；800–2000不标；>2000过量中 >3000重
+ assert.equal(l(C.imbalanceCalcium,640),1);assert.equal(l(C.imbalanceCalcium,480),2);assert.equal(l(C.imbalanceCalcium,479),3);
+ assert.equal(t(C.imbalanceCalcium,800),null);assert.equal(t(C.imbalanceCalcium,2000),null);
+ assert.equal(t(C.imbalanceCalcium,2001),'明显失衡 · 过量');assert.equal(l(C.imbalanceCalcium,3001),3);
+ assert.equal(t(C.imbalanceCalcium,null),null);
+ // 铁 男RNI12 女18 UL42；维C RNI100 UL2000；钾 AI2000 超不标
+ assert.equal(l(C.imbalanceIron,9.6),1);assert.equal(t(C.imbalanceIron,42),null);assert.equal(l(C.imbalanceIron,43),2);assert.equal(l(C.imbalanceIron,64),3);
+ assert.equal(l(C.imbalanceIron,14.4,{sex:'female'}),1);
+ assert.equal(l(C.imbalanceVitC,80),1);assert.equal(t(C.imbalanceVitC,2000),null);assert.equal(l(C.imbalanceVitC,2001),2);
+ assert.equal(l(C.imbalancePotassium,1600),1);assert.equal(t(C.imbalancePotassium,4000),null);assert.equal(t(C.imbalancePotassium,null),null);
+ // 钠 2000–2400轻 2400–3000中 >3000重；糖 ≤25不标 25–50中 >50重
+ assert.equal(t(C.imbalanceSodium,2000),null);assert.equal(l(C.imbalanceSodium,2400),1);
+ assert.equal(l(C.imbalanceSodium,2401),2);assert.equal(l(C.imbalanceSodium,3000),2);assert.equal(l(C.imbalanceSodium,3001),3);
+ assert.equal(t(C.imbalanceSugar,25),null);assert.equal(l(C.imbalanceSugar,26),2);
+ assert.equal(l(C.imbalanceSugar,50),2);assert.equal(l(C.imbalanceSugar,51),3);
+ // 宝塔区间：例 30g 油脂坚果在25–35不标；625g谷薯超上限108%重度偏高
+ assert.equal(t(C.imbalanceRange,30,25,35),null);
+ assert.equal(t(C.imbalanceRange,625,200,300),'重度失衡 · 偏高');
+ assert.equal(l(C.imbalanceRange,170,200,300),1);assert.equal(l(C.imbalanceRange,140,200,300),2);assert.equal(l(C.imbalanceRange,110,200,300),3);
+ assert.equal(l(C.imbalanceRange,340,200,300),1);assert.equal(l(C.imbalanceRange,400,200,300),2);assert.equal(l(C.imbalanceRange,460,200,300),3);
+ assert.equal(t(C.imbalanceRange,250,200,300),null);
+ // 宏量：蛋白沿用核心（>20%E中）；碳水/脂肪AMDR；无摄入不标
+ assert.equal(l(C.imbalanceMacro,'protein',22,110,{sex:'male',kcal:2000}),2);
+ assert.equal(l(C.imbalanceMacro,'carbs',70,350,{kcal:2000}),1);
+ assert.equal(t(C.imbalanceMacro,'fat',25,55,{kcal:2000}),null);
+ assert.equal(t(C.imbalanceMacro,'carbs',0,0,{kcal:0}),null);
 });

@@ -132,14 +132,14 @@ export function buildDemoEntries({today,targetKcal=2357,foods=[],days=30}={}){
 
 // ===== 失衡状态判定（v120，文献口径，纯函数）=====
 // 返回 null=正常不标；否则 {level:1轻|2中|3重, dir:'low'|'high', text}。
-// 文案：轻「失衡·偏低/偏高」中「明显失衡·…」重「重度失衡·…」；
+// 文案：轻「失衡 · 偏低/偏高」中「明显失衡 · …」重「重度失衡 · …」（点号前后留空）；
 // BMI 保留体重语义：过低/超重/肥胖（仍带失衡前缀体系）。
 // 边界取舍：区间左闭右开（下限含、上限不含），正好达标值不标；
 // 补齐规则：蛋白质/纤维/饮水低侧 60–80% 中度、<60% 重度（与能量同体系）。
 const _imb=(level,dir,word)=>({level,dir,
- text:`${level===3?'重度失衡':level===2?'明显失衡':'失衡'}·${word||(dir==='low'?'偏低':'偏高')}`});
+ text:`${level===3?'重度失衡':level===2?'明显失衡':'失衡'} · ${word||(dir==='low'?'偏低':'偏高')}`});
 // 低侧三档（ratio=实际/目标）：[0.8,1)轻 [0.6,0.8)中 <0.6重，>=1 正常
-const _low3=r=>r>=1?null:r>=0.8?_imb(1,'low'):r>=0.6?_imb(2,'low'):_imb(3,'low');
+const _low3=r=>r>=1-1e-9?null:r>=0.8-1e-9?_imb(1,'low'):r>=0.6-1e-9?_imb(2,'low'):_imb(3,'low'); // epsilon 防 9.6/12=0.7999… 误档
 export function imbalanceEnergy(ratio){ // 占目标：100%正常，80–100轻偏低，100–120轻偏高
  if(!Number.isFinite(ratio))return null;
  if(ratio===1)return null;
@@ -179,3 +179,47 @@ export function imbalanceDensity(v){ // kcal/g
  if(v<=1.5)return null;
  return v<=2.0?_imb(2,'high'):_imb(3,'high');
 }
+// ===== v121 扩展：营养素达成率 / 宏量供能 / 膳食宝塔 =====
+// AMDR 供能比：相对超出幅度分档——低于下限差 (lo-p)/lo、高于上限超 (p-hi)/hi；
+// <20% 轻、20–50% 中、>50% 重。蛋白质高侧例外沿用 v120 核心规则（>20%E 中、>30%E 重），
+// 低侧仍按 RNI 三档（imbalanceProtein），保证指标卡/营养素行/宏量图例三处一致。
+export function imbalanceAm(pct,lo,hi){
+ if(!Number.isFinite(pct))return null;
+ if(pct<lo){const d=(lo-pct)/lo;return _imb(d<.2?1:d<=.5?2:3,'low')}
+ if(pct>hi){const d=(pct-hi)/hi;return _imb(d<.2?1:d<=.5?2:3,'high')}
+ return null;
+}
+export function imbalanceMacro(kind,pct,grams=0,{sex='male',kcal=0}={}){
+ if(!Number.isFinite(pct)||kcal<=0)return null; // 无摄入不判定，避免 0% 全标
+ if(kind==='protein')return imbalanceProtein(grams,{sex,kcal});
+ if(kind==='carbs')return imbalanceAm(pct,50,65);
+ if(kind==='fat')return imbalanceAm(pct,20,30);
+ return null;
+}
+// 微量元素：低侧同体系（80–100%RNI 轻、60–80 中、<60 重）；
+// 高侧超 UL：超 ≤50% 中、>50% 重（文案「过量」）；RNI–UL 之间不标。缺值 null 不标。
+const _micro=(v,rni,ul)=>{
+ if(v==null||!Number.isFinite(v))return null;
+ if(ul&&v>ul)return _imb(v>ul*1.5?3:2,'high','过量');
+ return _low3(v/rni);
+};
+export function imbalanceCalcium(mg){return _micro(mg,800,2000)}
+export function imbalanceIron(mg,{sex='male'}={}){return _micro(mg,sex==='female'?18:12,42)} // RNI 女18/男12（与卡面目标一致），UL42
+export function imbalanceVitC(mg){return _micro(mg,100,2000)}
+export function imbalancePotassium(mg){return mg==null||!Number.isFinite(mg)?null:_low3(mg/2000)} // AI2000 无UL，超不标
+export function imbalanceSodium(mg){ // 上限2000：2000–2400轻 2400–3000中 >3000重
+ if(mg==null||!Number.isFinite(mg)||mg<=2000)return null;
+ return _imb(mg<=2400?1:mg<=3000?2:3,'high');
+}
+export function imbalanceSugar(g){ // 添加糖：≤25不标 25–50中 >50重（总糖近似，见页面注）
+ if(g==null||!Number.isFinite(g)||g<=25)return null;
+ return _imb(g<=50?2:3,'high');
+}
+// 膳食宝塔区间：低于下限差<20%轻 20–40%中 >40%重；高于上限超<20%轻 20–50%中 >50%重；区间内不标。
+export function imbalanceRange(v,lo,hi){
+ if(v==null||!Number.isFinite(v))return null;
+ if(v<lo){const d=(lo-v)/lo;return _imb(d<.2?1:d<=.4?2:3,'low')}
+ if(v>hi){const d=(v-hi)/hi;return _imb(d<.2?1:d<=.5?2:3,'high')}
+ return null;
+}
+export const PAGODA_RANGE={grain:[200,300],vegetable:[300,500],fruit:[200,350],protein:[120,200],dairy:[300,500],fat:[25,35]};
