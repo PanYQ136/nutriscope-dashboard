@@ -350,3 +350,39 @@ test('v129 period mean wording',()=>{
  assert.equal(C.periodMeanWord('week'),'周均');
  assert.equal(C.periodMeanWord('month'),'月均');
 });
+
+test('v133 DRIs targets by age/sex/stage',()=>{
+ const m=C.buildTargets({sex:'male',age:23,stage:'none'},{kcal:2000,proteinG:70});
+ assert.equal(m.calcium,800);assert.equal(m.iron,12);assert.equal(m.kcal,2000);
+ const f=C.buildTargets({sex:'female',age:55,stage:'none'},{kcal:1800,proteinG:55});
+ assert.equal(f.calcium,1000);assert.equal(f.iron,12);assert.equal(f.water,1500);
+ const p=C.buildTargets({sex:'female',age:28,stage:'pregnancy'},{kcal:1800,proteinG:55});
+ assert.equal(p.kcal,2050);assert.equal(p.proteinG,70);assert.equal(p.iron,24);assert.equal(p.calcium,1000);
+ const l=C.buildTargets({sex:'female',age:30,stage:'lactation'},{kcal:1800,proteinG:55});
+ assert.equal(l.kcal,2250);assert.equal(l.proteinG,75);assert.equal(l.water,2100);
+ // male 选孕期不生效
+ const mp=C.buildTargets({sex:'male',age:30,stage:'pregnancy'},{kcal:2000,proteinG:70});
+ assert.equal(mp.kcal,2000);
+});
+test('v133 mergeBackup merges entries by stable id',()=>{
+ const a={_updatedAt:10,profile:{weightKg:70},entries:[{date:'2027-01-01',meal:'午餐',foodId:'rice',grams:200}],weights:[{date:'2027-01-01',kg:70}],favorites:['rice'],avoid:[]};
+ const b={_updatedAt:20,profile:{weightKg:69},entries:[{date:'2027-01-01',meal:'午餐',foodId:'rice',grams:200},{date:'2027-01-01',meal:'晚餐',foodId:'egg',grams:55,id:'e-new'}],weights:[{date:'2027-01-01',kg:69}],favorites:['egg'],avoid:['虾']};
+ const m=C.mergeBackup(a,b);
+ assert.equal(m.entries.length,2);
+ assert.equal(m.profile.weightKg,69);
+ assert.equal(m.weights.length,1);assert.equal(m.weights[0].kg,69);
+ assert.deepEqual(m.favorites.sort(),['egg','rice']);
+ assert.deepEqual(m.avoid,['虾']);
+ // 同一条记录 id 稳定
+ const ids1=C.ensureEntryIds(a.entries).map(e=>e.id);
+ const ids2=C.ensureEntryIds(a.entries).map(e=>e.id);
+ assert.deepEqual(ids1,ids2);
+});
+test('v133 chinese dish tier + ingredient recalculation',()=>{
+ const tofu={name:'豆腐',kcal:98,protein:9.2,carbs:4.2,fat:4.8,fiber:.5,sodium:7};
+ const home=C.dishNutrition({main:tofu,mainG:60,other:{kcal:20,protein:2,carbs:3,fat:1,fiber:.5},oilG:5,sugarG:1,sodium:500});
+ const light=C.dishNutrition({main:tofu,mainG:60,other:{kcal:20,protein:2,carbs:3,fat:1,fiber:.5},oilG:5*C.CN_TIERS.light.oil,sugarG:1*C.CN_TIERS.light.sugar,sodium:500*C.CN_TIERS.light.sodium});
+ assert.ok(home.kcal>light.kcal);assert.ok(home.fat>light.fat);assert.ok(home.sodium>light.sodium);
+ const moreOil=C.dishNutrition({main:tofu,mainG:60,other:{kcal:20,protein:2,carbs:3,fat:1,fiber:.5},oilG:10,sugarG:1,sodium:500});
+ assert.ok(moreOil.kcal>home.kcal);assert.ok(moreOil.fat>home.fat);
+});

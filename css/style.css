@@ -1630,3 +1630,24 @@ h1 .brand-name{font-size:1.1em;letter-spacing:.08em;color:var(--ink)}
 .ai-badge{display:inline-block;border:1px solid var(--imb-1,#c62f1d);color:var(--imb-1,#c62f1d);
  border-radius:999px;padding:0 7px;margin-right:2px;font-size:12px;line-height:1.7;
  vertical-align:1px;white-space:nowrap}
+
+/* v133 云备份/中式菜/28天档案/更新提示 样式 */
+.photo-confirm{margin:8px 0 4px}
+.confirm-card{border:1px solid var(--line);background:var(--card,#fbf8f0);border-radius:12px;padding:12px;margin:8px 0;box-shadow:0 2px 10px rgba(0,0,0,.04)}
+.confirm-card .form-row{margin:8px 0 0;flex-wrap:wrap;gap:8px}
+.confirm-card label{display:flex;flex-direction:column;font-size:13px;gap:4px}
+.confirm-card input,.confirm-card select{max-width:120px}
+.dish-editor{margin-top:10px}
+.sw-update{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(88px + env(safe-area-inset-bottom));z-index:60;display:flex;align-items:center;gap:8px;background:var(--ink,#20241f);color:var(--card,#fbf8f0);padding:8px 12px;border-radius:999px;box-shadow:0 6px 24px rgba(0,0,0,.22);font-size:13px;max-width:calc(100vw - 24px)}
+.sw-update button{color:inherit;border-color:currentColor}
+#trend28Chart{width:100%;height:150px;display:block}
+.heat-grid{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:5px;margin:10px 0 6px}
+.heat-cell{display:flex;align-items:center;justify-content:center;aspect-ratio:1;border-radius:5px;font-size:11px;line-height:1;background:var(--line,#d8d0bd);color:var(--ink,#20241f);opacity:.9}
+.heat-cell.none{background:transparent;border:1px dashed var(--line,#d8d0bd);color:var(--muted,#6b6f66);opacity:.6}
+.heat-cell.lo{background:#b5502a;color:#fff}.heat-cell.mid{background:#b98a2f;color:#fff}.heat-cell.hi{background:#4d6b4f;color:#fff}
+.weight-history{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.weight-history li{display:flex;align-items:center;gap:10px;padding:7px 10px;border:1px solid var(--line);border-radius:10px;font-size:13px}
+.weight-history li b{margin-left:auto}
+.weight-history li .tag{font-size:11px;padding:1px 7px}
+.weight-history li button{padding:2px 8px;font-size:12px}
+@media(max-width:420px){.heat-grid{gap:4px}.confirm-card label{flex:1 1 45%}.confirm-card input,.confirm-card select{max-width:100%}.sw-update{bottom:calc(84px + env(safe-area-inset-bottom))}}

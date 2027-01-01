@@ -239,8 +239,11 @@ const _micro=(v,rni,ul)=>{
  if(ul&&v>ul)return imbalanceLimit(v,ul,'过量');
  return imbalanceRatio(v/rni,{lowOnly:true});
 };
-export function imbalanceCalcium(mg){return _micro(mg,800,2000)}
-export function imbalanceIron(mg,{sex='male'}={}){return _micro(mg,sex==='female'?18:12,42)} // RNI 女18/男12（与卡面目标一致），UL42
+export function imbalanceCalcium(mg,rni=800){return _micro(mg,rni,2000)}
+export function imbalanceIron(mg,{sex='male',target,rni}={}){
+ const t=target||rni||(sex==='female'?18:12);
+ return _micro(mg,t,42); // RNI 女18/男12（与卡面目标一致），UL42
+}
 export function imbalanceVitC(mg){return _micro(mg,100,2000)}
 export function imbalancePotassium(mg){ // AI2000 无 UL，按百分比型统一双侧
  return mg==null||!Number.isFinite(mg)?null:imbalanceRatio(mg/2000);
@@ -293,4 +296,98 @@ export function matchFoodByName(name,foods){
   }
  }
  return best;
+}
+
+// ===== v133: 营养素目标按年龄/性别/特殊阶段细分（中国 DRIs 2023 规划口径）=====
+// 说明：这是给健康成人做规划用的参考值，不是处方；孕期/哺乳期仅女性可选。
+export function driTargets(profile={}){
+ const female=profile.sex==='female',age=+profile.age||23;
+ const stage=female&&['pregnancy','lactation'].includes(profile.stage)?profile.stage:'none';
+ const ageBand=age>=65?'65+':age>=50?'50-64':'18-49';
+ const base={
+  calcium:age>=50?1000:800,
+  iron:female?(age>=50?12:18):12,
+  vitC:100,potassium:2000,sodium:2000,sugar:25,fiber:25,
+  water:female?1500:1700,kcalBoost:0,proteinBoost:0,stage,ageBand,
+  source:'中国居民膳食营养素参考摄入量（2023版）· 成人'+ageBand+'岁'+(female?'女性':'男性')
+ };
+ if(stage==='pregnancy'){
+  base.kcalBoost=250;base.proteinBoost=15;base.iron=Math.max(base.iron,24);
+  base.calcium=Math.max(base.calcium,1000);base.water+=300;
+  base.source+=' · 孕中晚期';
+ }else if(stage==='lactation'){
+  base.kcalBoost=450;base.proteinBoost=20;base.iron=Math.max(base.iron,18);
+  base.calcium=Math.max(base.calcium,1000);base.water+=600;
+  base.source+=' · 哺乳期';
+ }
+ return base;
+}
+export function buildTargets(profile={}, {kcal=1800,proteinG=60}={}){
+ const d=driTargets(profile);
+ const k=Math.max(1200,+kcal||0)+d.kcalBoost;
+ const p=Math.max(0,+proteinG||0)+d.proteinBoost;
+ const m=macroTargets(k,p);
+ return {kcal:k,proteinG:p,fiber:d.fiber,sodium:d.sodium,sugar:d.sugar,
+  calcium:d.calcium,iron:d.iron,vitC:d.vitC,potassium:d.potassium,water:d.water,
+  ...m,dri:d};
+}
+
+// ===== v133: 多设备 Gist 合并（按记录 ID 去重合并，不整包覆盖）=====
+// 旧记录没有 id 时生成稳定确定性 id（同一条记录在不同设备得到同一 id；
+// 同一天同食物同克数重复出现时用出现序号区分）。
+export function stableEntryId(e,occ=0){
+ const base=`${e.date||''}|${e.meal||''}|${e.foodId||''}|${e.grams||0}|${occ}`;
+ let h=5381;for(let i=0;i<base.length;i++)h=((h<<5)+h)^base.charCodeAt(i);
+ return 'e-'+((h>>>0).toString(36))+'-'+base.length.toString(36);
+}
+export function ensureEntryIds(entries=[]){
+ const seen=new Map();
+ return (Array.isArray(entries)?entries:[]).map(e=>{
+  if(e&&typeof e.id==='string'&&e.id)return e;
+  if(!e)return e;
+  const k=`${e.date}|${e.meal}|${e.foodId}|${e.grams}`;
+  const occ=seen.get(k)||0;seen.set(k,occ+1);
+  return {...e,id:stableEntryId(e,occ)};
+ });
+}
+export function mergeBackup(local,cloud){
+ if(!cloud||typeof cloud!=='object')return local;
+ if(!local||typeof local!=='object')return cloud;
+ const newer=(cloud._updatedAt||0)>=(local._updatedAt||0)?cloud:local;
+ const em=new Map();
+ ensureEntryIds(local.entries).forEach(e=>em.set(e.id,e));
+ ensureEntryIds(cloud.entries).forEach(e=>em.set(e.id,e));
+ const wm=new Map();
+ (local.weights||[]).forEach(w=>wm.set(w.date,w));
+ (cloud.weights||[]).forEach(w=>wm.set(w.date,w));
+ const cf=new Map();
+ (local.customFoods||[]).forEach(f=>cf.set(f.id,f));
+ (cloud.customFoods||[]).forEach(f=>cf.set(f.id,f));
+ const union=(a,b)=>[...new Set([...(a||[]),...(b||[])])];
+ return {...local,...newer,
+  profile:{...local.profile,...(newer.profile||{})},
+  entries:[...em.values()],weights:[...wm.values()],customFoods:[...cf.values()],
+  favorites:union(local.favorites,cloud.favorites),avoid:union(local.avoid,cloud.avoid),
+  demoSeeded:true,_updatedAt:Math.max(local._updatedAt||0,cloud._updatedAt||0,Date.now())};
+}
+
+// ===== v133: 中式菜做法档位 + 配料重算 =====
+// oil/sugar/sodium 为相对「家常」档的倍率；做法越重口油盐糖越高。
+export const CN_TIERS={
+ light:{label:'少油',oil:0.5,sugar:0.7,sodium:0.8},
+ home:{label:'家常',oil:1,sugar:1,sodium:1},
+ takeout:{label:'外卖',oil:1.4,sugar:1.2,sodium:1.3},
+ restaurant:{label:'饭店',oil:1.8,sugar:1.4,sodium:1.6}
+};
+// 主料（按标准食物成分表克数）+ 其他配料 + 烹调油/添加糖，全部按每 100g 成菜计。
+export function dishNutrition({main=null,mainG=0,other={},oilG=0,sugarG=0,sodium=0}={}){
+ const m=main&&mainG>0?scaleFood(main,mainG):{};
+ return {
+  kcal:Math.round(((m.kcal||0)+(other.kcal||0)+oilG*9+sugarG*4)*10)/10,
+  protein:Math.round(((m.protein||0)+(other.protein||0))*10)/10,
+  carbs:Math.round(((m.carbs||0)+(other.carbs||0)+sugarG)*10)/10,
+  fat:Math.round(((m.fat||0)+(other.fat||0)+oilG)*10)/10,
+  fiber:Math.round(((m.fiber||0)+(other.fiber||0))*10)/10,
+  sodium:Math.round(sodium||0)
+ };
 }

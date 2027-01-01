@@ -25,6 +25,17 @@ export const FOODS=[
 {id:'almonds',name:'杏仁',category:'fat',kcal:578,protein:21,carbs:20,fat:50,fiber:12,sodium:1,sugar:4,calcium:269,iron:3.7,vitC:0,potassium:733},
 {id:'peanutbutter',name:'花生酱',category:'fat',kcal:588,protein:25,carbs:20,fat:50,fiber:6,sodium:5,sugar:4,calcium:50,iron:2,vitC:0,potassium:650},
 {id:'oil',name:'烹调油',category:'fat',kcal:899,protein:0,carbs:0,fat:99.9,fiber:0,sodium:0,sugar:0,calcium:0,iron:0,vitC:0,potassium:0},
+// v133 中式菜配料重算用的标准食物（参考中国食物成分表第6版常见值，每100g可食部估算）
+{id:'porkbelly',name:'猪肉（肥瘦）',category:'protein',kcal:395,protein:13.2,carbs:2.4,fat:37,fiber:0,sodium:59,sugar:0,calcium:6,iron:1.6,vitC:0,potassium:204},
+{id:'porkloin',name:'猪里脊',category:'protein',kcal:143,protein:20.3,carbs:1.5,fat:6.2,fiber:0,sodium:57,sugar:0,calcium:6,iron:1.5,vitC:0,potassium:317},
+{id:'chickenleg',name:'鸡腿肉',category:'protein',kcal:181,protein:16,carbs:0,fat:13,fiber:0,sodium:64,sugar:0,calcium:6,iron:1.5,vitC:0,potassium:242},
+{id:'fish',name:'草鱼',category:'protein',kcal:113,protein:16.6,carbs:0,fat:5.2,fiber:0,sodium:46,sugar:0,calcium:38,iron:0.8,vitC:0,potassium:312},
+{id:'noodles',name:'面条（煮）',category:'grain',kcal:110,protein:3.9,carbs:24.3,fat:0.4,fiber:0.4,sodium:5,sugar:0.2,calcium:13,iron:0.6,vitC:0,potassium:38,gi:55},
+{id:'riceNoodles',name:'河粉（熟）',category:'grain',kcal:110,protein:2,carbs:24,fat:0.5,fiber:0.4,sodium:8,sugar:0.2,calcium:10,iron:0.5,vitC:0,potassium:30,gi:65},
+{id:'dumpling',name:'饺子（猪肉白菜熟）',category:'grain',kcal:210,protein:8,carbs:24,fat:9,fiber:1.5,sodium:350,sugar:1,calcium:30,iron:1.2,vitC:3,potassium:150,gi:50},
+{id:'sugar',name:'白砂糖',category:'other',kcal:400,protein:0,carbs:99.9,fat:0,fiber:0,sodium:0,sugar:99.9,calcium:0,iron:0,vitC:0,potassium:0,gi:65},
+{id:'eggplant',name:'茄子',category:'vegetable',kcal:23,protein:1.1,carbs:4.9,fat:0.2,fiber:1.3,sodium:5.4,sugar:3,calcium:24,iron:0.5,vitC:5,potassium:142,gi:15},
+{id:'greenbean',name:'四季豆',category:'vegetable',kcal:30,protein:1.9,carbs:5.7,fat:0.2,fiber:1.5,sodium:8,sugar:1.5,calcium:42,iron:1.5,vitC:6,potassium:123,gi:15},
 ];
 export const RECIPES=[
 {id:'r1',name:'鸡胸西兰花糙米碗',time:20,tags:['高蛋白','减脂'],items:[['rice',180],['chicken',130],['broccoli',180],['oil',8]],steps:'鸡胸煎熟切片；西兰花焯水；配米饭，少油蒜蓉调味。'},
