@@ -1,9 +1,11 @@
-import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js?v=113';
-import * as C from './calc.js?v=113';
-import {recognizeLocally,importTransformers} from './photo.js?v=113';
-import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=113';
-import {initSettings} from './settings.js?v=113';
+import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js?v=114';
+import * as C from './calc.js?v=114';
+import {recognizeLocally,importTransformers} from './photo.js?v=114';
+import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=114';
+import {initSettings} from './settings.js?v=114';
 const $=s=>document.querySelector(s);
+// canvas 图表字体与 CSS --font-display/--font-body 同一系统衬线栈（v114 字体统一）
+const FONT_STACK="Georgia,'Songti SC','STSong','Noto Serif SC',serif";
 // localStorage 读写全走 try/catch：隐私模式/配额满/旧 WebKit 抛错不中断功能（主题尤其）。
 const lsGet=k=>{try{return localStorage.getItem(k)}catch{return null}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
@@ -117,7 +119,7 @@ function drawWeek(x,pd,prog=1){
  const _cs=getComputedStyle(document.body),_acc=_cs.getPropertyValue('--accent').trim()||'#b5502a',_grn=_cs.getPropertyValue('--green').trim()||'#4d6b4f',_ink=_cs.getPropertyValue('--ink').trim()||'#20241f',_mut=_cs.getPropertyValue('--muted').trim()||'#6b6f66',_line=_cs.getPropertyValue('--line').trim()||'#d8d0bd';
  const L=40,R=w-6,T=22,B=h-24,ph=B-T,Y=v=>B-(v/max)*ph;
  // 网格 + Y 轴刻度（0 / 半程 / 顶）
- ctx.font='11px sans-serif';ctx.textAlign='right';
+ ctx.font='11px '+FONT_STACK;ctx.textAlign='right';
  [0,.5,1].forEach(f=>{const v=max*f,y=Y(v);ctx.strokeStyle=_line;ctx.globalAlpha=f?0.55:1;ctx.lineWidth=1;
   ctx.beginPath();ctx.moveTo(L,y+.5);ctx.lineTo(R,y+.5);ctx.stroke();ctx.globalAlpha=1;
   ctx.fillStyle=_mut;ctx.fillText(String(Math.round(v)),L-6,y+4);});
@@ -127,14 +129,14 @@ function drawWeek(x,pd,prog=1){
  ctx.fillStyle=_acc;ctx.textAlign='right';ctx.fillText('目标 '+Math.round(x.kcal),R,ty-5);ctx.textAlign='left';
  const _wt=$('#weekTable');if(_wt)_wt.innerHTML='<caption>能量摄入数据</caption><tr><th>日期</th><th>摄入 kcal</th></tr>'+data.map(d=>`<tr><td>${esc(d.label)}</td><td>${Math.round(d.v)}</td></tr>`).join('')+`<tr><td>目标</td><td>${Math.round(x.kcal)}</td></tr>`;
  const empty=data.every(d=>d.v<1);
- if(empty){ctx.fillStyle=_mut;ctx.font='13px sans-serif';ctx.textAlign='center';
+ if(empty){ctx.fillStyle=_mut;ctx.font='13px '+FONT_STACK;ctx.textAlign='center';
   ctx.fillText('暂无记录 · 记一餐后这里显示摄入柱',L+(R-L)/2,T+ph/2-12);ctx.textAlign='left';}
  data.forEach((d,i)=>{const slot=(R-L)/data.length;
   const bw=data.length===1?Math.min(76,slot*.5):Math.max(3,Math.min(44,slot-10));
   const px=L+i*slot+(slot-bw)/2,bh=(d.v/max)*ph*prog;
   if(d.v>=1){ctx.fillStyle=i===data.length-1?_acc:_grn;ctx.globalAlpha=i===data.length-1?1:.82;
    ctx.beginPath();if(ctx.roundRect)ctx.roundRect(px,B-bh,bw,Math.max(0,bh),[3,3,0,0]);else ctx.rect(px,B-bh,bw,Math.max(0,bh));ctx.fill();ctx.globalAlpha=1;}
-  ctx.fillStyle=_ink;ctx.font='11px sans-serif';ctx.textAlign='center';
+  ctx.fillStyle=_ink;ctx.font='11px '+FONT_STACK;ctx.textAlign='center';
   if(data.length<=10||i%Math.ceil(data.length/10)===0||i===data.length-1)ctx.fillText(d.label,px+bw/2,h-7);
   if(data.length<=10&&d.v>=1)ctx.fillText(String(Math.round(d.v)),px+bw/2,Math.max(12,B-bh-6));
   ctx.textAlign='left';});
@@ -149,8 +151,8 @@ function drawMacro(x,pt,prog=1){pt=pt||x.totals;
   vals.forEach((v,i)=>{if(v<=0)return;const sweep=v/sum*Math.PI*2*prog;ctx.beginPath();ctx.moveTo(110,110);ctx.arc(110,110,96,a,a+sweep);ctx.closePath();ctx.fillStyle=colors[i];ctx.fill();ctx.strokeStyle=_card;ctx.lineWidth=2;ctx.stroke();a+=sweep});
   ctx.beginPath();ctx.arc(110,110,56,0,Math.PI*2);ctx.fillStyle=_card;ctx.fill();
  }
- ctx.fillStyle=_ink;ctx.font='700 24px Georgia';ctx.textAlign='center';ctx.fillText(Math.round(pt.kcal),110,raw<1?108:112);
- ctx.font='12px sans-serif';ctx.fillStyle=_mut;ctx.fillText(raw<1?'kcal · 暂无记录':'kcal',110,raw<1?128:132);
+ ctx.fillStyle=_ink;ctx.font='700 24px '+FONT_STACK;ctx.textAlign='center';ctx.fillText(Math.round(pt.kcal),110,raw<1?108:112);
+ ctx.font='12px '+FONT_STACK;ctx.fillStyle=_mut;ctx.fillText(raw<1?'kcal · 暂无记录':'kcal',110,raw<1?128:132);
  $('#macroLegend').innerHTML=[['蛋白质',pt.protein,vals[0]/sum*100,'10–20%'],['碳水',pt.carbs,vals[1]/sum*100,'50–65%'],['脂肪',pt.fat,vals[2]/sum*100,'20–30%']]
   .map(([n,g,p,r],i)=>`<li><i style="color:${colors[i]}">■</i> ${n} ${g.toFixed(0)} g · ${raw<1?0:p.toFixed(0)}% <span class="muted">（AMDR ${r}）</span></li>`).join('');
 }
@@ -532,16 +534,16 @@ function drawWeight(prog=1){
  const _wtab=$('#weightTable');if(_wtab)_wtab.innerHTML='<caption>体重记录数据</caption><tr><th>日期</th><th>体重 kg</th></tr>'+data.map(d=>`<tr><td>${d.date}</td><td>${d.kg}</td></tr>`).join('');
  $('#weightNote').textContent=data.length?
   `最新 ${data[data.length-1].kg} kg${state.weightGoal?` · 离目标 ${Math.abs(data[data.length-1].kg-state.weightGoal).toFixed(1)} kg`:''}`:'还没有记录';
- if(data.length<2){ctx.fillStyle='#6b6f66';ctx.font='13px sans-serif';ctx.fillText('记录至少 2 天后显示趋势线',10,30);return}
+ if(data.length<2){ctx.fillStyle='#6b6f66';ctx.font='13px '+FONT_STACK;ctx.fillText('记录至少 2 天后显示趋势线',10,30);return}
  const ks=data.map(d=>d.kg),min=Math.min(...ks,state.weightGoal||1e9)-1,max=Math.max(...ks,state.weightGoal||0)+1;
  const X=i=>30+i*(w-50)/(data.length-1),Y=v=>h-26-(v-min)/(max-min)*(h-50);
  if(state.weightGoal){ctx.strokeStyle='#b5502a';ctx.setLineDash([5,5]);ctx.beginPath();
   ctx.moveTo(30,Y(state.weightGoal));ctx.lineTo(w-20,Y(state.weightGoal));ctx.stroke();ctx.setLineDash([]);
-  ctx.fillStyle=getComputedStyle(document.body).getPropertyValue('--accent').trim()||'#b5502a';ctx.font='11px sans-serif';ctx.fillText('目标 '+state.weightGoal,w-70,Y(state.weightGoal)-5);}
+  ctx.fillStyle=getComputedStyle(document.body).getPropertyValue('--accent').trim()||'#b5502a';ctx.font='11px '+FONT_STACK;ctx.fillText('目标 '+state.weightGoal,w-70,Y(state.weightGoal)-5);}
  ctx.strokeStyle=getComputedStyle(document.body).getPropertyValue('--green').trim()||'#4d6b4f';ctx.lineWidth=2;ctx.lineJoin='round';ctx.lineCap='round';ctx.beginPath();
  const _n=Math.max(2,Math.ceil(data.length*prog));data.slice(0,_n).forEach((d,i)=>i?ctx.lineTo(X(i),Y(d.kg)):ctx.moveTo(X(i),Y(d.kg)));ctx.stroke();
  data.forEach((d,i)=>{ctx.fillStyle=getComputedStyle(document.body).getPropertyValue('--green').trim()||'#4d6b4f';ctx.beginPath();ctx.arc(X(i),Y(d.kg),3,0,7);ctx.fill();
-  if(i===0||i===data.length-1){ctx.fillStyle=getComputedStyle(document.body).getPropertyValue('--ink')||'#20241f';ctx.font='11px sans-serif';
+  if(i===0||i===data.length-1){ctx.fillStyle=getComputedStyle(document.body).getPropertyValue('--ink')||'#20241f';ctx.font='11px '+FONT_STACK;
    ctx.fillText(d.date.slice(5)+' '+d.kg,X(i)-18,h-8);}});
 }
 $('#weightBtn').onclick=()=>{

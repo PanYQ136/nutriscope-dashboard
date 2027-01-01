@@ -1,5 +1,5 @@
 :root{--paper:#f4efe4;--ink:#20241f;--muted:#6b6f66;--line:#d8d0bd;--card:#fbf8f0;--accent:#b5502a;--green:#4d6b4f;--gold:#b98a2f}
-*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:Georgia,"Songti SC","Noto Serif SC",serif}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--font-body)}
 .top,main,footer{max-width:1180px;margin:auto;padding:20px}.top{display:flex;justify-content:space-between;align-items:end;gap:16px;border-bottom:2px solid var(--ink)}
 h1{font-size:clamp(30px,5vw,52px);margin:0;font-weight:600}h1 span{font-size:.45em;letter-spacing:.08em;color:var(--accent)}
 h2{font-size:clamp(24px,4vw,38px);margin:6px 0}h3{margin:0;font-size:21px}.kicker{letter-spacing:.18em;font-size:11px;color:var(--accent);margin:0}
@@ -261,7 +261,7 @@ section[data-page="log"] .food-results{max-height:300px;overflow:auto}
 .brand-letter{width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;
  background:var(--ink);color:var(--paper);font-weight:700;border-radius:6px;font-size:14px;overflow:hidden}
 .brand-logo{width:40px;height:40px;display:inline-flex;align-items:center;justify-content:center;
- color:#fff;font-weight:800;border-radius:10px;font-size:19px;font-family:serif}
+ color:#fff;font-weight:var(--fw-display);border-radius:10px;font-size:19px;font-family:var(--font-display)}
 .brand-img{width:44px;height:44px;object-fit:contain}
 
 /* Desktop layout ≥1024px: tabbed pages, no waterfall */
@@ -476,7 +476,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--green)}
 /* 30 备份/同步按钮组层级：危险操作弱化 */
 #clearDemo{color:var(--accent);border-color:transparent}
 #clearDemo:hover{border-color:var(--accent)}
-#syncText{font-family:monospace;font-size:12px;line-height:1.5}
+#syncText{font-family:var(--font-mono);font-size:12px;line-height:1.5}
 
 /* ===== Layout 31-40: 全局系统 ===== */
 /* 31 按钮层级统一 */
@@ -1415,3 +1415,37 @@ input,select,textarea{padding:12px 14px}
  .hero{gap:20px}
  .score{padding-left:20px}
 }
+
+/* ===== 字体统一（v114）：单一字体体系 =====
+   选型：系统中文衬线栈，不引外部字体（国内加载/离线可靠）。
+   大标题与大数字同一字体族+同一字重，只差字号阶梯；数字衬线字形
+   + tabular-nums/lining-nums 等宽对齐，与标题同体系（不另用无衬线数字）。
+   正文/辅助同族，靠字号与灰度拉层级；仅同步码等代码文本用等宽栈。 */
+:root{
+ --font-display:Georgia,"Songti SC","STSong","Noto Serif SC","Source Han Serif SC",serif;
+ --font-body:Georgia,"Songti SC","STSong","Noto Serif SC","Source Han Serif SC",serif;
+ --font-num:Georgia,"Songti SC","STSong","Noto Serif SC","Source Han Serif SC",serif;
+ --font-mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+ --fw-display:700; /* 大标题/大数字统一字重 */
+ --fw-body:400;
+ --fw-emph:600;
+}
+body{font-family:var(--font-body);font-weight:var(--fw-body);
+ font-variant-numeric:tabular-nums lining-nums}
+/* 大号标题：页眉/页面/卡片/模块/小节标题同族同重 */
+h1,h2,h3,h4,.hero h2,.panel-head h3,#todayModules .panel-head h3,
+.module-head,.settings-title,.settings-entry-text strong,.recipe h4,
+.entries .meal-head,.meal-head,.fold summary,.photo-fold summary,
+.brand-logo,.seal{font-family:var(--font-display);font-weight:var(--fw-display)}
+/* 大数字：热量/评分/指标同族同重+等宽数字 */
+.score strong,.metric b,.kcal-num,.entries li .en-kcal,
+.bar-row>span:last-child,#macroLegend,.tab-label.two,.entries li span.en-kcal,.entries li span:last-child{
+ font-family:var(--font-num);font-weight:var(--fw-display);
+ font-variant-numeric:tabular-nums lining-nums}
+.unit{font-family:var(--font-body);font-weight:500}
+/* 正文/辅助/控件同一体系：按钮标签输入下拉占位符全继承 */
+button,input,select,textarea,label,.tag,.small,.muted,.tabbar button,
+.period-bar button,.theme-seg button,[data-preset],.gram-presets button{
+ font-family:var(--font-body)}
+input::placeholder,textarea::placeholder{font-family:var(--font-body)}
+strong,b{font-weight:var(--fw-display)}
