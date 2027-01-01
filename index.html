@@ -54,11 +54,12 @@
   <section class="panel" data-page="log">
     <div class="panel-head"><h3>记录一餐</h3><span class="muted">手动 / 拍照后校正</span></div>
     <div class="form-row">
-      <input id="foodSearch" placeholder="搜食物：米饭 / chicken / 西兰花（本地约 1 万种，中文优先）" aria-label="搜索食物" autocomplete="off">
-      <label>克数 <input id="foodGrams" type="number" min="1" max="2000" value="150" inputmode="numeric"></label>
+      <span class="search-wrap"><input id="foodSearch" placeholder="搜食物：米饭 / chicken / 西兰花（本地约 1 万种，中文优先）" aria-label="搜索食物" autocomplete="off"><button id="searchClear" type="button" aria-label="清空搜索" hidden>×</button></span>
+      <label>克数 <span class="grams-wrap"><button type="button" id="gramsMinus" aria-label="减少 10 克">−</button><input id="foodGrams" type="number" min="1" max="2000" value="150" inputmode="numeric"><button type="button" id="gramsPlus" aria-label="增加 10 克">+</button></span></label>
       <select id="mealSelect" aria-label="餐次"><option>早餐</option><option selected>午餐</option><option>晚餐</option><option>加餐</option></select>
       <button id="addFood" class="primary">加入今日</button><button id="copyYesterday" class="ghost" title="把昨天的真实记录复制到今天">复制昨日</button><button id="onlineSearch" class="ghost" title="USDA 品牌库 + Open Food Facts + wger + Fruityvice">联网多源搜索</button>
     </div>
+    <div class="gram-presets" id="gramPresets" aria-label="克数预设"><button type="button" data-grams="50">50g</button><button type="button" data-grams="100">100g</button><button type="button" data-grams="150">150g</button><button type="button" data-grams="200">200g</button><button type="button" data-grams="300">300g</button></div>
     <div id="foodResults" class="food-results"></div><p id="selectedFood" class="muted small"></p><h4 class="sub-head">今日已记</h4><ul id="entryList" class="entries"></ul><h4 class="sub-head">快捷工具</h4>
     <details class="fold"><summary>扫条形码</summary>
     <div class="form-row" style="margin-top:12px">

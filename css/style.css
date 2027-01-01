@@ -767,3 +767,52 @@ label{font-size:var(--fs-sm);color:var(--ink-2);letter-spacing:.02em}
 .entries [data-del]{border:0;background:transparent;color:var(--muted);min-height:36px;
  padding:4px 8px;font-size:var(--fs-sm)}
 @media(hover:hover){.entries [data-del]:hover{color:var(--accent)}}
+
+/* ===== Design iter 61-70: 交互 ===== */
+/* 61 悬停态只在真悬停设备出现，触屏不粘滞 */
+@media(hover:hover){
+ button:not(:disabled):hover{border-color:var(--ink-2)}
+ .primary:hover{border-color:var(--ink)}
+ .food-hit:hover{transform:translateX(2px)}
+ .entries li:hover{background:rgba(77,107,79,.04)}
+ a:hover{text-decoration:underline}
+}
+/* 62 焦点双环：纸色内环 + 赭外环，深浅底都可见 */
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;
+ box-shadow:0 0 0 4px var(--paper)}
+input:focus-visible,select:focus-visible,textarea:focus-visible{box-shadow:0 0 0 3px var(--green-soft)}
+/* 63 按压态：Dock/周期/预设各有回弹 */
+.tabbar button:active{transform:scale(.94)}
+[data-preset]:active{transform:scale(.96)}
+.period-bar button:active{transform:scale(.96)}
+/* 64 键盘左右切页、Esc 清搜索（JS），此处给快捷键提示样式 */
+.kbd-hint{font-size:var(--fs-xs);color:var(--muted)}
+/* 65 搜索清除钮 */
+.search-wrap{position:relative;display:flex;flex:1 1 320px}
+.search-wrap #foodSearch{flex:1;width:100%;padding-right:40px}
+#searchClear{position:absolute;right:6px;top:50%;transform:translateY(-50%);
+ width:32px;height:32px;min-height:32px;border:0;background:transparent;color:var(--muted);
+ font-size:17px;line-height:1;border-radius:50%}
+@media(hover:hover){#searchClear:hover{color:var(--accent);background:var(--accent-soft)}}
+/* 66 克数步进钮 */
+.grams-wrap{display:inline-flex;align-items:stretch;gap:0}
+.grams-wrap button{width:40px;min-height:48px;padding:0;font-size:17px}
+.grams-wrap #foodGrams{width:76px;text-align:center;border-radius:0}
+.grams-wrap button:first-child{border-radius:var(--r-ctl) 0 0 var(--r-ctl);border-right:0}
+.grams-wrap button:last-child{border-radius:0 var(--r-ctl) var(--r-ctl) 0;border-left:0}
+/* 67 克数预设胶囊 */
+.gram-presets{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 0}
+.gram-presets button{min-height:36px;padding:4px 14px;border-radius:var(--r-pill);font-size:var(--fs-sm)}
+.gram-presets button.on{background:var(--ink);color:var(--paper)}
+/* 68 条目行悬停显删除（桌面），触屏常显弱化 */
+@media(hover:hover) and (min-width:1024px){
+ .entries [data-del]{opacity:0}
+ .entries li:hover [data-del],.entries [data-del]:focus-visible{opacity:1}
+}
+/* 69 长按条目复制一份（JS），长按时行底色提示 */
+.entries li.pressing{background:var(--green-soft)}
+.entries li{-webkit-touch-callout:none;user-select:none}
+/* 70 模块排序移动动画 */
+@keyframes moduleShift{from{opacity:.4;transform:translateY(6px)}to{opacity:1;transform:none}}
+#todayModules .module.shifted{animation:moduleShift .38s var(--ease) both}
+.order-bar button:active{transform:scale(.92)}

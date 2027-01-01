@@ -351,7 +351,7 @@ $('#orderBtn').onclick=()=>{
      if(!sib)return;
      if(+b.dataset.move<0)mod.parentNode.insertBefore(mod,sib);
      else mod.parentNode.insertBefore(sib,mod);
-     saveOrder();render();});
+     saveOrder();render();mod.classList.remove('shifted');void mod.offsetWidth;mod.classList.add('shifted');});
    mod.prepend(bar);});
  if(!ordering)render();};
 applyOrder();
@@ -812,3 +812,42 @@ document.getElementById('gistDown')?.addEventListener('click',async()=>{
   const content=g.files['nutriscope.json'].content;
   localStorage.setItem('nutriscope',content);st.textContent='已恢复，刷新中…';setTimeout(()=>location.reload(),600);}
  catch(e){st.textContent='恢复失败：'+e.message}});
+
+// ===== Design iter 61-70: interaction wiring =====
+// 64 keyboard: ←/→ switch tabs, Esc clears search
+document.addEventListener('keydown',e=>{
+ const tag=document.activeElement?.tagName||'';
+ if(e.key==='Escape'&&document.activeElement?.id==='foodSearch'){
+  e.preventDefault();$('#foodSearch').value='';syncSearchClear();showFoodResults('');return}
+ if(/INPUT|TEXTAREA|SELECT/.test(tag)||e.metaKey||e.ctrlKey||e.altKey)return;
+ const tabs=['today','log','recipes','mine'],cur=tabs.indexOf(document.body.dataset.tab);
+ if(e.key==='ArrowRight')setTab(tabs[(cur+1)%4]);
+ if(e.key==='ArrowLeft')setTab(tabs[(cur+3)%4]);});
+// 65 search clear button
+function syncSearchClear(){const b=$('#searchClear');if(b)b.hidden=!$('#foodSearch').value}
+$('#foodSearch').addEventListener('input',syncSearchClear);
+$('#searchClear')?.addEventListener('click',()=>{$('#foodSearch').value='';syncSearchClear();showFoodResults('');$('#foodSearch').focus()});
+// 66 grams stepper (±10, long values clamp)
+const stepGrams=d=>{const i=$('#foodGrams');i.value=Math.min(2000,Math.max(1,(+i.value||0)+d));syncGramPresets()};
+$('#gramsMinus')?.addEventListener('click',()=>stepGrams(-10));
+$('#gramsPlus')?.addEventListener('click',()=>stepGrams(10));
+// 67 gram presets
+function syncGramPresets(){document.querySelectorAll('[data-grams]').forEach(b=>
+ b.classList.toggle('on',+b.dataset.grams===+$('#foodGrams').value))}
+document.querySelectorAll('[data-grams]').forEach(b=>b.onclick=()=>{
+ $('#foodGrams').value=b.dataset.grams;syncGramPresets();});
+$('#foodGrams').addEventListener('input',syncGramPresets);syncGramPresets();
+// 69 long-press an entry to duplicate it
+let _pressT=null;
+document.addEventListener('pointerdown',e=>{
+ const li=e.target.closest('#entryList li:not(.meal-head)');
+ if(!li||e.target.closest('button'))return;
+ li.classList.add('pressing');
+ _pressT=setTimeout(()=>{li.classList.remove('pressing');
+  const del=li.querySelector('[data-del]');if(!del)return;
+  const todays=state.entries.filter(en=>en.date===today);
+  const src=todays[+del.dataset.del];if(!src)return;
+  state.entries.push({...src});save();render();toast('已复制一份 '+foodById(src.foodId).name);},650);});
+['pointerup','pointercancel','pointerleave'].forEach(ev=>
+ document.addEventListener(ev,()=>{clearTimeout(_pressT);
+  document.querySelectorAll('.entries li.pressing').forEach(li=>li.classList.remove('pressing'))}));
