@@ -1604,3 +1604,24 @@ h1 .brand-name{font-size:1.1em;letter-spacing:.08em;color:var(--ink)}
  .bar-imb-row,.macro-imb-row{height:20px;line-height:20px}
  .bar-name .imbalance,#macroLegend .imbalance{line-height:20px}
 }
+
+/* v130 营养素达成率百分比移名称旁：第一行「名称 百分比」同基线，
+   失衡标签第二行（v127 颜色字号不变），右侧只留实际/目标+单位并顶部右对齐。
+   百分比轻量样式不抢标题，tabular-nums 补间不抖；宝塔行保持原样。 */
+.bar-title .bar-pct-name{margin-left:7px;font-size:13px;font-weight:400;
+ color:var(--ink-3);font-variant-numeric:tabular-nums lining-nums;white-space:nowrap}
+#todayModules [data-module="nutrients"] .bar-row>span.bar-val{
+ align-self:start;text-align:right;white-space:nowrap;line-height:20px}
+@media(min-width:1024px){
+ .bar-title .bar-pct-name{font-size:13px}
+}
+@media(min-width:1024px){
+ /* v130 顺带修桌面条行落位：v121 手机两列的 grid-column:1 残留把进度条
+    压在名称列下、数值落中间列；桌面恢复名称/进度条/数值三列（v126 本意） */
+ #todayModules [data-module="nutrients"] .bar-name,
+ #todayModules [data-module="pagoda"] .bar-name{grid-column:1}
+ #todayModules [data-module="nutrients"] .bar,
+ #todayModules [data-module="pagoda"] .bar{grid-column:2}
+ #todayModules [data-module="nutrients"] .bar-row>span:last-child,
+ #todayModules [data-module="pagoda"] .bar-row>span:last-child{grid-column:3;grid-row:auto}
+}

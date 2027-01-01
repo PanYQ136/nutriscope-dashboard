@@ -1,9 +1,9 @@
-import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js?v=129';
-import * as C from './calc.js?v=129';
-import {recognizeLocally,importTransformers} from './photo.js?v=129';
-import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=129';
-import {initSettings} from './settings.js?v=129';
-import {animateNumber,tweenValue,peekValue,resetValue,isAnimating,formatNum,easeOutQuart,reducedMotion,peekMetric,resetMetric,animateMetricCard,bindCountups,resetCountups} from './countup.js?v=129';
+import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js?v=130';
+import * as C from './calc.js?v=130';
+import {recognizeLocally,importTransformers} from './photo.js?v=130';
+import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=130';
+import {initSettings} from './settings.js?v=130';
+import {animateNumber,tweenValue,peekValue,resetValue,isAnimating,formatNum,easeOutQuart,reducedMotion,peekMetric,resetMetric,animateMetricCard,bindCountups,resetCountups} from './countup.js?v=130';
 const $=s=>document.querySelector(s);
 // canvas 图表字体与 CSS --font-display/--font-body 同一系统衬线栈（v114 字体统一）
 const FONT_STACK="Georgia,'Songti SC','STSong','Noto Serif SC',serif";
@@ -137,7 +137,9 @@ function runMetricTweens(root=document){root.querySelectorAll('[data-metric]').f
 function bars(rows,missing={},prefix='bar'){return rows.map(([n,v,t,u,k,imb,tLabel])=>{const pct=Math.min(100,t?v/t*100:0);const key=`${prefix}-${k||n}`;
  const _curW=peekValue(key+'-w')??0;
  const _imb=(imb&&!(k&&missing[k]&&imb.dir==='low'))?imb:null; // 源数据缺失时显示为下限，低侧不误标
- return `<div class="bar-row"><span class="bar-name"><span class="bar-title">${n}</span><span class="bar-imb-row">${_imb?imbTag(_imb):''}</span></span><div class="bar"><i class="${v>t?'over':''}" data-cu-bar="${key}-w" data-cu-bar-to="${pct}" style="--w:${_curW}%"></i></div><span>${cu(key+'-v',v)}${k&&missing[k]?'*':''} / ${tLabel||cu(key+'-t',t)} ${u} <small class="bar-pct">${cu(key+'-pct',t?v/t*100:0)}%</small></span></div>`}).join('')+(Object.keys(missing).length?'<p class="muted small">* 部分食物该营养素源数据缺失，未计入（显示为下限）。</p>':'')}
+ const _pctBeside=prefix==='nutrient'; // v130 营养素达成率百分比移名称旁，右侧只留实际/目标+单位；宝塔行保持原样
+ const _pctHtml=`<small class="bar-pct${_pctBeside?' bar-pct-name':''}">${cu(key+'-pct',t?v/t*100:0)}%</small>`;
+ return `<div class="bar-row"><span class="bar-name"><span class="bar-title">${n}${_pctBeside?_pctHtml:''}</span><span class="bar-imb-row">${_imb?imbTag(_imb):''}</span></span><div class="bar"><i class="${v>t?'over':''}" data-cu-bar="${key}-w" data-cu-bar-to="${pct}" style="--w:${_curW}%"></i></div><span class="bar-val">${cu(key+'-v',v)}${k&&missing[k]?'*':''} / ${tLabel||cu(key+'-t',t)} ${u}${_pctBeside?'':' '+_pctHtml}</span></div>`}).join('')+(Object.keys(missing).length?'<p class="muted small">* 部分食物该营养素源数据缺失，未计入（显示为下限）。</p>':'')}
 function drawWeek(x,pd,prog=1){
  const c=$('#weekChart');if(!c.clientWidth)return;const ctx=c.getContext('2d');
  const w=c.clientWidth,h=c.clientHeight||200;c.width=w*2;c.height=h*2;ctx.scale(2,2);
