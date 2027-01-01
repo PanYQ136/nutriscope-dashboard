@@ -254,7 +254,7 @@ $('#importFile').onchange=async e=>{try{const file=e.target.files[0];if(!file)re
  if(!d)throw new Error('不是 NutriScope 备份文件');
  if(!confirm(`导入将覆盖本机数据（备份含 ${d.entries.length} 条记录），继续？`))return;
  d.demoSeeded=true;state=d;save();location.reload()}catch(err){alert('导入失败：'+err.message)}};
-let _rzT,_rzW=innerWidth;addEventListener('resize',()=>{if(innerWidth===_rzW)return;_rzW=innerWidth;clearTimeout(_rzT);_rzT=setTimeout(()=>render(),180)});
+let _rzT,_rzW=window.innerWidth;addEventListener('resize',()=>{if(window.innerWidth===_rzW)return;_rzW=window.innerWidth;clearTimeout(_rzT);_rzT=setTimeout(()=>render(),180)});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 // First render happens in setTab() at the end, after all consts initialize.
 
