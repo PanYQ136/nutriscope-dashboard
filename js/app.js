@@ -1,9 +1,9 @@
-import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js?v=146';
-import * as C from './calc.js?v=146';
-import {recognizeLocally,importTransformers} from './photo.js?v=146';
-import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=146';
-import {initSettings} from './settings.js?v=146';
-import {animateNumber,tweenValue,peekValue,resetValue,isAnimating,formatNum,easeOutQuart,reducedMotion,peekMetric,resetMetric,animateMetricCard,bindCountups,resetCountups} from './countup.js?v=146';
+import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js?v=147';
+import * as C from './calc.js?v=147';
+import {recognizeLocally,importTransformers} from './photo.js?v=147';
+import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=147';
+import {initSettings} from './settings.js?v=147';
+import {animateNumber,tweenValue,peekValue,resetValue,isAnimating,formatNum,easeOutQuart,reducedMotion,peekMetric,resetMetric,animateMetricCard,bindCountups,resetCountups} from './countup.js?v=147';
 const $=s=>document.querySelector(s);
 // canvas 图表字体与 CSS --font-display/--font-body 同一系统衬线栈（v114 字体统一）
 const FONT_STACK="Georgia,'Songti SC','STSong','Noto Serif SC',serif";
@@ -159,10 +159,11 @@ function metric(label,value,sub,ratio=0,status='ok',cu=null,imb=null){
  const _stCls=imb?` imb-${imb.dir} lv${imb.level}`:'';
  return `<article class="metric ${status}${_stCls}"${_attrs} style="--p:${_fill}%"><span class="metric-head"><span class="metric-title">${label}</span><small class="pct">${_pct}%</small></span><span class="metric-status">${_imb}</span><b>${_v}</b><span class="metric-sub">${sub}</span></article>`}
 function runCountups(root=document){return bindCountups(root);} // v119 通用绑定（含进度条）
-function runMetricTweens(root=document){root.querySelectorAll('[data-metric]').forEach(card=>
+function runMetricTweens(root=document){root.querySelectorAll('[data-metric]').forEach(card=>{
+ if(card.getClientRects&&!card.getClientRects().length)return; // v147 隐藏页指标卡不空转补间，切回今日页时再播
  animateMetricCard(card,card.dataset.metric,
   {value:+card.dataset.metricTo,ratio:+card.dataset.metricRatio},
-  {decimals:+card.dataset.metricDec||0,group:card.dataset.metricGroup==='1'}));} // 450ms easeOutCubic，数值/填充/百分比同源
+  {decimals:+card.dataset.metricDec||0,group:card.dataset.metricGroup==='1'});});} // 450ms easeOutCubic，数值/填充/百分比同源
 function bars(rows,missing={},prefix='bar'){return rows.map(([n,v,t,u,k,imb,tLabel,dec=0])=>{const rnd=x=>+((+x||0).toFixed(dec));const dv=rnd(v),dt=rnd(t); // v134 先按显示精度取整，再由显示值算百分比，保证肉眼可核算
  const pct=Math.min(100,dt?dv/dt*100:0);const rawPct=dt?dv/dt*100:0;const key=`${prefix}-${k||n}`;
  const _curW=peekValue(key+'-w')??0;
@@ -404,7 +405,10 @@ function render(){
  // 图表数据签名没变时不重播（普通 render 不闪），值变/切周期/首次加载才播。
  const _chartSig=[state.period.type,Math.round(pt.kcal),Math.round(pt.protein),Math.round(pt.carbs),Math.round(pt.fat),
   pd.series.map(d=>Math.round(d.v)).join(',')].join('|');
- if(_chartSig!==render._chartSig&&!reducedMotion()){
+ // v147 今日页隐藏时不空转能量环/柱状图 600ms 重绘；留旧签名，切回今日页时再补播一次可见动画
+ const _todayShown=!$('#weekChart')||typeof $('#weekChart').getClientRects!=='function'||$('#weekChart').getClientRects().length>0;
+ if(!_todayShown){
+ }else if(_chartSig!==render._chartSig&&!reducedMotion()){
   render._chartSig=_chartSig;let _prog=0,_center=peekValue('ringKcal')??0;
   const _draw=()=>{drawWeek(x,pd,_prog);drawMacro(x,pt,_prog,_center);};
   tweenValue('ringKcal',pt.kcal,{duration:450,onUpdate:v=>{_center=v;_draw();}});
@@ -418,8 +422,10 @@ function render(){
     onUpdate:v=>drawMacro(x,pt,1,v)});
    drawWeek(x,pd);}}
  if(refreshExtras)refreshExtras();
- render28(x);
- bindCountups(document); // v119：全站 data-cu 数字/进度条统一绑定补间
+ // v147 「我的」隐藏时不重建 28 天热力图 / 重绘趋势画布；切到「我的」由 setTab→render 立即补齐
+ const _mineShown=!$('#heat28')||typeof $('#heat28').getClientRects!=='function'||$('#heat28').getClientRects().length>0;
+ if(_mineShown)render28(x);
+ bindCountups(document); // v119/v147：仅给当前可见的 data-cu 数字/进度条绑定补间
 }
 state.favorites=state.favorites||[];state.avoid=state.avoid||[];
 function avoided(f){return state.avoid.some(a=>a&&(f.name.includes(a)||(f.zh||'').includes(a)))}
@@ -493,7 +499,7 @@ let _fullLoading=false;
 // 搜索框聚焦/输入或进入记录页时再加载，首屏更快可搜。
 function loadIndexDB(){
  if(dbState!=='loading')return Promise.resolve();
- return fetch('data/foods-index.json?v=146').then(r=>r.json()).then(list=>{
+ return fetch('data/foods-index.json?v=147').then(r=>r.json()).then(list=>{
   if(dbState==='loading'){mergeFoods(_twMap(list).map(f=>({...f,source:'台湾食品营养成分资料库'})));
    dbState='index';showFoodResults($('#foodSearch').value.trim().toLowerCase());render();}
  }).catch(()=>{if(dbState==='loading'){dbState='failed';showFoodResults();render();}});

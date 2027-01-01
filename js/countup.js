@@ -207,15 +207,18 @@ const _scan=(root,sel)=>{
 // bindCountups(root)：扫描绑定区内全部 data-cu 数字与 data-cu-bar 进度条。
 // 同 key 同目标进行中只换回调（DOM 重建续接）；值没变不播；reduced 直达终值。
 // 返回实际绑定的 {numbers,bars} 计数，供实测核对覆盖面。
+// v147 隐藏页/折叠区不参与补间：桌面端同时保留四个 tab 的 DOM，隐藏页数字与进度条
+// 若每帧照常写 textContent / --w 只会白耗样式计算和绘制；切到该页或展开折叠区时会重新绑定。
+function _visible(el){return typeof el.getClientRects!=='function'||el.getClientRects().length>0;}
 export function bindCountups(root,opts={}){
  let numbers=0,bars=0;
  _scan(root,'[data-cu]').forEach(el=>{
-  const spec=parseCuSpec(el);if(!spec)return;
+  const spec=parseCuSpec(el);if(!spec||!_visible(el))return;
   animateNumber(el,spec.key,spec.to,
    {decimals:spec.decimals,delay:spec.delay,group:spec.group,...opts});
   numbers++;});
  _scan(root,'[data-cu-bar]').forEach(el=>{
-  const spec=parseCuBarSpec(el);if(!spec)return;
+  const spec=parseCuBarSpec(el);if(!spec||!_visible(el))return;
   tweenValue(spec.key,spec.to,{duration:450,delay:spec.delay,...opts,
    onUpdate:v=>el.style?.setProperty('--w',v+'%')});
   bars++;});
