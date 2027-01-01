@@ -1534,3 +1534,11 @@ h1 .brand-name{font-size:1.1em;letter-spacing:.08em;color:var(--ink)}
  #todayModules .metric .imb-corner{top:12px;right:12px;font-size:11px}
  .metric-head{padding-right:50px}
 }
+
+/* v125 修复右上角标签变灰：.metric span 旧规则命中 .imb-line 覆盖朱红，
+   显式恢复继承 .imbalance.lvN 三档色，两行同色；.imb-corner 自身亦防覆盖 */
+#todayModules .metric .imb-corner{color:inherit}
+#todayModules .metric .imb-corner.lv1{color:var(--imb-1)}
+#todayModules .metric .imb-corner.lv2{color:var(--imb-2)}
+#todayModules .metric .imb-corner.lv3{color:var(--imb-3)}
+#todayModules .metric .imb-corner .imb-line{color:inherit;font-size:inherit}
