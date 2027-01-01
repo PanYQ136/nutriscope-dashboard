@@ -2,8 +2,8 @@
 // CSS/JS/data/图片 stale-while-revalidate（先给缓存、后台更新）。
 // 带 ?v=<build> 的资源 URL 随版本变化，旧缓存不会挡住新版本。
 // 食物库 JSON 不进 install 预缓存，运行时按需缓存，避免首次访问重复下载 3.3MB。
-const CACHE='nutriscope-v125';
-const ASSETS=['index.html','css/style.css?v=125','js/theme-init.js?v=125','js/app.js?v=125','js/calc.js?v=125','js/data.js?v=125','js/photo.js?v=125','js/brands.js?v=125','js/settings.js?v=125','js/countup.js?v=125','manifest.webmanifest','assets/logos/chagee.svg','assets/logos/heytea.svg','assets/logos/luckin.svg','assets/logos/starbucks.svg','assets/logos/mcdonalds.svg','assets/logos/kfc.svg'];
+const CACHE='nutriscope-v126';
+const ASSETS=['index.html','css/style.css?v=126','js/theme-init.js?v=126','js/app.js?v=126','js/calc.js?v=126','js/data.js?v=126','js/photo.js?v=126','js/brands.js?v=126','js/settings.js?v=126','js/countup.js?v=126','manifest.webmanifest','assets/logos/chagee.svg','assets/logos/heytea.svg','assets/logos/luckin.svg','assets/logos/starbucks.svg','assets/logos/mcdonalds.svg','assets/logos/kfc.svg'];
 self.addEventListener('install',e=>e.waitUntil(
   caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(

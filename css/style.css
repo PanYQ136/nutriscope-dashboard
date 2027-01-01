@@ -1542,3 +1542,45 @@ h1 .brand-name{font-size:1.1em;letter-spacing:.08em;color:var(--ink)}
 #todayModules .metric .imb-corner.lv2{color:var(--imb-2)}
 #todayModules .metric .imb-corner.lv3{color:var(--imb-3)}
 #todayModules .metric .imb-corner .imb-line{color:inherit;font-size:inherit}
+
+/* v126 电脑端适配：指标卡内边距/失衡标签偏移/字号/标题预留改为响应式变量，
+   手机端数值与 v125 完全一致（偏移14/字号12/预留56，≤360 为 12/11/50），
+   桌面 ≥1024 标签 13px、偏移与卡内边距同为 18px 对齐，标题预留 68px。 */
+:root{--metric-pad:16px;--imb-offset:14px;--imb-size:12px;--imb-reserve:56px}
+.metric-head{padding-right:var(--imb-reserve)}
+#todayModules .metric .imb-corner{top:var(--imb-offset);right:var(--imb-offset);
+ font-size:var(--imb-size)}
+@media(max-width:360px){
+ :root{--imb-offset:12px;--imb-size:11px;--imb-reserve:50px}
+}
+@media(min-width:1024px){
+ :root{--metric-pad:18px;--imb-offset:18px;--imb-size:13px;--imb-reserve:68px}
+ /* 宽屏容器：居中限宽，不过窄不无限拉长 */
+ .top,main,footer{max-width:1240px;padding-left:28px;padding-right:28px}
+ #todayWrap{max-width:1180px;margin:0 auto}
+ [data-page="log"],[data-page="recipes"],[data-page="mine"],[data-page="settings"]{
+  max-width:1100px;margin-left:auto;margin-right:auto}
+ body{padding-bottom:120px}
+ /* 指标卡：四列均衡、间距一致、内边距与标签偏移同值对齐 */
+ #todayModules .metrics{gap:16px}
+ #todayModules .metric{padding:var(--metric-pad)}
+ #todayModules .metric b{font-size:28px;margin-top:12px}
+ #todayModules .metric .imb-corner{line-height:1.2}
+ #todayModules .metric .imb-corner .imb-line{line-height:1.2}
+ /* 营养素/宝塔行：名称/进度条/数值列对齐，标签行内右对齐不换行 */
+ #todayModules .bar-row{grid-template-columns:120px minmax(0,1fr) 190px;gap:16px}
+ #todayModules [data-module="nutrients"] .bar-row,#todayModules [data-module="pagoda"] .bar-row{
+  grid-template-columns:140px minmax(0,1fr) 200px}
+ #todayModules .bar-name{min-width:0}
+ #todayModules .bar-imb-row .imbalance{white-space:nowrap}
+ #macroLegend .imbalance{white-space:nowrap}
+ [data-module="charts"] .module-inner{gap:56px}
+ .panel{padding:28px}
+ #todayModules .panel{padding:0}
+}
+@media(min-width:1440px){
+ .top,main,footer{max-width:1320px}
+ #todayWrap{max-width:1240px}
+ [data-page="log"],[data-page="recipes"],[data-page="mine"],[data-page="settings"]{
+  max-width:1160px}
+}
