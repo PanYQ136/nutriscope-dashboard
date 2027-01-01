@@ -129,7 +129,7 @@ function render(){
    if(x.totals.protein<x.targets.proteinG)s+=Math.min(30,n.protein); if(x.totals.fiber<28)s+=n.fiber*2; if(x.totals.calcium<800)s+=n.calcium/20;
    if(remain>0&&n.kcal>remain)s-=20; return {r,n,s}}).sort((a,b)=>b.s-a.s).slice(0,3);
  $('#recipes').innerHTML=ranked.map(({r,n})=>`<article class="recipe"><h4>${r.name}</h4><div>${r.tags.map(t=>`<span class="tag">${t}</span>`).join('')}<span class="muted">${r.time} 分钟</span></div><p>${Math.round(n.kcal)} kcal · 蛋白 ${n.protein.toFixed(0)}g · 纤维 ${n.fiber.toFixed(1)}g · 钙 ${Math.round(n.calcium)}mg</p><p class="muted small">${r.steps}</p><button class="ghost" data-recipe="${r.id}">整份加入今日</button></article>`).join('');
- document.querySelectorAll('[data-recipe]').forEach(btn=>btn.onclick=()=>{const r=RECIPES.find(v=>v.id===btn.dataset.recipe);const k=+($('#servings')?.value||1);r.items.forEach(([foodId,grams])=>state.entries.push({foodId,grams:Math.round(grams*k),meal:'晚餐',date:today}));save();render();toast('食谱已加入今日晚餐')});
+ document.querySelectorAll('[data-recipe]').forEach(btn=>btn.onclick=()=>{const r=RECIPES.find(v=>v.id===btn.dataset.recipe);const k=+($('#servings')?.value||1);r.items.forEach(([foodId,grams])=>state.entries.push({foodId,grams:Math.round(grams*k),meal:'晚餐',date:today}));save();render();toast('食谱已加入今日晚餐');btn.classList.add('done');const _t=btn.textContent;btn.textContent='已加入 ✓';setTimeout(()=>{btn.classList.remove('done');btn.textContent=_t},1600)});
  const form=$('#profileForm');Object.entries(x.p).forEach(([k,v])=>{if(form.elements[k])form.elements[k].value=v});
  renderCustom(x);
  $('#chartTitle').textContent=pd.label+'能量';
@@ -149,7 +149,7 @@ function showFoodResults(q=''){
  hits=hits.slice(0,20);
  $('#foodResults').innerHTML=(q?`<p class="muted small" style="flex-basis:100%">找到 ${hits.length} 条（中文/品牌优先，★收藏置顶）</p>`:'')+hits.map(f=>`<button class="ghost food-hit${f.id===selectedFoodId?' selected':''}" data-food="${f.id}" aria-pressed="${f.id===selectedFoodId}">${state.favorites.includes(f.id)?'★ ':''}${esc(f.name)}${f.zh?` <span class="muted">${f.zh.split(' ')[0]}</span>`:''} <span class="muted">${Math.round(f.kcal)} kcal · 蛋白 ${(+f.protein).toFixed(1)}g · 纤维 ${(+f.fiber).toFixed(1)}g /100g${f.serving?' · 一份约 '+f.serving+'g':''}${f.source?' · '+f.source:''}</span></button>`).join('')||'<p class="muted small">没找到，换个关键词试试（中英文都可以）</p>';
  document.querySelectorAll('[data-food]').forEach(b=>b.onclick=()=>{selectedFoodId=b.dataset.food;document.querySelectorAll('[data-food]').forEach(v=>{v.classList.toggle('selected',v.dataset.food===selectedFoodId);v.setAttribute('aria-pressed',v.dataset.food===selectedFoodId)});const f=foodById(selectedFoodId);
-  $('#selectedFood').innerHTML=`已选：${f.name} · 蛋白 ${(+f.protein).toFixed(1)}g 碳水 ${(+f.carbs).toFixed(1)}g 脂肪 ${(+f.fat).toFixed(1)}g /100g${f.source?' · 来源：'+f.source:''}${f.fdcId?' · USDA FDC '+f.fdcId:''} <button class="ghost small-btn" id="favBtn">${state.favorites.includes(f.id)?'★ 已收藏':'☆ 收藏'}</button>`;
+  $('#selectedFood').innerHTML=`已选：${f.name} · 蛋白 ${(+f.protein).toFixed(1)}g 碳水 ${(+f.carbs).toFixed(1)}g 脂肪 ${(+f.fat).toFixed(1)}g /100g${f.source?`<span class="src">${f.source}</span>`:''}${f.fdcId?' · USDA FDC '+f.fdcId:''} <button class="ghost small-btn" id="favBtn">${state.favorites.includes(f.id)?'★ 已收藏':'☆ 收藏'}</button>`;
   $('#favBtn').onclick=e=>{e.currentTarget.classList.add('pop');state.favorites=state.favorites.includes(f.id)?
    state.favorites.filter(v=>v!==f.id):[...state.favorites,f.id];save();showFoodResults($('#foodSearch').value.trim().toLowerCase());};});
 }
@@ -161,7 +161,7 @@ const _loadDB=()=>Promise.allSettled([fetch('data/foods-usda.json').then(r=>r.js
  ALL_FOODS=[...FOODS,...BRAND_FOODS,...CN_FOODS,...tw,...usda];showFoodResults($('#foodSearch').value.trim().toLowerCase());render()});
 if('requestIdleCallback' in window)requestIdleCallback(_loadDB,{timeout:2500});else setTimeout(_loadDB,300);
 showFoodResults();
-$('#foodSearch').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#addFood').click()}});
+$('#foodSearch').addEventListener('keydown',e=>{if(e.key==='Enter'&&!document.querySelector('#foodResults .kbd-focus')){e.preventDefault();$('#addFood').click()}});
 $('#foodGrams').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#addFood').click()}});
 $('#addFood').onclick=()=>{let g=Math.min(2000,Math.max(1,+$('#foodGrams').value||100));if($('#rawCooked').checked)g=Math.round(g/0.75);state.entries.push({foodId:selectedFoodId,grams:g,meal:$('#mealSelect').value,date:today});save();render();toast('已加入今日');document.querySelectorAll('#entryList li:not(.meal-head)').forEach(li=>{if(li.textContent.includes(foodById(selectedFoodId).name))li.classList.add('just-added')});
  const f=foodById(selectedFoodId),kcal=f.kcal*(+$('#foodGrams').value)/100,u=C.photoUncertainty(kcal);
@@ -512,7 +512,7 @@ $('#remindBtn').onclick=async()=>{
 $('#syncOut').onclick=async()=>{
  const code=btoa(unescape(encodeURIComponent(JSON.stringify(state))));
  $('#syncText').value=code;
- try{await navigator.clipboard.writeText(code);$('#syncText').placeholder='同步码已复制';}catch{}};
+ try{await navigator.clipboard.writeText(code);$('#syncText').placeholder='同步码已复制';toast('同步码已复制，去另一台粘贴恢复');}catch{toast('同步码已生成，手动复制文本框内容')}};
 $('#syncIn').onclick=()=>{
  if($('#syncText').value.trim()&&!confirm('用同步码恢复会覆盖本机当前数据，继续？'))return;
  try{if(!$('#syncText').value.trim())throw new Error('先粘贴同步码');const data=JSON.parse(decodeURIComponent(escape(atob($('#syncText').value.trim()))));
@@ -590,7 +590,7 @@ offlineBanner();
 document.querySelectorAll('[data-quick]').forEach(b=>b.onclick=()=>{
  const [foodId,g]=b.dataset.quick.split(',');
  state.entries.push({foodId,grams:+g,meal:$('#mealSelect').value,date:today});
- save();render();toast('已加入今日');});
+ save();render();toast('已加入今日');b.classList.add('done');setTimeout(()=>b.classList.remove('done'),900)});
 // oil tax + raw/cooked apply to manual add
 const _addFoodBtn=$('#addFood');
 _addFoodBtn.addEventListener('click',()=>{
@@ -604,7 +604,7 @@ const TEMPLATES={
 document.querySelectorAll('[data-template]').forEach(b=>b.onclick=()=>{
  TEMPLATES[b.dataset.template].forEach(([foodId,grams])=>
   state.entries.push({foodId,grams,meal:$('#mealSelect').value,date:today}));
- save();render();});
+ save();render();toast('模板已加入今日');b.classList.add('done');setTimeout(()=>b.classList.remove('done'),900)});
 // 3) Milk-tea hidden calories
 $('#teaBtn').onclick=()=>{
  const base=+$('#teaSize').value===350?180:260;
@@ -674,7 +674,7 @@ function cheatPlan(){
 cheatPlan();
 document.querySelectorAll('[data-snack]').forEach(b=>b.onclick=()=>{
  const [foodId,g]=b.dataset.snack.split(',');
- state.entries.push({foodId,grams:+g,meal:'加餐',date:today});save();render();});
+ state.entries.push({foodId,grams:+g,meal:'加餐',date:today});save();render();toast('加餐已加入今日');b.classList.add('done');setTimeout(()=>b.classList.remove('done'),900)});
 
 // ===== Multi-source online search: Open Food Facts + wger (merged, source-tagged) =====
 $('#onlineSearch').onclick=async()=>{
@@ -851,3 +851,17 @@ document.addEventListener('pointerdown',e=>{
 ['pointerup','pointercancel','pointerleave'].forEach(ev=>
  document.addEventListener(ev,()=>{clearTimeout(_pressT);
   document.querySelectorAll('.entries li.pressing').forEach(li=>li.classList.remove('pressing'))}));
+
+// 77 search results keyboard navigation: ↓/↑ move, Enter selects
+let _kbdIdx=-1;
+$('#foodSearch').addEventListener('keydown',e=>{
+ const hits=[...document.querySelectorAll('#foodResults [data-food]')];
+ if(!hits.length)return;
+ if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+  e.preventDefault();
+  _kbdIdx=e.key==='ArrowDown'?Math.min(hits.length-1,_kbdIdx+1):Math.max(0,_kbdIdx-1);
+  hits.forEach((h,i)=>h.classList.toggle('kbd-focus',i===_kbdIdx));
+  hits[_kbdIdx]?.scrollIntoView({block:'nearest'});}
+ else if(e.key==='Enter'&&_kbdIdx>=0&&hits[_kbdIdx]){
+  e.preventDefault();e.stopImmediatePropagation();hits[_kbdIdx].click();_kbdIdx=-1;}});
+$('#foodSearch').addEventListener('input',()=>{_kbdIdx=-1});

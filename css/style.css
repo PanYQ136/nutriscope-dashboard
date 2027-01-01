@@ -816,3 +816,33 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{box-shadow:0 0 0
 @keyframes moduleShift{from{opacity:.4;transform:translateY(6px)}to{opacity:1;transform:none}}
 #todayModules .module.shifted{animation:moduleShift .38s var(--ease) both}
 .order-bar button:active{transform:scale(.92)}
+
+/* ===== Design iter 71-80: 交互细节 ===== */
+/* 71 折叠 summary 悬停/聚焦反馈 + 展开后标题转赭 */
+.fold summary{transition:color var(--dur) var(--ease)}
+@media(hover:hover){.fold summary:hover{color:var(--accent)}}
+.fold[open] summary{color:var(--accent)}
+.fold summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+/* 72 品牌卡链接下划线偏移、按钮悬停转赭 */
+.brand-card a{text-underline-offset:3px}
+.brand-card button{transition:color var(--dur) var(--ease)}
+@media(hover:hover){.brand-card button:hover{color:var(--accent)}}
+/* 73/74 成功态：按钮短暂变绿底（JS 加 .done） */
+button.done{background:var(--green)!important;color:#fbf8f0!important;border-color:var(--green)!important}
+/* 75 饮水卡可点提示：悬停描边绿 + 角标 */
+#metricMain .metric:last-child{cursor:pointer}
+@media(hover:hover){#metricMain .metric:last-child:hover{border-color:var(--green)}}
+#metricMain .metric:last-child::after{content:"+250";position:absolute;right:10px;bottom:8px;
+ font-size:var(--fs-xs);color:var(--muted);letter-spacing:.04em}
+/* 76 Toast 悬停暂停（JS 已接），此处给可交互光标与最大宽 */
+#appToast{cursor:default;max-width:min(92vw,520px);line-height:1.5}
+/* 77 搜索结果键盘导航高亮（JS 加 .kbd-focus） */
+.food-hit.kbd-focus{border-color:var(--accent);background:var(--accent-soft);transform:translateX(2px)}
+/* 78 已选食物来源标签化 */
+#selectedFood .src{color:var(--muted);font-size:var(--fs-xs);border:1px solid var(--line);
+ border-radius:var(--r-pill);padding:1px 8px;margin-left:6px;white-space:nowrap}
+/* 79 同步码复制成功反馈走 toast（JS），文本域聚焦全选感 */
+#syncText:focus{border-color:var(--green)}
+/* 80 触摸优化：去点击高亮、manipulation 防双击缩放延迟 */
+*{-webkit-tap-highlight-color:transparent}
+button,a,input,select,summary,.tabbar button{touch-action:manipulation}
