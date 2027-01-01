@@ -322,10 +322,11 @@ export function driTargets(profile={}){
  }
  return base;
 }
+// v134 目标取整：能量到最近 10 kcal、蛋白到整数克，计算与显示同一口径，避免 1883/77.05 这类假精确。
 export function buildTargets(profile={}, {kcal=1800,proteinG=60}={}){
  const d=driTargets(profile);
- const k=Math.max(1200,+kcal||0)+d.kcalBoost;
- const p=Math.max(0,+proteinG||0)+d.proteinBoost;
+ const k=Math.round((Math.max(1200,+kcal||0)+d.kcalBoost)/10)*10;
+ const p=Math.round(Math.max(0,+proteinG||0)+d.proteinBoost);
  const m=macroTargets(k,p);
  return {kcal:k,proteinG:p,fiber:d.fiber,sodium:d.sodium,sugar:d.sugar,
   calcium:d.calcium,iron:d.iron,vitC:d.vitC,potassium:d.potassium,water:d.water,

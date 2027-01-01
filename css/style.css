@@ -1640,14 +1640,20 @@ h1 .brand-name{font-size:1.1em;letter-spacing:.08em;color:var(--ink)}
 .dish-editor{margin-top:10px}
 .sw-update{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(88px + env(safe-area-inset-bottom));z-index:60;display:flex;align-items:center;gap:8px;background:var(--ink,#20241f);color:var(--card,#fbf8f0);padding:8px 12px;border-radius:999px;box-shadow:0 6px 24px rgba(0,0,0,.22);font-size:13px;max-width:calc(100vw - 24px)}
 .sw-update button{color:inherit;border-color:currentColor}
+/* v134 28天热力图：7列周历 + MM/DD 日期 + 点按详情；中档黄底加深保证白字对比度 */
 #trend28Chart{width:100%;height:150px;display:block}
-.heat-grid{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:5px;margin:10px 0 6px}
-.heat-cell{display:flex;align-items:center;justify-content:center;aspect-ratio:1;border-radius:5px;font-size:11px;line-height:1;background:var(--line,#d8d0bd);color:var(--ink,#20241f);opacity:.9}
-.heat-cell.none{background:transparent;border:1px dashed var(--line,#d8d0bd);color:var(--muted,#6b6f66);opacity:.6}
-.heat-cell.lo{background:#b5502a;color:#fff}.heat-cell.mid{background:#b98a2f;color:#fff}.heat-cell.hi{background:#4d6b4f;color:#fff}
+.heat-head{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;max-width:440px;margin:10px 0 0;font-size:11px;line-height:1.4;color:var(--muted,#6b6f66);text-align:center}
+.heat-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;max-width:440px;margin:4px 0 6px}
+.heat-cell{appearance:none;-webkit-appearance:none;display:flex;align-items:center;justify-content:center;height:36px;padding:0;border:1px solid transparent;border-radius:7px;font-family:var(--font-body);font-size:11px;line-height:1;font-variant-numeric:tabular-nums lining-nums;background:var(--line,#d8d0bd);color:var(--ink,#20241f);opacity:.92;cursor:pointer}
+.heat-blank{height:36px}
+.heat-cell.none{background:transparent;border:1px dashed var(--line,#d8d0bd);color:var(--muted,#6b6f66);opacity:.75}
+.heat-cell.lo{background:#b5502a;color:#fff}.heat-cell.mid{background:#8a6516;color:#fff}.heat-cell.hi{background:#4d6b4f;color:#fff}
+.heat-cell.selected{outline:2px solid var(--ink,#20241f);outline-offset:1px}
+.heat-cell:focus-visible{outline:2px solid var(--accent,#b5502a);outline-offset:1px}
+.heat-detail{margin:2px 0 4px;color:var(--ink,#20241f);font-weight:500;font-variant-numeric:tabular-nums lining-nums}
 .weight-history{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
 .weight-history li{display:flex;align-items:center;gap:10px;padding:7px 10px;border:1px solid var(--line);border-radius:10px;font-size:13px}
 .weight-history li b{margin-left:auto}
 .weight-history li .tag{font-size:11px;padding:1px 7px}
 .weight-history li button{padding:2px 8px;font-size:12px}
-@media(max-width:420px){.heat-grid{gap:4px}.confirm-card label{flex:1 1 45%}.confirm-card input,.confirm-card select{max-width:100%}.sw-update{bottom:calc(84px + env(safe-area-inset-bottom))}}
+@media(max-width:420px){.heat-head,.heat-grid{gap:4px}.heat-cell,.heat-blank{height:32px;font-size:10.5px}.confirm-card label{flex:1 1 45%}.confirm-card input,.confirm-card select{max-width:100%}.sw-update{bottom:calc(84px + env(safe-area-inset-bottom))}}

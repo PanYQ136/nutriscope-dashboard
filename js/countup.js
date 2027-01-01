@@ -9,9 +9,12 @@
 export const easeOutCubic=t=>1-Math.pow(1-t,3);
 export const easeOutQuart=t=>1-Math.pow(1-t,4);
 export const interpolate=(from,to,k)=>from+(to-from)*k;
-export function formatNum(v,decimals=0){
+export function formatNum(v,decimals=0,group=false){
  const n=Number.isFinite(+v)?+v:0;
- return n.toFixed(Math.max(0,Math.min(6,decimals|0)));
+ const d=Math.max(0,Math.min(6,decimals|0));
+ if(!group)return n.toFixed(d);
+ const parts=n.toFixed(d).split('.');
+ return parts[0].replace(/\B(?=(\d{3})+(?!\d))/g,',')+(parts[1]?'.'+parts[1]:'');
 }
 export const reducedMotion=()=>
  typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -95,10 +98,10 @@ export function tweenValue(key,to,opts={}){
 // animateNumber(el,key,to,{decimals,duration,delay})：把补间值按原小数位写进元素。
 export function animateNumber(el,key,to,opts={}){
  if(!el)return null;
- const {decimals=0,...rest}=opts;
+ const {decimals=0,group=false,...rest}=opts;
  el.classList?.add('cu-num');
  return tweenValue(key,to,{...rest,
-  onUpdate:v=>{el.textContent=formatNum(v,decimals);}});
+  onUpdate:v=>{el.textContent=formatNum(v,decimals,group);}});
 }
 
 // ===== 指标卡同步补间（v117）：主数值 + 进度条填充 + 百分比文字同源 =====
@@ -155,12 +158,12 @@ export function tweenMetric(key,to,opts={}){
 // 主数值文本、卡片 --p 填充宽、百分比文字——同帧同 progress，严格联动。
 export function animateMetricCard(card,key,to,opts={}){
  if(!card)return null;
- const {decimals=0,...rest}=opts;
+ const {decimals=0,group=false,...rest}=opts;
  const numEl=card.querySelector?.('[data-metric-num]');
  const pctEl=card.querySelector?.('.pct');
  numEl?.classList?.add('cu-num');
  return tweenMetric(key,to,{...rest,onUpdate:f=>{
-  if(numEl)numEl.textContent=formatNum(f.value,decimals);
+  if(numEl)numEl.textContent=formatNum(f.value,decimals,group);
   card.style?.setProperty('--p',f.fillPct+'%');
   if(pctEl)pctEl.textContent=f.pct+'%';
  }});
@@ -185,7 +188,8 @@ export function parseCuSpec(el){
  if(!Number.isFinite(to))return null;
  return{key:el.dataset.cu,to,
   decimals:Math.max(0,Math.min(6,+el.dataset.cuDec||0)),
-  delay:Math.max(0,+el.dataset.cuDelay||0)};
+  delay:Math.max(0,+el.dataset.cuDelay||0),
+  ...(el.dataset.cuGroup==='1'?{group:true}:{})};
 }
 export function parseCuBarSpec(el){
  if(isCuExcluded(el)||!el.dataset?.cuBar)return null;
@@ -208,7 +212,7 @@ export function bindCountups(root,opts={}){
  _scan(root,'[data-cu]').forEach(el=>{
   const spec=parseCuSpec(el);if(!spec)return;
   animateNumber(el,spec.key,spec.to,
-   {decimals:spec.decimals,delay:spec.delay,...opts});
+   {decimals:spec.decimals,delay:spec.delay,group:spec.group,...opts});
   numbers++;});
  _scan(root,'[data-cu-bar]').forEach(el=>{
   const spec=parseCuBarSpec(el);if(!spec)return;

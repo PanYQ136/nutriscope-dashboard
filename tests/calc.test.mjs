@@ -386,3 +386,14 @@ test('v133 chinese dish tier + ingredient recalculation',()=>{
  const moreOil=C.dishNutrition({main:tofu,mainG:60,other:{kcal:20,protein:2,carbs:3,fat:1,fiber:.5},oilG:10,sugarG:1,sodium:500});
  assert.ok(moreOil.kcal>home.kcal);assert.ok(moreOil.fat>home.fat);
 });
+test('v134 显示口径：目标取整/千分位格式',async()=>{
+ const m=C.buildTargets({sex:'male',age:23,stage:'none'},{kcal:2357.25,proteinG:77.05});
+ assert.equal(m.kcal,2360);assert.equal(m.proteinG,77);
+ const f=C.buildTargets({sex:'female',age:28,stage:'pregnancy'},{kcal:1803,proteinG:55.4});
+ assert.equal(f.kcal,2050);assert.equal(f.proteinG,70);
+ const U=await import('../js/countup.js');
+ assert.equal(U.formatNum(1822,0,true),'1,822');
+ assert.equal(U.formatNum(3503,0,true),'3,503');
+ assert.equal(U.formatNum(25.64,1,true),'25.6');
+ assert.equal(U.formatNum(2000,0),'2000');
+});
