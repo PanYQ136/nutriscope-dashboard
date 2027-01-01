@@ -18,6 +18,7 @@ const patch=(file,re,rep)=>{const p=join(root,file);const s=readFileSync(p,'utf8
 patch('sw.js',/nutriscope-v\d+/,`nutriscope-v${b}`);
 patch('sw.js',/\?v=\d+/g,`?v=${b}`);
 patch('index.html',/\?v=\d+/g,`?v=${b}`);
+patch('manifest.webmanifest',/\?v=\d+/g,`?v=${b}`);
 patch('js/app.js',/\?v=\d+/g,`?v=${b}`);
 const pf=join(root,'package.json');const pkg=JSON.parse(readFileSync(pf,'utf8'));
 pkg.version=`0.1.${b}`;writeFileSync(pf,JSON.stringify(pkg,null,2)+'\n');

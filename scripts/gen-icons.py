@@ -5,6 +5,8 @@
 GitHub Actions 用本脚本生成并提交回仓库，Vercel 随之部署真 PNG，
 iOS apple-touch-icon 与安卓 maskable 才能正常显示。
 本地也可跑：pip install pillow 后 python3 scripts/gen-icons.py
+
+v132：旧图标只有「衡」字，用户要求换成「食」「衡」两个字（上食下衡，印章内框）。
 """
 import glob
 import os
@@ -16,14 +18,39 @@ BG = (181, 80, 42)       # 赭 #b5502a
 FG = (251, 248, 240)     # 纸 #fbf8f0
 
 
-def find_font():
-    for pat in ("/usr/share/fonts/**/NotoSerifCJK-Bold.ttc",
-                "/usr/share/fonts/**/NotoSansCJK-Bold.ttc",
-                "/usr/share/fonts/**/NotoSerifCJK*.ttc"):
-        hits = sorted(glob.glob(pat, recursive=True))
-        if hits:
-            return hits[0]
-    raise SystemExit("找不到 CJK 字体（CI 里 apt install fonts-noto-cjk）")
+def find_fonts():
+    """按优先级返回候选字体路径（Linux CI / macOS / Windows 本地）。"""
+    pats = ("/usr/share/fonts/**/NotoSerifCJK-Bold.ttc",
+            "/usr/share/fonts/**/NotoSansCJK-Bold.ttc",
+            "/usr/share/fonts/**/NotoSerifCJK*.ttc",
+            "/usr/share/fonts/**/NotoSerifCJK*.otf",
+            "C:/Windows/Fonts/NotoSerifSC-VF.ttf",
+            "C:/Windows/Fonts/simsunb.ttf",
+            "C:/Windows/Fonts/STSONG.TTF",
+            "C:/Windows/Fonts/simsun.ttc")
+    hits = []
+    for pat in pats:
+        hits.extend(sorted(glob.glob(pat, recursive=True)))
+    if not hits:
+        raise SystemExit("找不到 CJK 字体（CI 里 apt install fonts-noto-cjk）")
+    return hits
+
+
+def load_font(size):
+    last = None
+    for path in find_fonts():
+        try:
+            f = ImageFont.truetype(path, size)
+            for name in ("Bold", "SemiBold"):
+                try:
+                    f.set_variation_by_name(name)
+                except Exception:
+                    pass
+                break
+            return f
+        except Exception as e:  # noqa: BLE001
+            last = e
+    raise SystemExit(f"加载 CJK 字体失败：{last}")
 
 
 def draw(size, safe):
@@ -37,8 +64,10 @@ def draw(size, safe):
     inset = box * 0.07
     d.rounded_rectangle([off + inset, off + inset, off + box - inset, off + box - inset],
                         radius=box * 0.08, outline=(251, 248, 240, 115), width=lw)
-    font = ImageFont.truetype(find_font(), round(box * 0.58))
-    d.text((size / 2, size / 2), "衡", font=font, fill=FG, anchor="mm")
+    font = load_font(round(box * 0.40))
+    cx = size / 2
+    d.text((cx, size * 0.5 - box * 0.20), "食", font=font, fill=FG, anchor="mm")
+    d.text((cx, size * 0.5 + box * 0.20), "衡", font=font, fill=FG, anchor="mm")
     return img
 
 

@@ -1,9 +1,9 @@
-import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js?v=131';
-import * as C from './calc.js?v=131';
-import {recognizeLocally,importTransformers} from './photo.js?v=131';
-import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=131';
-import {initSettings} from './settings.js?v=131';
-import {animateNumber,tweenValue,peekValue,resetValue,isAnimating,formatNum,easeOutQuart,reducedMotion,peekMetric,resetMetric,animateMetricCard,bindCountups,resetCountups} from './countup.js?v=131';
+import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js?v=132';
+import * as C from './calc.js?v=132';
+import {recognizeLocally,importTransformers} from './photo.js?v=132';
+import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=132';
+import {initSettings} from './settings.js?v=132';
+import {animateNumber,tweenValue,peekValue,resetValue,isAnimating,formatNum,easeOutQuart,reducedMotion,peekMetric,resetMetric,animateMetricCard,bindCountups,resetCountups} from './countup.js?v=132';
 const $=s=>document.querySelector(s);
 // canvas 图表字体与 CSS --font-display/--font-body 同一系统衬线栈（v114 字体统一）
 const FONT_STACK="Georgia,'Songti SC','STSong','Noto Serif SC',serif";
