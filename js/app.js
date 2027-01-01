@@ -123,7 +123,7 @@ function render(){
    if(!items.length)return '';
    const sub=items.reduce((a,o)=>a+o.e.kcal,0);
    return `<li class="meal-head"><span>${m}</span><span>${Math.round(sub)} kcal</span></li>`+
-     items.map(({e,i})=>`<li><span>${esc(e.name)} ${e.grams}g</span><span>${Math.round(e.kcal)} kcal <button data-del="${i}" class="ghost">删除</button></span></li>`).join('')}).join('')||'<li class="muted">今日暂无记录——上方搜食物加入，或用快速估量一键记。</li>';
+     items.map(({e,i})=>`<li><span>${esc(e.name)} ${e.grams}g</span><span>${Math.round(e.kcal)} kcal <button data-del="${i}" class="ghost" aria-label="删除 ${esc(e.name)}" title="删除（可撤销）">删除</button></span></li>`).join('')}).join('')||'<li class="muted">今日暂无记录——上方搜食物加入，或用快速估量一键记。</li>';
  document.querySelectorAll('[data-del]').forEach(btn=>btn.onclick=()=>{const todays=state.entries.filter(e=>e.date===today);const target=todays[+btn.dataset.del];state.entries.splice(state.entries.indexOf(target),1);save();render()});
  const ranked=RECIPES.map(r=>{const n=recipeNutrition(r);let s=0;
    if(x.totals.protein<x.targets.proteinG)s+=Math.min(30,n.protein); if(x.totals.fiber<28)s+=n.fiber*2; if(x.totals.calcium<800)s+=n.calcium/20;
@@ -147,8 +147,8 @@ function showFoodResults(q=''){
  const _pre=f=>q&&(f.name.toLowerCase().startsWith(q)||(f.zh||'').startsWith(q))?0:1;
  hits.sort((a,b)=>(state.favorites.includes(b.id)?1:0)-(state.favorites.includes(a.id)?1:0)||_pre(a)-_pre(b)||_rank(a)-_rank(b)||a.name.length-b.name.length);
  hits=hits.slice(0,20);
- $('#foodResults').innerHTML=(q?`<p class="muted small" style="flex-basis:100%">找到 ${hits.length} 条（中文/品牌优先，★收藏置顶）</p>`:'')+hits.map(f=>`<button class="ghost food-hit" data-food="${f.id}">${state.favorites.includes(f.id)?'★ ':''}${esc(f.name)}${f.zh?` <span class="muted">${f.zh.split(' ')[0]}</span>`:''} <span class="muted">${Math.round(f.kcal)} kcal · 蛋白 ${(+f.protein).toFixed(1)}g · 纤维 ${(+f.fiber).toFixed(1)}g /100g${f.serving?' · 一份约 '+f.serving+'g':''}${f.source?' · '+f.source:''}</span></button>`).join('')||'<p class="muted small">没找到，换个关键词试试（中英文都可以）</p>';
- document.querySelectorAll('[data-food]').forEach(b=>b.onclick=()=>{selectedFoodId=b.dataset.food;const f=foodById(selectedFoodId);
+ $('#foodResults').innerHTML=(q?`<p class="muted small" style="flex-basis:100%">找到 ${hits.length} 条（中文/品牌优先，★收藏置顶）</p>`:'')+hits.map(f=>`<button class="ghost food-hit${f.id===selectedFoodId?' selected':''}" data-food="${f.id}" aria-pressed="${f.id===selectedFoodId}">${state.favorites.includes(f.id)?'★ ':''}${esc(f.name)}${f.zh?` <span class="muted">${f.zh.split(' ')[0]}</span>`:''} <span class="muted">${Math.round(f.kcal)} kcal · 蛋白 ${(+f.protein).toFixed(1)}g · 纤维 ${(+f.fiber).toFixed(1)}g /100g${f.serving?' · 一份约 '+f.serving+'g':''}${f.source?' · '+f.source:''}</span></button>`).join('')||'<p class="muted small">没找到，换个关键词试试（中英文都可以）</p>';
+ document.querySelectorAll('[data-food]').forEach(b=>b.onclick=()=>{selectedFoodId=b.dataset.food;document.querySelectorAll('[data-food]').forEach(v=>{v.classList.toggle('selected',v.dataset.food===selectedFoodId);v.setAttribute('aria-pressed',v.dataset.food===selectedFoodId)});const f=foodById(selectedFoodId);
   $('#selectedFood').innerHTML=`已选：${f.name} · 蛋白 ${(+f.protein).toFixed(1)}g 碳水 ${(+f.carbs).toFixed(1)}g 脂肪 ${(+f.fat).toFixed(1)}g /100g${f.source?' · 来源：'+f.source:''}${f.fdcId?' · USDA FDC '+f.fdcId:''} <button class="ghost small-btn" id="favBtn">${state.favorites.includes(f.id)?'★ 已收藏':'☆ 收藏'}</button>`;
   $('#favBtn').onclick=e=>{e.currentTarget.classList.add('pop');state.favorites=state.favorites.includes(f.id)?
    state.favorites.filter(v=>v!==f.id):[...state.favorites,f.id];save();showFoodResults($('#foodSearch').value.trim().toLowerCase());};});

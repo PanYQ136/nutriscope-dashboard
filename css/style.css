@@ -729,3 +729,41 @@ body.dark select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://w
 .form-row label:has(input[type=checkbox]){padding:4px 10px;border-radius:var(--r-ctl)}
 @media(hover:hover){.form-row label:has(input[type=checkbox]):hover{background:var(--green-soft)}}
 .form-row label:has(input[type=checkbox]:checked){color:var(--green);font-weight:600}
+
+/* ===== Design iter 51-60: UI 细节 ===== */
+/* 51 分隔线层级：页眉双线、模块单线、行内点线 */
+.top{border-bottom:3px double var(--ink)}
+section.hero.module{border-bottom:3px double var(--ink)}
+.entries li{border-bottom:1px dotted var(--line)}
+.entries .meal-head{border-bottom:2px solid var(--ink)}
+/* 52 蛋白性价比：点线引导行，数字靠右感 */
+#proteinValue p{border-bottom:1px dotted var(--line);padding:5px 0;margin:0}
+#proteinValue p:last-child{border-bottom:0}
+/* 53 食谱卡：左赭线悬停显现，标题与元信息分层 */
+.recipe{border-left:3px solid transparent;padding-left:14px;margin-left:-14px;
+ transition:border-color var(--dur) var(--ease),background var(--dur) var(--ease)}
+@media(hover:hover){.recipe:hover{border-left-color:var(--accent);background:var(--accent-soft)}}
+.recipe h4{font-size:var(--fs-md)}
+/* 54 搜索结果行：名左营养右，选中态绿描边 */
+.food-hit{align-items:baseline}
+.food-hit.selected{border-color:var(--green);background:var(--green-soft)}
+.food-hit:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+/* 55 识别候选行：卡片底 + 置信度弱化 */
+.candidate{background:var(--card);border:1px solid var(--line);border-radius:var(--r-panel);
+ padding:12px 14px;margin:8px 0}
+/* 56 表单标签：小字距弱色，与控件拉开层级 */
+label{font-size:var(--fs-sm);color:var(--ink-2);letter-spacing:.02em}
+.profile label,.target-grid label{color:var(--muted)}
+/* 57 目标输入：单位感靠右、聚焦描边绿 */
+.target-grid input{border-radius:var(--r-ctl)}
+.target-grid input:focus{border-color:var(--green)}
+/* 58 周期分段控件：内凹轨道、选中墨底带影 */
+.period-bar{box-shadow:inset 0 1px 3px rgba(32,36,31,.10)}
+.period-bar button.active{box-shadow:var(--shadow-soft)}
+/* 59 Dock 标签：字重与字距，选中加粗 */
+.tabbar button{letter-spacing:.06em;font-weight:500}
+.tabbar button.active{font-weight:700}
+/* 60 条目删除钮：弱化为文字钮，悬停转赭 */
+.entries [data-del]{border:0;background:transparent;color:var(--muted);min-height:36px;
+ padding:4px 8px;font-size:var(--fs-sm)}
+@media(hover:hover){.entries [data-del]:hover{color:var(--accent)}}
