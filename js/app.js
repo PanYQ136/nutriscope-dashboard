@@ -724,6 +724,47 @@ function initCollapse(){
    if(head){head.style.cursor='pointer';head.onclick=toggle;}});
 }
 initCollapse();
+// --- v139: 记录页所有模块可收纳（收起只留标题栏，状态分别持久化）。 ---
+function initLogCollapse(){
+ const KEY='nutriscope-log-collapsed-v1';
+ let saved={};try{saved=JSON.parse(lsGet(KEY)||'{}')}catch{}
+ document.querySelectorAll('#logModules .module').forEach(mod=>{
+   const id=mod.dataset.logModule;if(!id)return;
+   const head=[...mod.children].find(el=>el.matches?.('.panel-head,.sub-head'));
+   if(!head)return;
+   let header=head;
+   if(head.matches('.sub-head')){
+     header=document.createElement('div');header.className='log-head-row';
+     mod.insertBefore(header,head);header.appendChild(head);
+   }
+   const btn=document.createElement('button');btn.type='button';btn.className='collapse-btn';
+   btn.setAttribute('aria-label','折叠/展开 '+mod.dataset.label);
+   btn.textContent='▾';header.appendChild(btn);
+   const body=document.createElement('div');body.className='module-body';
+   const inner=document.createElement('div');inner.className='module-inner';
+   [...mod.childNodes].filter(n=>n!==header).forEach(n=>inner.appendChild(n));
+   body.appendChild(inner);mod.appendChild(body);
+   const defaultClosed=id==='photo';
+   const setClosed=(closed,animate)=>{
+     mod.classList.toggle('closed',closed);
+     btn.setAttribute('aria-expanded',String(!closed));
+     body.toggleAttribute('inert',closed);
+     if(animate&&!closed){
+       mod.classList.remove('animating');void mod.offsetWidth;mod.classList.add('animating');
+       setTimeout(()=>mod.classList.remove('animating'),1400);
+       resetCountups(mod);bindCountups(mod);
+     }
+   };
+   setClosed(saved[id]??defaultClosed,false);
+   const toggle=()=>{
+     const closed=!mod.classList.contains('closed');
+     saved[id]=closed;lsSet(KEY,JSON.stringify(saved));setClosed(closed,true);
+   };
+   btn.addEventListener('click',e=>{e.stopPropagation();toggle();});
+   header.style.cursor='pointer';header.addEventListener('click',toggle);
+ });
+}
+initLogCollapse();
 // v119：所有 <details> 折叠区（快捷工具/拍照/设置内工具等）展开时，
 // 区内数据数字从 0 重滚；收起不倒滚，再展开重滚。
 document.querySelectorAll('details.fold,details.photo-fold').forEach(d=>{

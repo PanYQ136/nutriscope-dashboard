@@ -1691,3 +1691,10 @@ body.reorder-active{user-select:none;-webkit-user-select:none;touch-action:none}
 .reorder-hint-card p{margin:0 0 18px;color:var(--muted,#6b6f66);line-height:1.7;font-size:14px}
 .reorder-hint-card .primary{width:100%;min-height:46px}
 @media(max-width:820px){#recipesModules,#mineModules{gap:14px}}
+/* v139 记录页所有模块可收纳 */
+#logModules .module.closed .panel-head{margin-bottom:0;padding-bottom:0;border-bottom:0}
+#logModules .log-head-row{display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:12px;cursor:pointer}
+#logModules .log-head-row .sub-head{margin:0;padding:0;border:0}
+#logModules .log-head-row .collapse-btn{margin-left:auto}
+#logModules .module.closed .log-head-row{border-bottom:0;padding-bottom:0;margin-bottom:0}
+#logModules .module-body .module-inner{min-width:0}
