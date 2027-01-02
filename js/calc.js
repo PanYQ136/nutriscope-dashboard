@@ -461,10 +461,21 @@ export const LOCAL_ONLY_KEYS=['searchHistory','nutriscope-search-history-v1',
  'lastBackupAt','backupReminderDismissedAt','nutriscope-last-backup-v1',
  'nutriscope-backup-dismissed-v1','servings','nutriscope-servings',
  // iter200-181 高对比仅本机，导入不覆盖
- 'contrast','nutriscope-contrast-v1','fontSize','nutriscope-font-size-v1']; // iter200-182 字号档仅本机
+ 'contrast','nutriscope-contrast-v1','fontSize','nutriscope-font-size-v1',
+ // iter200-193 令牌类绝不进备份： crafted 导入带入也不得随导出/同步/Gist 再流出
+ 'gistToken','nutriscope-gist-token','nutriscope-gist-id','usdaKey','nutriscope-usda-key','apiKey','token'];
 export function stripLocalOnlyKeys(raw){
  if(!raw||typeof raw!=='object')return raw;
  const out={...raw};LOCAL_ONLY_KEYS.forEach(k=>delete out[k]);return out;}
+// iter200-193 导出/同步码/Gist 共用同一剥离口径；同步码=UTF-8 字节 base64（与旧 btoa(unescape(encodeURIComponent)) 同格式，旧码可解）
+export function exportState(state){return stripLocalOnlyKeys(state)}
+export function encodeSyncCode(state){
+ const bytes=new TextEncoder().encode(JSON.stringify(exportState(state)));
+ let bin='';bytes.forEach(b=>bin+=String.fromCharCode(b));return btoa(bin);}
+export function decodeSyncCode(code){
+ const bin=atob(String(code||'').trim());
+ const bytes=Uint8Array.from(bin,c=>c.charCodeAt(0));
+ return JSON.parse(new TextDecoder().decode(bytes));}
 
 // ===== iter200-111 批量编辑纯函数：选择集/批量删除恢复/批量改餐次 =====
 // 选择集为 entry id 数组（去重保序）；删除返回剩余与被删（含原下标）供撤销精确恢复

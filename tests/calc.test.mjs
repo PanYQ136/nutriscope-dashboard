@@ -788,3 +788,21 @@ test('iter200-189 countup hidden pause freezes clock, resume continues',async()=
  U.setMotionPaused(false,now);
  step(16);assert.ok(seen.at(-1)>=mid&&seen.at(-1)<100,`resume ${seen.at(-1)}`);
  step(500);assert.equal(seen.at(-1),100);});
+
+test('iter200-193 backup roundtrip: export/sync strip local+token keys, keep templates/favorites',()=>{
+ const state={entries:[{id:'e1',foodId:'rice',grams:200,meal:'午餐',date:'2027-01-02'}],
+  favorites:['egg'],mealTemplates:{v:1,items:[{id:'t1',name:'常吃早餐',meal:'早餐',items:[{foodId:'egg',grams:55}]}]},
+  weights:[{date:'2027-01-02',kg:70}],searchHistory:['米饭'],'nutriscope-gist-token':'SECRET',
+  'nutriscope-recipe-fav-v1':['r1'],contrast:'high',fontSize:'large'};
+ const exported=JSON.parse(JSON.stringify(C.exportState(state)));
+ assert.equal(exported.entries.length,1);assert.deepEqual(exported.favorites,['egg']);
+ assert.equal(exported.mealTemplates.items[0].name,'常吃早餐');assert.equal(exported.weights[0].kg,70);
+ for(const k of ['searchHistory','nutriscope-gist-token','nutriscope-recipe-fav-v1','contrast','fontSize'])
+  assert.ok(!(k in exported),k);
+ assert.ok(!JSON.stringify(exported).includes('SECRET'));
+ const code=C.encodeSyncCode(state);
+ assert.deepEqual(C.decodeSyncCode(code),exported); // 同步码往返与 JSON 导出同口径
+ // 旧格式同步码（btoa+encodeURIComponent）仍可解
+ const legacy=btoa(unescape(encodeURIComponent(JSON.stringify({entries:[],note:'中文'}))));
+ assert.equal(C.decodeSyncCode(legacy).note,'中文');
+ assert.throws(()=>C.decodeSyncCode('!!!not-base64!!!'));});
