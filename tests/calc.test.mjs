@@ -755,3 +755,36 @@ test('iter200-179 clampServings range clamp + snap to options',()=>{
  assert.equal(C.clampServings(null),1);
  assert.equal(C.clampServings(2.4),2); // 非选项值吸附最近选项
  assert.equal(C.clampServings(2.6),3);});
+test('iter200-185 pinyin initials + alias segments, empty/single no false hit',()=>{
+ const rice={name:'米饭（熟）'},milk={name:'牛奶'},chicken={name:'鸡胸肉（熟）'};
+ assert.equal(C.pinyinInitials('米饭'),'mf');
+ assert.equal(C.pinyinInitials('饅頭'),'mt'); // 繁体
+ assert.ok(C.matchFoodQuery(rice,'mf'));
+ assert.ok(C.matchFoodQuery(milk,'nn'));
+ assert.ok(C.matchFoodQuery(chicken,'jx'));
+ assert.ok(!C.matchFoodQuery({name:'霸王茶姬 伯牙绝弦'},'jx')); // 分段前缀，byjx 不误命中
+ // 别名分段：台湾 alias 逗号段、USDA zh 空格段
+ assert.ok(C.matchFoodQuery({name:'鮸',zh:'鮸仔,敏魚,米魚,水鮸仔'},'敏魚'));
+ assert.ok(C.matchFoodQuery({name:'鮸',zh:'鮸仔,敏魚,米魚'},'my')); // 敏魚/米魚 首字母
+ assert.ok(C.matchFoodQuery({name:'Biscuits',zh:'饼干 司康 酪乳'},'司康'));
+ assert.ok(C.matchFoodQuery({name:'Biscuits',zh:'饼干 司康 酪乳'},'sk'));
+ assert.ok(C.matchFoodQuery(rice,' 米 饭 ')); // 空格归一
+ assert.ok(!C.matchFoodQuery(rice,'')); // 空查询不全命中
+ assert.ok(!C.matchFoodQuery(rice,'m')); // 单字母不做首字母匹配
+ assert.ok(!C.matchFoodQuery(milk,'mf'));});
+test('iter200-189 countup hidden pause freezes clock, resume continues',async()=>{
+ const U=await import('../js/countup.js');
+ let now=0,queue=new Map(),seq=0;
+ const env={_now:()=>now,_raf:cb=>{const id=++seq;queue.set(id,cb);return id},
+  _cancel:id=>queue.delete(id),_reduced:()=>false};
+ const step=ms=>{now+=ms;const cbs=[...queue.values()];queue.clear();cbs.forEach(cb=>cb());};
+ const seen=[];
+ U.tweenValue('hp1',100,{duration:450,onUpdate:v=>seen.push(v),...env});
+ step(225);const mid=seen.at(-1);
+ assert.ok(mid>80&&mid<100,`mid ${mid}`);
+ U.setMotionPaused(true,now);
+ assert.equal(queue.size,0); // 已排 rAF 被取消，隐藏期不空转
+ step(5000);assert.equal(seen.at(-1),mid); // 隐藏 5s 不跳终值
+ U.setMotionPaused(false,now);
+ step(16);assert.ok(seen.at(-1)>=mid&&seen.at(-1)<100,`resume ${seen.at(-1)}`);
+ step(500);assert.equal(seen.at(-1),100);});

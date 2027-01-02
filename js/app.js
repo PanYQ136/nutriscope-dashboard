@@ -1,9 +1,9 @@
-import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js?v=334';
-import * as C from './calc.js?v=334';
-import {recognizeLocally,importTransformers} from './photo.js?v=334';
-import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=334';
-import {initSettings} from './settings.js?v=334';
-import {animateNumber,tweenValue,peekValue,resetValue,isAnimating,formatNum,easeOutQuart,reducedMotion,peekMetric,resetMetric,animateMetricCard,bindCountups,resetCountups} from './countup.js?v=334';
+import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js?v=344';
+import * as C from './calc.js?v=344';
+import {recognizeLocally,importTransformers} from './photo.js?v=344';
+import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=344';
+import {initSettings} from './settings.js?v=344';
+import {animateNumber,tweenValue,peekValue,resetValue,isAnimating,formatNum,easeOutQuart,reducedMotion,peekMetric,resetMetric,animateMetricCard,bindCountups,resetCountups} from './countup.js?v=344';
 const $=s=>document.querySelector(s);
 // canvas 图表字体与 CSS --font-display/--font-body 同一系统衬线栈（v114 字体统一）
 const FONT_STACK="Georgia,'Songti SC','STSong','Noto Serif SC',serif";
@@ -146,6 +146,7 @@ function mergeFoods(extra){const seen=new Map();
  ALL_FOODS=[...seen.values()];
  // 预建轻量搜索索引：小写名+中文别名拼一次，搜索时不再逐条 toLowerCase
  ALL_FOODS.forEach(f=>{f._q=(f.name+' '+(f.zh||'')).toLowerCase();
+  f._keys=C.foodSearchKeys(f); // iter200-186 别名分段+拼音首字母预建，搜索时不逐条算
   f._rank=(f.id.startsWith('cn-')||f.id.startsWith('brand-'))?0:1;});
  _stateVer++;}
 const foodById=id=>ALL_FOODS.find(f=>f.id===id)||state.customFoods.find(f=>f.id===id)||{id,name:'（已删除食物）',category:'other',kcal:0,protein:0,carbs:0,fat:0,fiber:0,sodium:0,sugar:0,calcium:0,iron:0,vitC:0,potassium:0,gi:0};
@@ -753,13 +754,13 @@ function showFoodResults(q=''){
   const note=dbState==='loading'?'常用食物索引加载中…':dbState==='failed'?'本地食物库加载失败，仅内置食物可用（刷新重试）':'';
   metaLine=`<p class="muted small food-default-hint">${w.label} · 输入关键词搜索更多${note?' · '+note:''}</p>`;
  }else{
-  hits=ALL_FOODS.filter(f=>!avoided(f)&&(f._q||(f._q=(f.name+' '+(f.zh||'')).toLowerCase())).includes(q));
+  hits=ALL_FOODS.filter(f=>!avoided(f)&&C.matchFoodQuery(f._keys||f,q)); // iter200-186 别名/拼音首字母命中，排序权重不变
   const _pre=f=>q&&(f._q.startsWith(q)||(f.zh||'').startsWith(q))?0:1;
   // iter200-131 置顶按 pin 顺序 tie-break
   const _pinIdx=new Map(foodPins().map((id,i)=>[id,i]));hits.sort((a,b)=>(_pinIdx.get(a.id)??1e9)-(_pinIdx.get(b.id)??1e9)||(_fav.has(b.id)?1:0)-(_fav.has(a.id)?1:0)||_pre(a)-_pre(b)||(a._rank??1)-(b._rank??1)||a.name.length-b.name.length);
   hits=C.filterByCategory(hits,_foodCat);total=hits.length;hits=hits.slice(0,20);
   const note=dbState==='loading'?'常用食物索引加载中，先显示内置食物…':dbState==='index'?'已显示常用中餐小索引，完整约 1 万条正在加载（可继续搜索）':dbState==='failed'?'本地食物库加载失败，仅内置食物可用（刷新重试）':'';
-  metaLine=`<p class="muted small" style="flex-basis:100%">找到 ${cu('foodTotal',total)} 条${total>20?'，显示前 20 条':''}（中文/品牌优先，📌置顶在前，★收藏次之）${note?' '+note:''}</p>`;
+  metaLine=`<p class="muted small" style="flex-basis:100%">找到 ${cu('foodTotal',total)} 条${total>20?'，显示前 20 条':''}（中文/品牌优先，📌置顶在前，★收藏次之；可搜别名或拼音首字母如 mf）${note?' '+note:''}</p>`;
  }
  document.body.dataset.searchMs=Math.round(performance.now()-_t0);
  const itemsHtml=hits.map(f=>{const _al=(f.zh||'').split(' ').filter(t=>t&&t!==f.name&&!f.name.includes(t)).slice(0,3).join(' ');const _showAl=!!_al;const _enOnly=!f.zh&&!/[\u4e00-\u9fff]/.test(f.name);
@@ -806,8 +807,8 @@ function showFoodResults(q=''){
   _chg.onclick=()=>{$('#foodResults').classList.remove('picked');$('#foodSearch').focus()};
   $('#selectedFood').append(' ',_chg);
   if(innerWidth<=820&&!opts.grams)setTimeout(()=>{const _s2=document.querySelectorAll('.step-label')[1];
-   if(_s2&&_s2.getBoundingClientRect().top>innerHeight-260)_s2.scrollIntoView({behavior:'smooth',block:'start'})},340);
-  if(opts.grams)setTimeout(()=>$('#addFood')?.scrollIntoView({behavior:'smooth',block:'center'}),180);
+   if(_s2&&_s2.getBoundingClientRect().top>innerHeight-260)_s2.scrollIntoView({behavior:reducedMotion()?'auto':'smooth',block:'start'})},340);
+  if(opts.grams)setTimeout(()=>$('#addFood')?.scrollIntoView({behavior:reducedMotion()?'auto':'smooth',block:'center'}),180);
   if(!opts.grams){const _lp=C.lastPortion(portionMemory(),f.id,150);const _gi=$('#foodGrams');if(_gi)_gi.value=_lp;} // iter200-146 选中回填上次克数，无记录150
   syncPortionHint(); // iter200-151 无论快选与否都按当前食物刷新提示/恢复按钮，不残留上一个食物
   $('#favBtn').onclick=e=>{e.currentTarget.classList.add('pop');state.favorites=state.favorites.includes(f.id)?
@@ -831,7 +832,7 @@ const _syncBusy=()=>_setBusy(dbState==='loading'||_fullLoading);
 function loadIndexDB(){
  if(dbState!=='loading'){_syncBusy();return Promise.resolve();}
  _syncBusy();
- return fetch('data/foods-index.json?v=334').then(r=>r.json()).then(list=>{
+ return fetch('data/foods-index.json?v=344').then(r=>r.json()).then(list=>{
   if(dbState==='loading'){mergeFoods(_twMap(list).map(f=>({...f,source:'台湾食品营养成分资料库'})));
    dbState='index';showFoodResults($('#foodSearch').value.trim().toLowerCase());render();}
   _syncBusy();
@@ -1577,7 +1578,7 @@ function setTab(tab,opts={}){
   scrollTo({top:0,behavior:'instant'});
   render();if(tab==='log')loadFullDB();
   if(tab==='mine'){if(matchMedia('(prefers-reduced-motion: reduce)').matches)drawWeight();
-  else{const t0=performance.now();const step=t=>{const k=Math.min(1,(t-t0)/700);drawWeight(1-Math.pow(1-k,3));if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step);}}
+  else{let elapsed=0,last=null;const step=t=>{if(last!=null)elapsed+=Math.min(50,t-last);last=t;const k=Math.min(1,elapsed/700);drawWeight(1-Math.pow(1-k,3));if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step);}} // iter200-189/190 帧间隔钳50ms：隐藏/卡顿回前台不跳帧，reduced 上面直达终帧
 }
 // iter200-88 tablist 键盘模式补 Home/End（ARIA tabs pattern）
 document.querySelector('.tabbar')?.addEventListener('keydown',e=>{
@@ -1956,7 +1957,7 @@ function showDishes(q=''){
  bindCountups($('#dishResults'));
  document.querySelectorAll('[data-dish]').forEach(b=>b.onclick=()=>{
   _dishState={name:b.dataset.dish,tier:_dishState.tier||'home',mainG:null,oilG:null,sugarG:null};
-  renderDishEditor();$('#dishEditor')?.scrollIntoView({behavior:'smooth',block:'nearest'});});}
+  renderDishEditor();$('#dishEditor')?.scrollIntoView({behavior:reducedMotion()?'auto':'smooth',block:'nearest'});});}
 let _dqT;$('#dishSearch').oninput=e=>{clearTimeout(_dqT);const v=e.target.value.trim();_dqT=setTimeout(()=>showDishes(v),120)};
 showDishes();
 
@@ -2082,6 +2083,34 @@ document.querySelectorAll('.theme-seg [data-theme-pref]').forEach(b=>b.onclick=(
  lsSet('nutriscope-theme',themePref);
  lsSet('nutriscope-theme-v2','1');
  applyTheme();render();drawWeight();});
+// iter200-181 高对比开关：仅本机 nutriscope-contrast-v1，html/body 同步 data-contrast，
+// CSS 只换文本/边框令牌；切换后重绘 canvas（图表读 body 令牌）
+let contrastPref=lsGet('nutriscope-contrast-v1')==='high'?'high':'normal';
+function applyContrast(){
+ document.documentElement.dataset.contrast=contrastPref;
+ document.body.dataset.contrast=contrastPref;
+ const b=$('#contrastToggle');
+ if(b){b.setAttribute('aria-pressed',String(contrastPref==='high'));
+  b.textContent=contrastPref==='high'?'高对比：开':'高对比：关';}}
+applyContrast();
+{const b=$('#contrastToggle');if(b)b.onclick=()=>{
+ contrastPref=contrastPref==='high'?'normal':'high';
+ lsSet('nutriscope-contrast-v1',contrastPref);
+ applyContrast();render();drawWeight();};}
+// iter200-182 字号档：仅本机 nutriscope-font-size-v1，html/body 同步 data-font-size，
+// CSS --font-scale 变量缩放文本（不做 transform）；切换后重绘避免图表标签错位
+let fontSizePref=['large','xlarge'].includes(lsGet('nutriscope-font-size-v1'))?lsGet('nutriscope-font-size-v1'):'standard';
+function applyFontSize(){
+ document.documentElement.dataset.fontSize=fontSizePref;
+ document.body.dataset.fontSize=fontSizePref;
+ document.querySelectorAll('[data-font-size]').forEach(b=>{
+  const on=b.dataset.fontSize===fontSizePref;
+  b.classList.toggle('active',on);b.setAttribute('aria-pressed',String(on));});}
+applyFontSize();
+document.querySelectorAll('[data-font-size]').forEach(b=>b.onclick=()=>{
+ fontSizePref=b.dataset.fontSize;
+ lsSet('nutriscope-font-size-v1',fontSizePref);
+ applyFontSize();render();drawWeight();});
 // iter200-97 条目/整餐复制到其他日期：只追加不覆盖，同日期重复复制即再加一份
 let _copySrc=[];
 function showCopyUndo(added,date){ // iter200-98 复制可撤销：按新条目 id 精确移除
@@ -2097,7 +2126,7 @@ function showCopyUndo(added,date){ // iter200-98 复制可撤销：按新条目 
 function openCopyBar(items,label){_copySrc=items.map(e=>({foodId:e.foodId,grams:e.grams,meal:e.meal}));
  const bar=$('#copyBar');if(!bar)return;$('#copyBarLabel').textContent=label;
  const d=$('#copyDate');if(!d.value)d.value=today;bar.hidden=false;
- bar.scrollIntoView({behavior:'smooth',block:'nearest'});d.focus();}
+ bar.scrollIntoView({behavior:reducedMotion()?'auto':'smooth',block:'nearest'});d.focus();}
 $('#copyCancel').onclick=()=>{$('#copyBar').hidden=true;_copySrc=[]};
 $('#copyBar').addEventListener('keydown',e=>{if(e.key==='Escape'){$('#copyBar').hidden=true;_copySrc=[];toast('已取消复制')}}); // iter200-101 Esc 取消复制
 $('#copyConfirm').onclick=()=>{const date=$('#copyDate').value;
@@ -2479,7 +2508,7 @@ document.getElementById('clipBtn')?.addEventListener('click',async()=>{
   box.querySelectorAll('[data-clip-search]').forEach(b=>b.onclick=()=>{
    $('#foodSearch').value=b.dataset.clipSearch;
    $('#foodSearch').dispatchEvent(new Event('input',{bubbles:true}));
-   $('#foodSearch').scrollIntoView({behavior:'smooth',block:'center'});});
+   $('#foodSearch').scrollIntoView({behavior:reducedMotion()?'auto':'smooth',block:'center'});});
  }catch(e){toast('识别失败：'+e.message)}
  btn.disabled=false;btn.textContent='中文菜识别（CLIP）';
 });
@@ -2695,6 +2724,8 @@ function refreshToday(){if(C.isNewDay(today)){today=localDate();
  state.profile.waterMl=0;state.profile.waterDate=today; // 新的一天饮水从 0 开始，不沿用昨天的量
  const d=new Date();$('#todayLabel').textContent=`${d.getFullYear()} 年 ${d.getMonth()+1} 月 ${d.getDate()} 日 · 星期${'日一二三四五六'[d.getDay()]}`;
  save();render();toast('已是新的一天，今日记录已切换');}}
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshToday()});
+document.addEventListener('visibilitychange',()=>{
+ document.documentElement.classList.toggle('page-hidden',!!document.hidden); // iter200-189 隐藏页动效节流
+ if(!document.hidden)refreshToday()});
 window.addEventListener('focus',refreshToday);
 setInterval(refreshToday,60000);

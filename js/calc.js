@@ -459,7 +459,9 @@ export const LOCAL_ONLY_KEYS=['searchHistory','nutriscope-search-history-v1',
  'nutriscope-shop-checked-v1','nutriscope-photo-history-v1','portionMemory','nutriscope-portion-memory-v1',
  // iter200-171/179 备份时间/忽略时间/食谱份数仅本机，导入不覆盖
  'lastBackupAt','backupReminderDismissedAt','nutriscope-last-backup-v1',
- 'nutriscope-backup-dismissed-v1','servings','nutriscope-servings'];
+ 'nutriscope-backup-dismissed-v1','servings','nutriscope-servings',
+ // iter200-181 高对比仅本机，导入不覆盖
+ 'contrast','nutriscope-contrast-v1','fontSize','nutriscope-font-size-v1']; // iter200-182 字号档仅本机
 export function stripLocalOnlyKeys(raw){
  if(!raw||typeof raw!=='object')return raw;
  const out={...raw};LOCAL_ONLY_KEYS.forEach(k=>delete out[k]);return out;}
@@ -572,6 +574,67 @@ export function filterEntriesByName(entries,q){
  return (entries||[]).filter(e=>String(e?.name||'').toLowerCase().includes(s)
   ||String(e?.zh||'').toLowerCase().includes(s)
   ||String(e?.foodId||'').toLowerCase().includes(s));}
+
+
+// ===== iter200-185 食物搜索增强纯函数：中文别名分段 + 拼音首字母 =====
+// 只扩命中展示，不改排序权重/营养/推荐。别名来自现有 name/zh/alias 字段分段；
+// 首字母：常用食物字显式表优先，其余用 Intl 中文拼音排序边界推导（离线、无新数据文件，
+// 结果按字缓存）；排序器不可用或非拼音序时只用显式表，未知字跳过不误伤。
+const _PY_GROUPS={
+ a:'阿啊鹌',b:'八白包白菜百板半棒薄爆杯贝本饼菠卜不布荸',c:'菜餐草茶叉肠炒车陈橙吃赤翅虫臭初除厨川串床纯葱醋脆',
+ d:'大带蛋当刀稻得地第点电调冬冻豆肚短断多',e:'鹅饿耳二鳄',f:'发番饭方芳肥肺粉风凤腐福',
+ g:'干甘肝糕高膏格根更工公瓜关罐光广桂果锅国龟',h:'海含汉好号河黑红厚胡花华滑黄回火混活核馄',
+ j:'鸡基级极集几记加家甲煎碱姜酱椒角饺脚酵节金斤今筋精韭酒菊橘卷决菌茭酵',k:'咖啡开烤可克空口苦块快筷宽矿葵',
+ l:'拉辣腊兰蓝老乐类冷梨李里鲤荔栗莲凉粮两亮料列林淋铃菱榴柳龙芦卤绿萝卵',m:'麻马麦馒芒毛莓梅美门檬米蜜面苗明蘑魔抹茉木目牡',
+ n:'拿奶南难脑内嫩泥年念鸟柠牛糯酿',o:'哦噢欧藕',p:'排派盘胖泡培配皮枇啤片票平苹瓶破葡蒲',
+ q:'七期齐奇千签前芡腔强桥荞茄芹青清情秋球全泉群荠',r:'然染热人仁任日肉乳软润',
+ s:'撒三桑色沙砂筛山扇善上烧少蛇舌舍生圣剩湿十石时食实柿是适收手瘦蔬熟薯树双水顺丝四松酥蒜酸碎笋肾',
+ t:'他她台太汤糖桃特藤提蹄甜条调铁听通同筒头土兔团腿吞饨',w:'挖外弯丸晚碗万王网忘味胃温文问窝乌无五午武物',
+ x:'西希虾下夏鲜咸香箱象小晓笑些鞋蟹心新星杏熊修秀袖雪血熏馅',y:'压鸭芽盐颜眼燕羊洋养样腰药椰叶夜一依已以蚁意薏银饮樱鹰迎油柚鱼渔愉玉芋郁元圆原源远月云匀孕',
+ z:'杂灾再在枣早藻皂灶增渣炸榨摘窄粘沾展蘸张章长掌涨赵照折这珍真针蒸正芝枝知汁脂直植值纸指至制质中钟肿重粥周猪竹煮主助住注柱爪抓专转装壮状追准紫自字宗棕总粽走足族祖钻最醉榛',
+ // 繁体常用（台湾库 name/alias）：魚蝦雞豬麵饅頭雙髻鯊鮸鯉等
+};
+const _PY_TRAD={魚:'y',蝦:'x',雞:'j',豬:'z',麵:'m',饅:'m',頭:'t',雙:'s',髻:'j',鯊:'s',鮸:'m',鯉:'l',鱅:'y',龍:'l',鳳:'f',乾:'g',濕:'s',鹽:'y',醬:'j',蔥:'c',薑:'j',蘿:'l',蘋:'p',檸:'n',櫻:'y',棗:'z',葡:'p',萄:'t',腸:'c',湯:'t',飯:'f',餃:'j',捲:'j',條:'t',絲:'s',餡:'x',餅:'b',腎:'s',臟:'z',肝:'g',腦:'n',腳:'j',翅:'c',胸:'x',脯:'p',臘:'l',燻:'x',滷:'l',鹵:'l',燒:'s',烤:'k',煎:'j',炸:'z',蒸:'z',煮:'z',燉:'d',炒:'c',拌:'b',醃:'y',漬:'z',乾:'g',鮮:'x',凍:'d',罐:'g',頭:'t',醬:'j',醋:'c',酒:'j',茶:'c',葉:'y',麥:'m',穀:'g',糧:'l',豆:'d',腐:'f',乳:'r',酪:'l',芝:'z',士:'s',蛋:'d',黃:'h',白:'b',青:'q',紅:'h',綠:'l',紫:'z',黑:'h',金:'j',銀:'y',銅:'t',鐵:'t',鈣:'g',鎂:'m',鉀:'j',鈉:'n',磷:'l',鋅:'x',硒:'x',碘:'d',維:'w',生:'s',素:'s'};
+const _PY_MAP=new Map();
+Object.entries(_PY_GROUPS).forEach(([k,chars])=>{for(const ch of chars)if(!_PY_MAP.has(ch))_PY_MAP.set(ch,k)});
+Object.entries(_PY_TRAD).forEach(([ch,k])=>_PY_MAP.set(ch,k));
+const _PY_BOUNDARY=[['a','阿'],['b','八'],['c','擦'],['d','搭'],['e','婀'],['f','发'],['g','嘎'],['h','哈'],['j','机'],['k','咔'],['l','拉'],['m','妈'],['n','拿'],['o','噢'],['p','趴'],['q','七'],['r','然'],['s','撒'],['t','他'],['w','挖'],['x','西'],['y','压'],['z','匝']];
+let _pyCollator=null,_pyCollatorTried=false;
+const _pyCache=new Map();
+function _pyInitialOf(ch){
+ if(_PY_MAP.has(ch))return _PY_MAP.get(ch);
+ if(_pyCache.has(ch))return _pyCache.get(ch);
+ let init='';
+ if(!_pyCollatorTried){_pyCollatorTried=true;
+  try{const c=new Intl.Collator('zh');
+   // 拼音序自检：米(m) 应在妈(m)后、拿(n)前；非拼音序（如笔画）则禁用兜底
+   if(c.compare('米','妈')>0&&c.compare('米','拿')<0&&c.compare('鸡','机')>0&&c.compare('鸡','咔')<0)_pyCollator=c;
+  }catch{_pyCollator=null}}
+ if(_pyCollator){
+  for(const [k,b] of _PY_BOUNDARY){if(_pyCollator.compare(ch,b)>=0)init=k;else break}}
+ _pyCache.set(ch,init);return init;}
+export function pinyinInitials(text){
+ let out='';
+ for(const ch of String(text||'')){
+  if(/[a-z0-9]/i.test(ch))out+=ch.toLowerCase();
+  else if(/[\u4e00-\u9fff]/.test(ch))out+=_pyInitialOf(ch);}
+ return out;}
+const _searchSegments=food=>[food?.name,food?.zh,food?.alias]
+ .flatMap(v=>String(v||'').split(/[,，、;；/·\s]+/)).map(v=>v.trim()).filter(Boolean);
+export const normalizeSearchText=s=>String(s||'').toLowerCase().replace(/[\s,，、;；/·()（）\-_]+/g,'');
+export function foodSearchKeys(food){
+ const segs=_searchSegments(food);
+ return {text:normalizeSearchText(segs.join(' ')),
+  initials:[...new Set(segs.map(pinyinInitials).filter(Boolean))]};}
+// 空查询不命中（调用方走默认列表）；单字母不做首字母匹配防误伤；
+// 纯字母≥2 时首字母分段前缀命中（如 mf→米饭、nn→牛奶、jx→鸡胸肉；byjx 不误命中 jx）
+export function matchFoodQuery(keysOrFood,query){
+ const q=normalizeSearchText(query);
+ if(!q)return false;
+ const keys=keysOrFood&&Array.isArray(keysOrFood.initials)?keysOrFood:foodSearchKeys(keysOrFood||{});
+ if(keys.text.includes(q))return true;
+ if(/^[a-z]{2,}$/.test(q))return keys.initials.some(s=>s.startsWith(q));
+ return false;}
 
 // ===== iter200-144 本机数据概览纯函数：仅计数，不做营养计算 =====
 export function localDataOverview({entries=[],favorites=[],pins=[],weights=[],storageBytes=0}={}){

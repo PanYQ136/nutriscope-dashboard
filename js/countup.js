@@ -25,8 +25,27 @@ export const reducedMotion=()=>
 const _active=new Set();
 let _schedId=null,_schedCancel=null;
 export const activeTweenCount=()=>_active.size;
+// iter200-189 动效节流：页面隐藏时冻结补间时钟并取消已排 rAF（长列表再多数字也不空转），
+// 回到前台从冻结帧续播，不因 performance.now 继续走而跳到终值。now 可注入供假时钟单测。
+let _motionHiddenSince=null,_motionPausedMs=0;
+export const motionPaused=()=>_motionHiddenSince!=null;
+export function setMotionPaused(paused,now=(typeof performance!=='undefined'?performance.now():0)){
+ if(paused&&_motionHiddenSince==null){
+  _motionHiddenSince=now;
+  if(_schedId!=null&&_schedCancel)_schedCancel(_schedId);
+  _schedId=null;_schedCancel=null;
+ }else if(!paused&&_motionHiddenSince!=null){
+  _motionPausedMs+=Math.max(0,now-_motionHiddenSince);
+  _motionHiddenSince=null;
+  const first=[..._active][0];
+  if(first)_schedule(first.env);}}
+const _effNow=env=>env._now()-_motionPausedMs
+ -(_motionHiddenSince!=null?Math.max(0,env._now()-_motionHiddenSince):0);
+if(typeof document!=='undefined'&&document.addEventListener){
+ document.addEventListener('visibilitychange',()=>setMotionPaused(!!document.hidden));
+ if(document.hidden)setMotionPaused(true);}
 function _schedule(env){
- if(_schedId!=null||!_active.size)return;
+ if(_motionHiddenSince!=null||_schedId!=null||!_active.size)return;
  _schedCancel=env._cancel;
  _schedId=env._raf(()=>{
   _schedId=null;
@@ -82,9 +101,9 @@ export function tweenValue(key,to,opts={}){
  st.onUpdate=onUpdate;st.target=to;
  if(_reduced()||duration<=0||st.value===to){
   st.value=to;onUpdate(to);return st;}
- const from=st.value,t0=env._now()+Math.max(0,delay);
+ const from=st.value,t0=_effNow(env)+Math.max(0,delay);
  const tick=()=>{
-  const t=env._now();
+  const t=_effNow(env);
   if(t<t0)return; // 错峰等待期保持起始显示值
   const k=Math.min(1,(t-t0)/duration);
   st.value=interpolate(from,to,ease(k));
@@ -138,10 +157,10 @@ export function tweenMetric(key,to,opts={}){
  if(_reduced()||duration<=0||(st.value===target.value&&st.ratio===target.ratio)){
   st.value=target.value;st.ratio=target.ratio;st.progress=1;
   onUpdate(_frame(st.value,st.ratio,1));return st;}
- const from={value:st.value,ratio:st.ratio},t0=env._now()+Math.max(0,delay);
+ const from={value:st.value,ratio:st.ratio},t0=_effNow(env)+Math.max(0,delay);
  st.progress=0;
  const tick=()=>{
-  const t=env._now();
+  const t=_effNow(env);
   if(t<t0)return;
   const k=Math.min(1,(t-t0)/duration),e=ease(k);
   st.progress=e;

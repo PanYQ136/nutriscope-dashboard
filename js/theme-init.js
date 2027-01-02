@@ -27,4 +27,6 @@
   el.dataset.themePref=pref;
   el.style.colorScheme=dark?'dark':'light';
   el.style.backgroundColor=dark?'#171a16':'#f4efe4';
+  try{el.dataset.contrast=localStorage.getItem('nutriscope-contrast-v1')==='high'?'high':'normal'}catch(e){el.dataset.contrast='normal'}
+  try{var fs=localStorage.getItem('nutriscope-font-size-v1');el.dataset.fontSize=(fs==='large'||fs==='xlarge')?fs:'standard'}catch(e){el.dataset.fontSize='standard'}
 })();
