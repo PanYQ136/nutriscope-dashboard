@@ -1,9 +1,9 @@
-import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js?v=304';
-import * as C from './calc.js?v=304';
-import {recognizeLocally,importTransformers} from './photo.js?v=304';
-import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=304';
-import {initSettings} from './settings.js?v=304';
-import {animateNumber,tweenValue,peekValue,resetValue,isAnimating,formatNum,easeOutQuart,reducedMotion,peekMetric,resetMetric,animateMetricCard,bindCountups,resetCountups} from './countup.js?v=304';
+import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js?v=305';
+import * as C from './calc.js?v=305';
+import {recognizeLocally,importTransformers} from './photo.js?v=305';
+import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=305';
+import {initSettings} from './settings.js?v=305';
+import {animateNumber,tweenValue,peekValue,resetValue,isAnimating,formatNum,easeOutQuart,reducedMotion,peekMetric,resetMetric,animateMetricCard,bindCountups,resetCountups} from './countup.js?v=305';
 const $=s=>document.querySelector(s);
 // canvas 图表字体与 CSS --font-display/--font-body 同一系统衬线栈（v114 字体统一）
 const FONT_STACK="Georgia,'Songti SC','STSong','Noto Serif SC',serif";
@@ -693,7 +693,7 @@ const _syncBusy=()=>_setBusy(dbState==='loading'||_fullLoading);
 function loadIndexDB(){
  if(dbState!=='loading'){_syncBusy();return Promise.resolve();}
  _syncBusy();
- return fetch('data/foods-index.json?v=304').then(r=>r.json()).then(list=>{
+ return fetch('data/foods-index.json?v=305').then(r=>r.json()).then(list=>{
   if(dbState==='loading'){mergeFoods(_twMap(list).map(f=>({...f,source:'台湾食品营养成分资料库'})));
    dbState='index';showFoodResults($('#foodSearch').value.trim().toLowerCase());render();}
   _syncBusy();

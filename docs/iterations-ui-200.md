@@ -247,3 +247,6 @@ Pan 审定清单后按序做5项，每项2轮；不改营养算法/数据口径/
 - 快捷键帮助：1–4 文案如实改为「输入框、按钮、链接与折叠标题外」；closeShortcutHelp 的 220ms 隐藏定时器存 _shortcutHideT 可清理，open 先清旧定时器，关闭动画期（show 已移除）按 ? 可重开且不被旧定时器隐藏（实测关后60ms按?，400ms后仍打开）。
 - 条目筛选性能：input 不再整页 render，rAF 合并后 applyEntryFilterLocal 只切换条目行/餐头 hidden+计数+空态（折叠餐次匹配行仍收起，小计/总热量/焦点不动）；render 时筛选行保留 DOM 只 hidden，本地清空可恢复。实测筛「米饭」显示1/共5、总787kcal不变、焦点不丢，空态与清空恢复5条。
 验收：390/320/1280 scrollW=视口、无 pageerror、npm test 56/56。截图 ~/workspace/nutriscope-shots/iter200/r151b303-{390,320,1280}-log.png。营养算法/数据口径未动，ZHIPU 未改。
+
+## build305 热修：失衡瘦金与数据衬线恢复
+用户反馈 v145 后失衡瘦金与部分数据衬线丢失。恢复 `.imbalance/.imb-line` XuanheShoujin 400（保留 .2px 描边，子集 cmap 19 字齐全）；审计补齐 .metric-sub/.pct/.bar-pct-name/.bar-val/.en-grams/#entrySummary/.mine-summary-item>b/.rc-metric b/.weight-history li b/.shop-grams/.target-summary/.fh-meta/.ing-chip>span/.rc-extra/.day-log-list b/.cu-num/.unit/热力图日期为 var(--font-num)+tabular/lining；正文标签按钮保持无衬线。390/1280 深浅截图与 computed fontFamily 断言见验收；营养算法/口径未动，ZHIPU 未改。
