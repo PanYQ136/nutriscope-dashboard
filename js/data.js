@@ -27,9 +27,9 @@ export const FOODS=[
 {id:'oil',name:'烹调油',category:'fat',kcal:899,protein:0,carbs:0,fat:99.9,fiber:0,sodium:0,sugar:0,calcium:0,iron:0,vitC:0,potassium:0},
 // v133 中式菜配料重算用的标准食物（参考中国食物成分表第6版常见值，每100g可食部估算）
 {id:'porkbelly',name:'猪肉（肥瘦）',category:'protein',kcal:395,protein:13.2,carbs:2.4,fat:37,fiber:0,sodium:59,sugar:0,calcium:6,iron:1.6,vitC:0,potassium:204},
-{id:'porkloin',name:'猪里脊',category:'protein',kcal:143,protein:20.3,carbs:1.5,fat:6.2,fiber:0,sodium:57,sugar:0,calcium:6,iron:1.5,vitC:0,potassium:317},
+{id:'porkloin',name:'猪里脊',category:'protein',kcal:150,protein:19.6,carbs:0,fat:7.9,fiber:0,sodium:43.2,sugar:0,calcium:6,iron:1.5,vitC:0,potassium:317}, // build376 中国食物成分表第6版 081129
 {id:'chickenleg',name:'鸡腿肉',category:'protein',kcal:181,protein:16,carbs:0,fat:13,fiber:0,sodium:64,sugar:0,calcium:6,iron:1.5,vitC:0,potassium:242},
-{id:'fish',name:'草鱼',category:'protein',kcal:113,protein:16.6,carbs:0,fat:5.2,fiber:0,sodium:46,sugar:0,calcium:38,iron:0.8,vitC:0,potassium:312},
+{id:'fish',name:'草鱼',category:'protein',kcal:113,protein:16.6,carbs:0,fat:5.2,fiber:0,sodium:46,sugar:0,calcium:38,iron:0.8,vitC:0,potassium:312}, // build376 核对 121102（宏量/钠钙铁钾一致）
 {id:'noodles',name:'面条（煮）',category:'grain',kcal:110,protein:3.9,carbs:24.3,fat:0.4,fiber:0.4,sodium:5,sugar:0.2,calcium:13,iron:0.6,vitC:0,potassium:38,gi:55},
 {id:'riceNoodles',name:'河粉（熟）',category:'grain',kcal:110,protein:2,carbs:24,fat:0.5,fiber:0.4,sodium:8,sugar:0.2,calcium:10,iron:0.5,vitC:0,potassium:30,gi:65},
 {id:'dumpling',name:'饺子（猪肉白菜熟）',category:'grain',kcal:210,protein:8,carbs:24,fat:9,fiber:1.5,sodium:350,sugar:1,calcium:30,iron:1.2,vitC:3,potassium:150,gi:50},

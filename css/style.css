@@ -2163,3 +2163,6 @@ p.empty-state,li.empty-state{list-style:none}
 .tpl-actions .small-btn{min-height:40px}
 .tpl-rename-input{min-height:40px;max-width:100%}
 .tpl-rename-ok{min-height:40px}
+
+/* build376: 来源标签在320px特大字号/高对比下可换行，不撑破列表 */
+.food-hit .fh-src{white-space:normal;overflow-wrap:anywhere;max-width:100%;box-sizing:border-box}
