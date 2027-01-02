@@ -1,12 +1,12 @@
-import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js?v=388';
-import * as C from './calc.js?v=388';
-import {recognizeLocally,importTransformers} from './photo.js?v=388';
-import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=388';
-import {CN_STAPLE_CFC} from './cfc-data.js?v=388';
-import {DRINK_ITEMS,DRINK_TYPES,drinkWaterMl,bottleNutrition,drinkTypeLabel,waterRanking} from './drinks.js?v=388';
-import {initSettings} from './settings.js?v=388';
-import * as F from './fitness.js?v=388';
-import {animateNumber,tweenValue,peekValue,resetValue,isAnimating,formatNum,easeOutQuart,reducedMotion,peekMetric,resetMetric,animateMetricCard,bindCountups,resetCountups} from './countup.js?v=388';
+import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js?v=389';
+import * as C from './calc.js?v=389';
+import {recognizeLocally,importTransformers} from './photo.js?v=389';
+import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=389';
+import {CN_STAPLE_CFC} from './cfc-data.js?v=389';
+import {DRINK_ITEMS,DRINK_TYPES,drinkWaterMl,bottleNutrition,drinkTypeLabel,waterRanking} from './drinks.js?v=389';
+import {initSettings} from './settings.js?v=389';
+import * as F from './fitness.js?v=389';
+import {animateNumber,tweenValue,peekValue,resetValue,isAnimating,formatNum,easeOutQuart,reducedMotion,peekMetric,resetMetric,animateMetricCard,bindCountups,resetCountups} from './countup.js?v=389';
 const $=s=>document.querySelector(s);
 // canvas 图表字体与 CSS --font-display/--font-body 同一系统衬线栈（v114 字体统一）
 const FONT_STACK="Georgia,'Songti SC','STSong','Noto Serif SC',serif";
@@ -872,6 +872,7 @@ function render(){
   _wp.textContent=`+${_cup}`;_wp.title=`增加 ${_cup} mL`;_wp.setAttribute('aria-label',`饮水增加 ${_cup} 毫升`);
   _wp.onclick=e=>{e.stopPropagation();_addWater();};
   _wa.append(_wm,_wp);_wc.appendChild(_wa);}
+ bindNutrientQuickCard($('#metricMain .metric[data-metric="intakeKcal"]'),'energy',pt.kcal,x.kcal);
  bindNutrientQuickCard($('#metricMain .metric[data-metric="metricProtein"]'),'protein',pt.protein,x.targets.proteinG);
  bindNutrientQuickCard($('#metricMain .metric[data-metric="metricFiber"]'),'fiber',pt.fiber,x.targets.fiber);
  $('#metricSub').innerHTML=[_cards[0],_cards[1],_cards[2],_cards[7]].join('');runMetricTweens($('#metricSub'));
@@ -1221,23 +1222,28 @@ document.addEventListener('keydown',e=>{
   else if(!e.shiftKey&&(document.activeElement===last||!dlg.contains(document.activeElement))){e.preventDefault();first.focus();}
  }
 },true);
-// build388：点按 / 长按今日页「蛋白质」「膳食纤维」指标卡 → 快捷记录弹窗
-// 按历史记录次数挑选常吃的高蛋白 / 高纤维食物（每次入账贡献须达到阈值，避免米饭等低贡献食物挤占）；
+// build388：点按 / 长按今日页「摄入能量」「蛋白质」「膳食纤维」指标卡 → 快捷记录弹窗
+// 按历史记录次数挑选常吃的高能量 / 高蛋白 / 高纤维食物（每次入账贡献须达到阈值，避免水、调料等低贡献食物挤占）；
 // 历史不足用常备食物补足；点一下按常用份量记入今日加餐并即时累计营养素。
 const NUTRIENT_QUICK={
- protein:{key:'protein',title:'蛋白快捷',kicker:'PROTEIN QUICK',nutrientName:'蛋白质',shortName:'蛋白',
+ energy:{key:'kcal',unit:'kcal',dec:0,title:'能量快捷',kicker:'ENERGY QUICK',nutrientName:'能量',statusName:'摄入能量',shortName:'能量',
+  sub:'最常吃的食物 · 点一下记一份，摄入能量同步增加',
+  note:'按历史记录次数排序（每份至少含 20 kcal 才计入）；没吃过的显示常备推荐。点卡片按常用份量记入今日加餐，可到记录页改餐次或删除；点按或长按摄入能量卡可再次打开。',
+  minPerServing:20,
+  fallback:[['rice',150],['egg',50],['chicken',100],['milk',250],['oats',40],['apple',200]]},
+ protein:{key:'protein',unit:'g',dec:1,title:'蛋白快捷',kicker:'PROTEIN QUICK',nutrientName:'蛋白质',statusName:'蛋白质',shortName:'蛋白',
   sub:'最常吃的高蛋白食物 · 点一下记一份，蛋白质同步增加',
   note:'按历史记录次数排序（每份至少含 6 g 蛋白质才计入）；没吃过的显示常备推荐。点卡片按常用份量记入今日加餐，可到记录页改餐次或删除；点按或长按蛋白质卡可再次打开。',
   minPerServing:6,
   fallback:[['egg',50],['chicken',100],['milk',250],['tofu',100],['beef',100],['yogurt',150]]},
- fiber:{key:'fiber',title:'纤维快捷',kicker:'FIBER QUICK',nutrientName:'膳食纤维',shortName:'纤维',
+ fiber:{key:'fiber',unit:'g',dec:1,title:'纤维快捷',kicker:'FIBER QUICK',nutrientName:'膳食纤维',statusName:'膳食纤维',shortName:'纤维',
   sub:'最常吃的高纤维食物 · 点一下记一份，膳食纤维同步增加',
   note:'按历史记录次数排序（每份至少含 2 g 膳食纤维才计入）；没吃过的显示常备推荐。点卡片按常用份量记入今日加餐，可到记录页改餐次或删除；点按或长按膳食纤维卡可再次打开。',
   minPerServing:2,
   fallback:[['oats',40],['bread',60],['broccoli',150],['apple',200],['sweetpotato',150],['almonds',20]]}
 };
 let _nqMode=null,_nqPrevFocus=null,_nqHideT=null;
-function fmtQuickQty(v){const n=Math.round((+v||0)*10)/10;return Number.isInteger(n)?String(n):n.toFixed(1)}
+function fmtQuickQty(v,dec=1){const p=Math.pow(10,dec),n=Math.round((+v||0)*p)/p;return Number.isInteger(n)?String(n):n.toFixed(dec)}
 function nutrientQuickItems(mode){
  const cfg=NUTRIENT_QUICK[mode];if(!cfg)return [];
  const pool=ALL_FOODS.filter(f=>!avoided(f));
@@ -1255,13 +1261,14 @@ function nutrientQuickItems(mode){
 function renderNutrientQuickList(mode){
  const cfg=NUTRIENT_QUICK[mode],box=$('#nutrientQuickList');if(!cfg||!box)return;
  const items=nutrientQuickItems(mode);
+ const unitWord=cfg.unit==='kcal'?'千卡':'克';
  box.innerHTML=items.map(it=>{
   const f=foodById(it.id),per=+f[cfg.key],inc=per*it.grams/100;
   const cat=CATEGORY_LABEL[f.category]||'食物';
-  const gTxt=fmtQuickQty(it.grams),incTxt=fmtQuickQty(inc);
-  return `<button type="button" class="water-quick-item" data-nutrient-quick-add="${esc(f.id)}" data-nutrient-quick-grams="${it.grams}" aria-label="记录一份 ${esc(f.name)} ${gTxt}克，${cfg.nutrientName}加 ${incTxt}克">
+  const gTxt=fmtQuickQty(it.grams,1),incTxt=fmtQuickQty(inc,cfg.dec);
+  return `<button type="button" class="water-quick-item" data-nutrient-quick-add="${esc(f.id)}" data-nutrient-quick-grams="${it.grams}" aria-label="记录一份 ${esc(f.name)} ${gTxt}克，${cfg.nutrientName}加 ${incTxt}${unitWord}">
    <span class="wq-main"><span class="wq-brand">${esc(cat)}</span><b class="wq-name">${esc(f.name)}</b></span>
-   <span class="wq-meta">${it.count>0?`已记 ${it.count} 次 · `:'常备 · '}一份 ${gTxt} g · ${cfg.shortName} ${incTxt} g</span>
+   <span class="wq-meta">${it.count>0?`已记 ${it.count} 次 · `:'常备 · '}一份 ${gTxt} g · ${cfg.shortName} ${incTxt} ${cfg.unit}</span>
    <span class="wq-add">＋${gTxt} g</span>
   </button>`;
  }).join('');
@@ -1270,11 +1277,11 @@ function updateNutrientQuickStatus(msg,mode){
  const el=$('#nutrientQuickStatus'),cfg=NUTRIENT_QUICK[mode||_nqMode];if(!el||!cfg)return;
  if(msg){el.textContent=msg;return}
  const x=computed();
- const cur=cfg.key==='protein'?x.totals.protein:x.totals.fiber;
- const tgt=cfg.key==='protein'?x.targets.proteinG:x.targets.fiber;
+ const cur=cfg.key==='kcal'?x.totals.kcal:cfg.key==='protein'?x.totals.protein:x.totals.fiber;
+ const tgt=cfg.key==='kcal'?x.kcal:cfg.key==='protein'?x.targets.proteinG:x.targets.fiber;
  const miss=C.nutrientMissingState(x.totals,cfg.key);
- const curTxt=miss==='all'?'—':(miss==='partial'?'≥':'')+fmtQuickQty(Math.max(0,+cur||0));
- el.textContent=`今日${cfg.nutrientName} ${curTxt} g · 目标 ${fmtQuickQty(tgt)} g`;
+ const curTxt=miss==='all'?'—':(miss==='partial'?'≥':'')+fmtQuickQty(Math.max(0,+cur||0),cfg.dec);
+ el.textContent=`今日${cfg.statusName} ${curTxt} ${cfg.unit} · 目标 ${fmtQuickQty(tgt,cfg.dec)} ${cfg.unit}`;
 }
 function openNutrientQuick(mode){
  const cfg=NUTRIENT_QUICK[mode],dlg=$('#nutrientQuick');if(!cfg||!dlg)return;
@@ -1306,19 +1313,21 @@ function addNutrientQuickFood(id,grams){
  if(avoided(f)){toast('「'+f.name+'」在你的忌口里，未加入');return}
  const g=Math.max(1,Math.min(2000,Math.round((+grams||100)*10)/10));
  const inc=per*g/100;
+ const gTxt=fmtQuickQty(g,1),incTxt=fmtQuickQty(inc,cfg.dec);
  state.entries.push({id:C.newEntryId(),foodId:id,grams:g,meal:'加餐',date:today});
  expandMeal('加餐');save();render();
- updateNutrientQuickStatus(`已记 ${f.name} ${fmtQuickQty(g)} g · ${cfg.nutrientName} +${fmtQuickQty(inc)} g`,mode);
- toast(`已记 ${f.name} ${fmtQuickQty(g)} g · ${cfg.nutrientName} +${fmtQuickQty(inc)} g`);
+ updateNutrientQuickStatus(`已记 ${f.name} ${gTxt} g · ${cfg.nutrientName} +${incTxt} ${cfg.unit}`,mode);
+ toast(`已记 ${f.name} ${gTxt} g · ${cfg.nutrientName} +${incTxt} ${cfg.unit}`);
  try{navigator.vibrate?.(12)}catch{}
 }
 function bindNutrientQuickCard(el,mode,curVal,targetVal){
  const cfg=NUTRIENT_QUICK[mode];if(!el||!cfg)return;
  el.classList.add('nutrient-card');
  el.title=`点按或长按打开${cfg.title}：按常用份量快速记一份${cfg.nutrientName}`;
- const curTxt=curVal==null||!Number.isFinite(+curVal)?'暂无记录':fmtQuickQty(curVal)+' 克';
- const tgtTxt=targetVal==null||!Number.isFinite(+targetVal)?'':`，目标 ${fmtQuickQty(targetVal)} 克`;
- el.setAttribute('aria-label',`${cfg.nutrientName} ${curTxt}${tgtTxt}；点按或长按打开${cfg.title}`);
+ const unitWord=cfg.unit==='kcal'?'千卡':'克';
+ const curTxt=curVal==null||!Number.isFinite(+curVal)?'暂无记录':fmtQuickQty(curVal,cfg.dec)+' '+unitWord;
+ const tgtTxt=targetVal==null||!Number.isFinite(+targetVal)?'':`，目标 ${fmtQuickQty(targetVal,cfg.dec)} ${unitWord}`;
+ el.setAttribute('aria-label',`${cfg.statusName} ${curTxt}${tgtTxt}；点按或长按打开${cfg.title}`);
  let timer=null,start=null,longFired=false;
  const clear=()=>{if(timer){clearTimeout(timer);timer=null}start=null};
  el.addEventListener('pointerdown',e=>{
@@ -1490,7 +1499,7 @@ const _syncBusy=()=>_setBusy(dbState==='loading'||_fullLoading);
 function loadIndexDB(){
  if(dbState!=='loading'){_syncBusy();return Promise.resolve();}
  _syncBusy();
- return fetch('data/foods-index.json?v=388').then(r=>r.json()).then(list=>{
+ return fetch('data/foods-index.json?v=389').then(r=>r.json()).then(list=>{
   if(dbState==='loading'){mergeFoods(_twMap(list).map(f=>({...f,source:'台湾食品营养成分资料库'})));
    dbState='index';showFoodResults($('#foodSearch').value.trim().toLowerCase());render();}
   _syncBusy();

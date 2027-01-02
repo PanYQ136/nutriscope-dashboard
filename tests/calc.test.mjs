@@ -1059,3 +1059,10 @@ test('build388 nutrientRanking: tiny serving below threshold ignored; tie-break 
  assert.deepEqual(C.nutrientRanking([],foods,'protein'),[]);
 });
 
+
+test('build389 nutrientRanking: energy threshold excludes zero-cal water and tiny portions',()=>{
+ const foods=[{id:'water',kcal:0},{id:'cucumber',kcal:16},{id:'rice',kcal:116},{id:'egg',kcal:144},{id:'oats',kcal:377}];
+ const entries=[{foodId:'water',grams:550},{foodId:'cucumber',grams:50},{foodId:'rice',grams:150},{foodId:'rice',grams:200},{foodId:'egg',grams:50},{foodId:'oats',grams:40},{foodId:'rice',grams:500,demo:true}];
+ assert.deepEqual(C.nutrientRanking(entries,foods,'kcal',{minPerServing:20}).map(x=>[x.id,x.count,x.lastGrams]),[['rice',2,200],['oats',1,40],['egg',1,50]]);
+ assert.deepEqual(C.nutrientRanking(entries,foods,'kcal',{minPerServing:20,limit:2}).map(x=>x.id),['rice','oats']);
+});
