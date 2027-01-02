@@ -304,6 +304,20 @@ export function drinkWaterMl(entries,getFood,date){
   return Math.round(sum);
 }
 
+// 最常喝的「水」：仅统计非演示记录里 drinkType==='water' 的瓶装/桶装水，按次数降序、同次数按最近记录优先。
+// 手动 +250mL 饮水没有 foodId，不计入；调用方负责用常备水补足到 limit。
+export function waterRanking(entries, foods, {limit=6}={}){
+ if(!Array.isArray(entries)||!Array.isArray(foods))return [];
+ const waterIds=new Set(foods.filter(f=>f&&f.drinkType==='water').map(f=>f.id));
+ const stats=new Map();
+ entries.forEach((e,i)=>{
+  if(!e||e.demo||!waterIds.has(e.foodId))return;
+  const s=stats.get(e.foodId)||{id:e.foodId,count:0,last:-1};
+  s.count++;s.last=i;stats.set(e.foodId,s);
+ });
+ return [...stats.values()].sort((a,b)=>b.count-a.count||b.last-a.last).slice(0,Math.max(0,limit));
+}
+
 // 单瓶/单罐营养（每100mL × 容量/100），供快捷卡展示；缺失值保持 null。
 export function bottleNutrition(item){
   const f=(+item.vol||0)/100;

@@ -1,12 +1,12 @@
-import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js?v=385';
-import * as C from './calc.js?v=385';
-import {recognizeLocally,importTransformers} from './photo.js?v=385';
-import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=385';
-import {CN_STAPLE_CFC} from './cfc-data.js?v=385';
-import {DRINK_ITEMS,DRINK_TYPES,drinkWaterMl,bottleNutrition,drinkTypeLabel} from './drinks.js?v=385';
-import {initSettings} from './settings.js?v=385';
-import * as F from './fitness.js?v=385';
-import {animateNumber,tweenValue,peekValue,resetValue,isAnimating,formatNum,easeOutQuart,reducedMotion,peekMetric,resetMetric,animateMetricCard,bindCountups,resetCountups} from './countup.js?v=385';
+import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js?v=386';
+import * as C from './calc.js?v=386';
+import {recognizeLocally,importTransformers} from './photo.js?v=386';
+import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=386';
+import {CN_STAPLE_CFC} from './cfc-data.js?v=386';
+import {DRINK_ITEMS,DRINK_TYPES,drinkWaterMl,bottleNutrition,drinkTypeLabel,waterRanking} from './drinks.js?v=386';
+import {initSettings} from './settings.js?v=386';
+import * as F from './fitness.js?v=386';
+import {animateNumber,tweenValue,peekValue,resetValue,isAnimating,formatNum,easeOutQuart,reducedMotion,peekMetric,resetMetric,animateMetricCard,bindCountups,resetCountups} from './countup.js?v=386';
 const $=s=>document.querySelector(s);
 // canvas 图表字体与 CSS --font-display/--font-body 同一系统衬线栈（v114 字体统一）
 const FONT_STACK="Georgia,'Songti SC','STSong','Noto Serif SC',serif";
@@ -837,9 +837,28 @@ function render(){
   metric('能量密度',density.toFixed(2)+' kcal/g','参考上限 1.5，越低越饱腹',density/1.5,density<=1.5?'ok':'over',{key:'metricDensity',num:density,dec:2,unit:'kcal/g'},C.imbalanceDensity(density))];
  $('#metricMain').innerHTML=[_cards[3],_cards[4],_cards[5],_cards[6]].join('');runMetricTweens($('#metricMain'));
  const _wc=$('#metricMain .metric:last-child');
- if(_wc){const _cup=cupMl();_wc.title=`点卡片 +${_cup} mL 手动饮水${x.drinkWaterMl>0?`；当前含饮品 ${x.drinkWaterMl} mL`:''}`;_wc.style.cursor='pointer';_wc.setAttribute('role','group');_wc.setAttribute('aria-label',`饮水，今日 ${formatNum(x.waterMl,0,true)} 毫升${x.drinkWaterMl>0?`（含饮品 ${formatNum(x.drinkWaterMl,0,true)} 毫升）`:''}，目标 ${formatNum(x.targets.water,0)} 毫升`);
+ if(_wc){const _cup=cupMl();_wc.classList.add('water-card');_wc.title=`点卡片 +${_cup} mL 手动饮水；长按打开常喝快捷${x.drinkWaterMl>0?`（当前含饮品 ${x.drinkWaterMl} mL）`:''}`;_wc.style.cursor='pointer';_wc.setAttribute('role','group');_wc.setAttribute('aria-label',`饮水，今日 ${formatNum(x.waterMl,0,true)} 毫升${x.drinkWaterMl>0?`（含饮品 ${formatNum(x.drinkWaterMl,0,true)} 毫升）`:''}，目标 ${formatNum(x.targets.water,0)} 毫升；长按打开常喝快捷`);
   const _addWater=()=>{addWater();save();render();const nw=document.querySelector('#metricMain .metric:last-child');if(nw){const f=document.createElement('span');f.className='water-float';f.textContent=`+${_cup} mL`;nw.appendChild(f);setTimeout(()=>f.remove(),1150)}};
-  _wc.onclick=e=>{if(e.target.closest('.water-actions'))return;_addWater();};
+  let _waterPressTimer=null,_waterPressStart=null,_waterLongFired=false;
+  const _clearWaterPress=()=>{if(_waterPressTimer){clearTimeout(_waterPressTimer);_waterPressTimer=null}_waterPressStart=null};
+  _wc.addEventListener('pointerdown',e=>{
+   if(e.pointerType==='mouse'&&e.button!==0)return;
+   if(e.target.closest('.water-actions'))return;
+   _clearWaterPress();_waterLongFired=false;_waterPressStart=[e.clientX,e.clientY];
+   _waterPressTimer=setTimeout(()=>{
+    _waterPressTimer=null;_waterPressStart=null;_waterLongFired=true;
+    document.addEventListener('pointerup',()=>{setTimeout(()=>{_waterLongFired=false},350)},{once:true,capture:true});
+    try{navigator.vibrate?.(15)}catch{}
+    openWaterQuick();
+   },520);
+  });
+  _wc.addEventListener('pointermove',e=>{
+   if(!_waterPressTimer||!_waterPressStart)return;
+   if(Math.hypot(e.clientX-_waterPressStart[0],e.clientY-_waterPressStart[1])>10)_clearWaterPress();
+  });
+  ['pointerup','pointercancel','pointerleave'].forEach(ev=>_wc.addEventListener(ev,_clearWaterPress));
+  _wc.addEventListener('contextmenu',e=>e.preventDefault());
+  _wc.onclick=e=>{if(e.target.closest('.water-actions'))return;if(_waterLongFired){_waterLongFired=false;return}_addWater();};
   const _wa=document.createElement('div');_wa.className='water-actions'; // build382 饮水卡底部独立 −/+ 按钮：不再与伪元素 +250 重叠
   const _wm=document.createElement('button');_wm.type='button';_wm.className='ghost small-btn water-minus'; // iter200-154 饮水撤销/减量：误点可回退，最低0，只改今日入账不改目标
   _wm.textContent=`−${_cup}`;_wm.title=`减少手动饮水 ${_cup} mL（饮品请编辑/删除对应记录）`;_wm.setAttribute('aria-label',`手动饮水减少 ${_cup} 毫升`);
@@ -875,7 +894,7 @@ function render(){
  const _dn=$('#driNote');if(_dn)_dn.textContent=`当前目标：能量 ${formatNum(x.kcal,0,true)} kcal · 蛋白 ${Math.round(x.targets.proteinG)} g · 钙 ${x.targets.calcium} mg · 铁 ${x.targets.iron} mg · 饮水 ${formatNum(x.targets.water,0,true)} mL。依据：${x.targets.dri?.source||'中国居民膳食营养素参考摄入量（2023版）'}；个体差异请以医生/营养师建议为准。`;
  renderExportPreview();renderTemplates();renderPhotoHistory();renderBulkBar();renderQuickFoods();renderDrinks();
  const _wci=$('#waterCupInput');if(_wci&&document.activeElement!==_wci)_wci.value=cupMl();
- const _fgw=$('#firstGuideWater');if(_fgw)_fgw.textContent=`点饮水卡 +${cupMl()} mL`;
+ const _fgw=$('#firstGuideWater');if(_fgw)_fgw.textContent=`点饮水卡 +${cupMl()} mL · 长按常喝快捷`;
  const _pn=$('#pagodaNote');if(_pn)_pn.textContent=pd.label+suf+'食物类别克数';
  const _vd=_logDate||today,_ro=_vd!==today; // iter200-132/133 历史日期只读
  const _viewScaled=_ro?state.entries.filter(e=>e.date===_vd).map(e=>({...C.scaleFood(foodById(e.foodId),e.grams),meal:e.meal,foodId:e.foodId,id:e.id})):x.scaled;
@@ -1121,6 +1140,82 @@ if($('#drinksPanel')){
   const add=e.target.closest('[data-drink-add]');if(add){e.preventDefault();addDrinkFood(add.dataset.drinkAdd);}
  });
 }
+// build386：长按今日页饮水卡打开「常喝快捷」弹窗（最常喝的瓶装水优先，未录过用常备水补足；点卡片记一瓶，点杯量只加饮水）
+const WATER_FALLBACK_IDS=['nfsq-water-550','cestbon-pure-555','ganten-570','wahaha-pure-596','evian-500','nfsq-water-1500'];
+let _waterQuickPrevFocus=null,_waterQuickHideT=null;
+function waterQuickItems(){
+ const ranked=waterRanking(state.entries,DRINK_FOODS,{limit:6}).map(x=>({id:x.id,count:x.count}));
+ for(const id of WATER_FALLBACK_IDS){if(ranked.length>=6)break;if(!ranked.some(x=>x.id===id)&&DRINK_FOODS.some(f=>f.id===id))ranked.push({id,count:0});}
+ return ranked;
+}
+function renderWaterQuickList(){
+ const box=$('#waterQuickList');if(!box)return;
+ const items=waterQuickItems();
+ box.innerHTML=items.map(({id,count})=>{
+  const f=DRINK_FOODS.find(x=>x.id===id);if(!f||!f.volumeMl)return '';
+  return `<button type="button" class="water-quick-item" data-water-quick-add="${esc(f.id)}" aria-label="记录一瓶 ${esc(f.name)} ${f.volumeMl}毫升，今日饮水加 ${f.volumeMl}毫升">
+   <span class="wq-main"><span class="wq-brand">${esc(f.brandName||'')}</span><b class="wq-name">${esc(f.shortName||f.name)}</b></span>
+   <span class="wq-meta">${count>0?`已记 ${count} 次 · `:'常备 · '}${esc(drinkMetaText(f))}</span>
+   <span class="wq-add">＋${f.volumeMl} mL</span>
+  </button>`;
+ }).join('');
+}
+function updateWaterQuickStatus(msg){
+ const el=$('#waterQuickStatus');if(!el)return;
+ if(msg){el.textContent=msg;return}
+ const x=computed();
+ el.textContent=`今日饮水 ${formatNum(x.waterMl,0,true)} mL${x.drinkWaterMl>0?`（含饮品 ${formatNum(x.drinkWaterMl,0,true)} mL）`:''} · 目标 ${formatNum(x.targets.water,0,true)} mL`;
+}
+function openWaterQuick(){
+ const dlg=$('#waterQuick');if(!dlg)return;
+ clearTimeout(_waterQuickHideT);_waterQuickHideT=null;
+ if(!dlg.hidden&&dlg.classList.contains('show'))return;
+ _waterQuickPrevFocus=document.activeElement;
+ renderWaterQuickList();
+ const cup=cupMl(),cm=$('#waterQuickCupMl');if(cm)cm.textContent=String(cup);
+ updateWaterQuickStatus();
+ dlg.hidden=false;
+ requestAnimationFrame(()=>{dlg.classList.add('show');const first=dlg.querySelector('.water-quick-item')||$('#waterQuickClose');first?.focus?.()});
+}
+function closeWaterQuick(){
+ const dlg=$('#waterQuick');if(!dlg||dlg.hidden)return;
+ dlg.classList.remove('show');clearTimeout(_waterQuickHideT);
+ _waterQuickHideT=setTimeout(()=>{dlg.hidden=true;_waterQuickHideT=null},220);
+ if(_waterQuickPrevFocus&&_waterQuickPrevFocus.isConnected)_waterQuickPrevFocus.focus?.();
+}
+function addWaterQuickFood(id){
+ const f=foodById(id);if(!f||!f.volumeMl||!f.hydrate){toast('未找到该瓶装水');return}
+ if(avoided(f)){toast('「'+f.name+'」在你的忌口里，未加入');return}
+ const grams=Math.round(f.volumeMl);
+ state.entries.push({id:C.newEntryId(),foodId:id,grams,meal:'加餐',date:today});
+ save();render();
+ updateWaterQuickStatus(`已记 ${f.name} ${grams} mL · 饮水 +${grams} mL`);
+ toast(`已记 ${f.name} · 饮水 +${grams} mL`);
+ try{navigator.vibrate?.(12)}catch{}
+}
+function addWaterQuickCup(){
+ const cup=cupMl();addWater(cup);save();render();
+ updateWaterQuickStatus(`手动饮水 +${cup} mL`);
+ toast(`饮水 +${cup} mL`);
+}
+$('#waterQuickClose')?.addEventListener('click',closeWaterQuick);
+$('#waterQuick')?.addEventListener('click',e=>{
+ if(e.target.id==='waterQuick'){closeWaterQuick();return}
+ const item=e.target.closest('[data-water-quick-add]');if(item){e.preventDefault();addWaterQuickFood(item.dataset.waterQuickAdd);return}
+ if(e.target.closest('#waterQuickCup')){addWaterQuickCup();return}
+ if(e.target.closest('#waterQuickGoLog')){closeWaterQuick();setTab('log');setTimeout(()=>{const p=$('#drinksPanel');if(p){document.documentElement.style.scrollBehavior='auto';window.scrollTo(0,Math.max(0,p.getBoundingClientRect().top+scrollY-12));}},120);}
+});
+document.addEventListener('keydown',e=>{
+ const dlg=$('#waterQuick');if(!dlg||dlg.hidden||!dlg.classList.contains('show'))return;
+ if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();closeWaterQuick();return}
+ if(e.key==='Tab'){
+  const focusables=[...dlg.querySelectorAll('button,[href],input,select,textarea,[tabindex]:not([tabindex="-1"])')].filter(el=>!el.disabled&&el.getClientRects().length);
+  if(!focusables.length)return;
+  const first=focusables[0],last=focusables[focusables.length-1];
+  if(e.shiftKey&&(document.activeElement===first||!dlg.contains(document.activeElement))){e.preventDefault();last.focus();}
+  else if(!e.shiftKey&&(document.activeElement===last||!dlg.contains(document.activeElement))){e.preventDefault();first.focus();}
+ }
+},true);
 function foodDetailHtml(f){ // iter200-156 每100g已有字段完整展示，不新增营养计算；缺失字段不显示；build385 饮品按每100mL并展示电解质/微量元素
  const isDrink=!!f.volumeMl;
  const baseRows=[['能量',f.kcal,'kcal',0],['蛋白质',f.protein,'g',1],['碳水',f.carbs,'g',1],['脂肪',f.fat,'g',1],
@@ -1242,7 +1337,7 @@ const _syncBusy=()=>_setBusy(dbState==='loading'||_fullLoading);
 function loadIndexDB(){
  if(dbState!=='loading'){_syncBusy();return Promise.resolve();}
  _syncBusy();
- return fetch('data/foods-index.json?v=385').then(r=>r.json()).then(list=>{
+ return fetch('data/foods-index.json?v=386').then(r=>r.json()).then(list=>{
   if(dbState==='loading'){mergeFoods(_twMap(list).map(f=>({...f,source:'台湾食品营养成分资料库'})));
    dbState='index';showFoodResults($('#foodSearch').value.trim().toLowerCase());render();}
   _syncBusy();
@@ -1863,7 +1958,7 @@ const SORTABLE_CONTAINERS=[
  {sel:'#mineModules',key:'nutriscope-mine-order-v1'},
  {sel:'#panel-settings',key:'nutriscope-settings-order-v1'}
 ];
-const SORT_IGNORE='button,a,input,textarea,select,option,label,video,audio,[contenteditable="true"],.collapse-btn';
+const SORT_IGNORE='button,a,input,textarea,select,option,label,video,audio,[contenteditable="true"],.collapse-btn,.water-card';
 function initSortable(container,storageKey,legacyKey){
  const items=()=>[...container.children].filter(el=>el.matches('[data-sort-id]'));
  function restore(){

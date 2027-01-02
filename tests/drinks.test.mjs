@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {DRINK_ITEMS,DRINK_TYPES,drinkTypeLabel,bottleNutrition,drinkWaterMl} from '../js/drinks.js';
+import {DRINK_ITEMS,DRINK_TYPES,drinkTypeLabel,bottleNutrition,drinkWaterMl,waterRanking} from '../js/drinks.js';
 
 test('drink dataset: 55+ SKU, unique ids, required fields, sane per-100mL values',()=>{
  assert.ok(DRINK_ITEMS.length>=50,'应覆盖 50+ 款主流瓶装水/饮品');
@@ -62,6 +62,31 @@ test('drinkWaterMl: counts only hydrate entries for the target date and excludes
  assert.equal(drinkWaterMl(entries,getFood,'2027-01-01'),550);
  assert.equal(drinkWaterMl([],getFood,'2027-01-02'),0);
  assert.equal(drinkWaterMl(entries,getFood,''),0);
+});
+
+test('waterRanking: counts non-demo water entries only, sorts by count then recent, respects limit',()=>{
+ const foods=[
+  {id:'w1',drinkType:'water'},{id:'w2',drinkType:'water'},{id:'w3',drinkType:'water'},
+  {id:'e1',drinkType:'electrolyte'},{id:'rice',category:'grain'}
+ ];
+ const entries=[
+  {foodId:'w1',date:'2027-01-01'},
+  {foodId:'w2',date:'2027-01-02'},
+  {foodId:'w1',date:'2027-01-02'},
+  {foodId:'w1',date:'2027-01-03',demo:true}, // 演示不计
+  {foodId:'e1',date:'2027-01-03'}, // 电解质水不是「水」类别
+  {foodId:'rice',date:'2027-01-03'},
+  {foodId:'w3',date:'2027-01-03'},
+  {foodId:'w2',date:'2027-01-04'}
+ ];
+ // w1=2 次, w2=2 次但最近记录更靠后 -> w2 在前；w3=1 次
+ assert.deepEqual(waterRanking(entries,foods),[
+  {id:'w2',count:2,last:7},{id:'w1',count:2,last:2},{id:'w3',count:1,last:6}
+ ]);
+ assert.deepEqual(waterRanking(entries,foods,{limit:2}).map(x=>x.id),['w2','w1']);
+ assert.deepEqual(waterRanking([],foods),[]);
+ assert.deepEqual(waterRanking(entries,foods,{limit:0}),[]);
+ assert.deepEqual(waterRanking(null,foods),[]);
 });
 
 test('drink type labels and coverage across categories',()=>{
