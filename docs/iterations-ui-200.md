@@ -22,3 +22,19 @@
 - 轮8 build157：深色 --d-muted #b3b7a8→#c0c4b4。before 对 card 7.78:1，after 8.95:1（paper 9.87:1）。
 - 轮9 build158：占位符 opacity .75→1（before 约3.2:1，after 浅5.53/深8.95:1），禁用按钮 .45→.58。
 - 轮10 build159：食材胶囊×热区40px但胶囊高64→46px，390换行间距回测无横溢。before menu-chip 171x64，after 见 measure。
+
+## 第2批（轮11-20，build160-169）+ 第1批返修（build170-171）
+证据截图目录 ~/workspace/nutriscope-shots/iter200/，每轮 390/1280 深浅四页（r{轮}b{build}-{390,1280}{,dark}-{today,log,recipes,mine}.png）。DOM 溢出断言：390/320 元素 scrollWidth<=clientWidth 且右缘<=视口（评分/胶囊专项），文档 scrollW=视口宽，无 pageerror，npm test 36/36。
+- 轮11 build160：复选框 22→26px、勾 12→14px。before 22x22，after 实测 26x26（390/1280 深浅）。
+- 轮12 build161：品牌「官网」链接 26x15→inline-flex min-height40。after 实测 46x40。
+- 轮13 build162：演示条按钮 min-height 26→40px。before 42x26/条高36，after 按钮40高（条随之增高，取舍：触控优先于36px细条）。
+- 轮14 build163：hero 填充色块右缘硬边→末56px渐隐透明。before gradient .07→.03 硬停，after .03 calc(100%-56px)→transparent（computed 实测）。
+- 轮15 build164：设置分组标题 17→19px 拉开与小节14px层级。after computed 19px。
+- 轮16 build165：页脚链接高15→inline-flex min-height40。after 1280 实测 108x41。
+- 轮17 build166：更新浮窗关闭 30x32→40x40、刷新钮高32→40，胶囊纵向 padding 7→3 保持总高约46。
+- 轮18 build167：搜索清除× 38→44px。after 实测 44x44。
+- 轮19 build168：28天热力图格高 36→44px（≤420 32→40px），blank 同步。
+- 轮20 build169：眉题 kicker 字距 .18/.16em→.12em。before computed 2.16px，after 1.44px。
+- 返修轮6 build170：评分列 min-width 64→88px。before 390/320 span scrollWidth78>clientWidth55「100」被裁；after scroll79=client79、右缘376/306<视口，完整「膳食评分 / 100」。
+- 返修轮10 build171：食材胶囊 flex:1 1 100%→0 1 auto fit-content 流式，超长名 max-width100% 占满行。before 390 胶囊 298x46 整行（豆包实测4胶囊容器高202）；after 172x46/127x46 fit-content（本机演示2胶囊容器高98→98，宽度收敛，多胶囊时纵向占用下降）。取舍：不再声称不撑高，fit-content 减少整行浪费。
+不足：演示条增高；热力图纵向变长；第3批方向：食物长别名行高、来源标签层级、摘要卡小字对比、链接区分、焦点环深色、桌面指标卡留白、空状态间距、自定义日期390布局。
