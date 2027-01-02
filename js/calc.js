@@ -382,7 +382,11 @@ export function mergeBackup(local,cloud){
  const nprof=newer.profile||{};
  const profile={...local.profile,...nprof};
  if(!('waterDate' in nprof))delete profile.waterDate;
+ const tm=new Map(); // iter200-99 常用餐组合按 id 合并，云端同 id 为准
+ [...(local.mealTemplates?.items||[]),...(cloud.mealTemplates?.items||[])]
+  .forEach(t=>{if(t&&t.id)tm.set(t.id,t)});
  return {...local,...newer,
+  mealTemplates:{v:1,items:[...tm.values()].slice(-20)},
   profile,
   entries:[...em.values()],weights:[...wm.values()],customFoods:[...cf.values()],
   favorites:union(local.favorites,cloud.favorites),avoid:union(local.avoid,cloud.avoid),

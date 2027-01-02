@@ -5,7 +5,7 @@
 <meta name="description" content="本地优先、开源的营养管理仪表盘：指标公式、趋势图、食谱推荐与拍照估算。">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='10' fill='%23b5502a'/%3E%3Crect x='7' y='7' width='86' height='86' rx='6' fill='none' stroke='%23fbf8f0' stroke-opacity='.45' stroke-width='2'/%3E%3Ctext x='50' y='45' font-size='37' text-anchor='middle' fill='%23fbf8f0' font-family='serif' font-weight='700'%3E%E9%A3%9F%3C/text%3E%3Ctext x='50' y='82' font-size='37' text-anchor='middle' fill='%23fbf8f0' font-family='serif' font-weight='700'%3E%E8%A1%A1%3C/text%3E%3C/svg%3E">
-<link rel="apple-touch-icon" sizes="180x180" href="assets/icons/icon-180.png?v=243">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/icons/icon-180.png?v=253">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta property="og:site_name" content="食衡 NutriScope"><meta property="og:locale" content="zh_CN">
 <meta property="og:title" content="食衡 NutriScope · 本地营养仪表盘">
@@ -15,8 +15,8 @@
 <meta name="apple-mobile-web-app-title" content="食衡"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#f4efe4"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#171a16">
 <link rel="preconnect" href="https://world.openfoodfacts.org">
 <link rel="preconnect" href="https://api.nal.usda.gov">
-<script src="js/theme-init.js?v=243"></script>
-<link rel="stylesheet" href="css/style.css?v=243">
+<script src="js/theme-init.js?v=253"></script>
+<link rel="stylesheet" href="css/style.css?v=253">
 </head><body>
 <a class="skip-link" href="#main">跳到主要内容</a>
 <header class="top">
@@ -81,6 +81,7 @@
     <div class="log-steps">
       <p class="step-label"><b>①</b> 搜 / 选食物</p>
       <span class="search-wrap"><input id="foodSearch" placeholder="搜食物：米饭 / chicken" aria-label="搜索食物" autocomplete="off" aria-controls="foodResults" aria-expanded="false"><button id="searchClear" type="button" aria-label="清空搜索" hidden>×</button></span>
+      <div id="searchHistory" class="search-history" hidden></div>
       <div id="foodResults" class="food-results"></div><span id="foodCountLive" class="sr-only" aria-live="polite"></span>
       <p id="selectedFood" class="muted small"></p>
       <p class="step-label"><b>②</b> 克数 + 餐次</p>
@@ -95,7 +96,22 @@
     </div>
     </section>
     <section class="panel module log-module" data-log-module="entries" data-sort-id="entries" data-label="今日已记">
-    <h4 class="sub-head">今日已记 <span id="entrySummary" class="muted"></span></h4><ul id="entryList" class="entries"></ul>
+    <h4 class="sub-head">今日已记 <span id="entrySummary" class="muted"></span></h4>
+    <div id="copyBar" class="copy-bar" hidden>
+      <span id="copyBarLabel" class="small"></span>
+      <label>复制到<input id="copyDate" type="date" aria-label="复制目标日期"></label>
+      <button id="copyConfirm" class="primary small-btn" type="button">确认复制</button>
+      <button id="copyCancel" class="ghost small-btn" type="button">取消</button>
+      <span class="muted small">只追加、不覆盖；选今天会再加一份。</span>
+    </div>
+    <ul id="entryList" class="entries"></ul>
+    <div class="panel-head section-gap"><h3>常用餐组合</h3><span class="muted">存一次，天天一键记</span></div>
+    <div class="form-row">
+      <label>餐次<select id="tplMeal" aria-label="组合餐次"><option>早餐</option><option selected>午餐</option><option>晚餐</option><option>加餐</option></select></label>
+      <input id="tplName" placeholder="组合名，如：固定早餐" aria-label="组合名" maxlength="30" style="flex:1">
+      <button id="tplSave" class="ghost" type="button">保存今日该餐</button>
+    </div>
+    <div id="tplList"></div>
     </section>
     <section class="panel module log-module" data-log-module="tools" data-sort-id="tools" data-label="快捷工具">
     <h4 class="sub-head">快捷工具</h4>
@@ -296,6 +312,10 @@
 <div class="panel-head section-gap"><h3>忌口 / 过敏</h3><span class="muted">推荐时避开</span></div>
     <div class="form-row"><input id="avoidInput" aria-label="忌口食物" placeholder="如：虾 花生 牛奶（空格分隔）" style="flex:1">
     <button id="avoidBtn" class="ghost">保存</button></div>
+<div class="panel-head section-gap"><h3>饮水快捷量</h3><span class="muted">点饮水卡加多少</span></div>
+    <div class="form-row"><label>常用杯量 mL<input id="waterCupInput" type="number" min="50" max="1000" step="10" inputmode="numeric" value="250"></label>
+    <button id="waterCupBtn" class="ghost">保存杯量</button><button id="waterCupReset" class="ghost" type="button">恢复默认 250</button></div>
+    <p class="muted small">整数 50–1000 mL，默认 250；只改快捷入账量，不改饮水目标。</p>
 <div class="panel-head section-gap"><h3>提醒</h3><span class="muted">页面打开时生效</span></div>
     <div class="form-row">
       <label>喝水提醒（小时）<input id="remindWater" type="number" min="0" max="12" step="0.5" value="0"></label>
@@ -320,6 +340,7 @@
     <button id="gistDown" class="ghost online-only">从云端合并</button>
     <button id="gistClear" class="ghost" type="button">清除令牌</button></div>
     <p id="gistStatus" class="muted small"></p></details>
+<p id="exportPreview" class="muted small" aria-live="polite"></p>
 <div class="form-row"><button id="exportBtn" class="ghost">导出数据</button><button id="csvBtn" class="ghost">导出 CSV 报表</button><label class="ghost file">导入数据<input id="importFile" type="file" accept="application/json" hidden></label></div>
 <div class="panel-head section-gap"><h3>USDA API Key</h3><span class="muted">可选，免费</span></div>
     <div class="form-row"><input id="usdaKey" aria-label="USDA API Key" autocomplete="off" placeholder="留空用 DEMO_KEY（限流）；自己的 key 在 api.data.gov 免费申请" style="flex:1">
@@ -366,7 +387,7 @@
     <h3 id="firstGuideTitle">欢迎使用食衡</h3>
     <p class="first-guide-lead" id="firstGuideLead">四个入口，一眼看懂怎么用</p>
     <ul class="first-guide-list">
-      <li><b>今日</b><span>看热量、蛋白质、纤维和饮水，点饮水卡 +250&nbsp;mL</span></li>
+      <li><b>今日</b><span>看热量、蛋白质、纤维和饮水，<span id="firstGuideWater">点饮水卡 +250 mL</span></span></li>
       <li><b>记录</b><span>搜食物或拍照估量，记下一餐</span></li>
       <li><b>食谱</b><span>按缺口推荐，整份一键加入今日</span></li>
       <li><b>我的</b><span>改身体参数与目标；长按模块可排序，数据只存本机</span></li>
@@ -388,5 +409,5 @@
   <button data-tab="recipes" role="tab" aria-controls="panel-recipes" aria-label="食谱"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>食谱</button>
   <button data-tab="mine" role="tab" aria-controls="panel-mine" aria-label="我的"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>我的</button>
 </nav>
-<script type="module" src="js/app.js?v=243"></script>
+<script type="module" src="js/app.js?v=253"></script>
 </body></html>

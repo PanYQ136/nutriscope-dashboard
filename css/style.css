@@ -966,7 +966,7 @@ body{overscroll-behavior-y:none}
 /* 触摸目标补到 ≥40px */
 .collapse-btn{width:40px;height:40px;min-height:40px;padding:0} /* iter200-31 正方形：收起旋转-90°时高44曾变宽44致+2px溢出 */
 .brand-card button{min-height:40px;padding:6px 10px}
-.entries [data-del]{min-height:40px}
+.entries [data-del],.entries [data-copy],.entries [data-copy-meal]{min-height:40px}
 .gram-presets button{min-height:40px}
 #searchClear{width:44px;height:44px;min-height:44px}
 .order-bar button{width:40px;height:40px}
@@ -1024,7 +1024,7 @@ label:has(input[type=checkbox]){display:flex;align-items:center;gap:10px;min-hei
 .entries li{gap:10px}
 .entries li .en-name{flex:1;min-width:0;overflow-wrap:anywhere}
 .entries li .en-kcal{white-space:nowrap;font-variant-numeric:tabular-nums}
-.entries [data-del]{min-height:40px}
+.entries [data-del],.entries [data-copy],.entries [data-copy-meal]{min-height:40px}
 /* 记录页三步主流程 */
 .log-steps{display:flex;flex-direction:column;gap:14px}
 .step-label{font-size:13px;letter-spacing:.12em;color:var(--muted);margin:0}
@@ -2006,3 +2006,28 @@ body.reorder-active{user-select:none;-webkit-user-select:none;touch-action:none}
 
 /* iter200-5 零值（未记录）指标百分比改中性灰，不用绿色误导达标 */
 #todayModules .metric.is-zero .pct{color:var(--ink-3)}
+
+/* iter200-93 搜索历史（聚焦空输入时展示） */
+.search-history{margin:10px 0 2px}
+.search-history[hidden]{display:none!important}
+.sh-head{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;color:var(--ink-2)}
+.sh-head .small-btn{min-height:40px}
+.sh-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.sh-chip{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:999px;background:var(--card);max-width:100%}
+.sh-term{border:0;background:transparent;color:var(--ink);min-height:40px;padding:4px 4px 4px 14px;font-size:13px;overflow-wrap:anywhere;text-align:left}
+.sh-del{border:0;background:transparent;color:var(--muted);width:40px;min-height:40px;font-size:16px;padding:0}
+.sh-empty{margin:6px 0 0}
+
+/* iter200-97 复制到日期条 */
+.copy-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:end;padding:10px;margin:8px 0;border:1px solid var(--line);border-radius:10px;background:var(--paper-2)}
+.copy-bar[hidden]{display:none!important}
+.copy-bar .small-btn{min-height:40px}
+.copy-bar label{font-size:13px}
+
+/* iter200-99 常用餐组合 */
+.tpl-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:10px 2px;border-bottom:1px dotted var(--line)}
+.tpl-name{flex:1 1 220px;min-width:0;overflow-wrap:anywhere}
+.tpl-actions{display:flex;gap:6px;flex-wrap:wrap}
+.tpl-actions .small-btn{min-height:40px}
+.tpl-rename-input{min-height:40px;max-width:100%}
+.tpl-rename-ok{min-height:40px}

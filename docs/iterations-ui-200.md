@@ -146,3 +146,17 @@
 - 轮90 build243：欢迎/长按两弹窗补 aria-describedby 指向说明段（before 只有 labelledby）。
 不足：键盘排序标题 aria-label 覆盖标题原文读法（已含模块名）；iOS 实机、打印纸面仍未验。
 剩余真实问题：A 面基本枯竭（余 iOS/打印实机验证类）；再扩需 B 功能或 C 数据方向，待 Pan 定。
+
+## 第10批（轮91-100，build244-253）B功能5项
+Pan 审定清单后按序做5项，每项2轮；不改营养算法/数据口径/核心流程。验收：390/320/1280 溢出 n=0、无 pageerror、触控≥40、最小可见字12px、npm test 36/36。截图 ~/workspace/nutriscope-shots/iter200/r{91,93,94,95,97,99,100}b*.png + before r91/r93b243。
+- 轮91 build244 饮水快捷量：设置「偏好与提醒」新增常用杯量（整数50-1000默认250，非法 toast 不保存并回填）；profile.waterCupMl 持久化，饮水卡 title/aria/浮字/入账同步。实测设350→卡 title「点一下 +350ml」、点击 waterMl 0→350；填30被拒保持350；恢复默认250。before 固定250。
+- 轮92 build245 饮水文案全同步：行动条「点我 +N mL」、行动 toast、喝水提醒、首次指引均随杯量；全站无写死 +250（恢复默认文案除外）。
+- 轮93 build246 搜索历史：localStorage nutriscope-search-history-v1 最近10条去重截40字；聚焦且空输入展示（不占首屏），chip 点选回填搜索，单删×40px、清空、空态文案。实测空态→搜米饭选中存["米饭"]→单删回空态，chip高40。
+- 轮94 build247 历史触发补全：Enter、联网搜索也记录；失焦180ms收起（chip点击先落地）。
+- 轮95 build248 导出预览：exportJSONText() 唯一序列化，预览与文件同源；设置数据区显示 JSON 条数/日期范围/组合数 + CSV 行数。实测「200条（2026-12-04至2027-01-02）·含1个组合；CSV 200行」。
+- 轮96 build249 CSV 同源+体积：exportCSVText() 抽出共用，预览加约 KB（实测约32KB）。注：本轮首版脚本断言失败未落盘但已 bump，按行重做未重复 bump。
+- 轮97 build250 复制到日期：单条「复制」/餐头「复制整餐」→复制条选日期确认，只追加不覆盖、选今天再加一份（文案明示）、新 id 不撞、演示标记不带入。实测单条复制到明天+1、整餐同日复制+3、id 全唯一。
+- 轮98 build251 复制撤销：undoToast 显示条数/日期/只追加，撤销按新 id 精确移除。实测撤销后目标日0条、总数回原值。
+- 轮99 build252 常用餐组合：state.mealTemplates={v:1,items:[{id,name,meal,items:[{foodId,grams}]}]} versioned，sanitize 上限20组合/20项/名30字，旧数据无字段兼容为空；保存今日该餐（真实记录）、一键加入独立副本；Gist mergeBackup 按 id 合并组合，导出/同步码整 state 携带。实测保存6项组合、加入+6条、导出含 mealTemplates。
+- 轮100 build253 组合改名/删除：行内改名输入+保存（空名拒绝）、删除 confirm（已加入记录不受影响）；组合摘要截前3项防撑高。批内修复：renderTemplates 括号错位致 pageerror（box is not defined）已修并复测无错；旧数据（删 mealTemplates/waterCupMl）重载兼容，空态正常、杯量回250。
+不足：搜索历史仅记录选中/Enter/联网，纯输入未选不记（避免噪声）；复制未来日期条目在自定义区间（结束≤今日）暂不可见，到日可见；组合保存只取今日该餐，不能跨日拼选。后5项（批量编辑/收藏食谱/购物清单勾选/照片历史/体重补录等）等验收再定。
