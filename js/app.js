@@ -1,10 +1,10 @@
-import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js?v=381';
-import * as C from './calc.js?v=381';
-import {recognizeLocally,importTransformers} from './photo.js?v=381';
-import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=381';
-import {CN_STAPLE_CFC} from './cfc-data.js?v=381';
-import {initSettings} from './settings.js?v=381';
-import {animateNumber,tweenValue,peekValue,resetValue,isAnimating,formatNum,easeOutQuart,reducedMotion,peekMetric,resetMetric,animateMetricCard,bindCountups,resetCountups} from './countup.js?v=381';
+import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js?v=382';
+import * as C from './calc.js?v=382';
+import {recognizeLocally,importTransformers} from './photo.js?v=382';
+import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=382';
+import {CN_STAPLE_CFC} from './cfc-data.js?v=382';
+import {initSettings} from './settings.js?v=382';
+import {animateNumber,tweenValue,peekValue,resetValue,isAnimating,formatNum,easeOutQuart,reducedMotion,peekMetric,resetMetric,animateMetricCard,bindCountups,resetCountups} from './countup.js?v=382';
 const $=s=>document.querySelector(s);
 // canvas 图表字体与 CSS --font-display/--font-body 同一系统衬线栈（v114 字体统一）
 const FONT_STACK="Georgia,'Songti SC','STSong','Noto Serif SC',serif";
@@ -616,17 +616,22 @@ function render(){
   metric('能量密度',density.toFixed(2)+' kcal/g','参考上限 1.5，越低越饱腹',density/1.5,density<=1.5?'ok':'over',{key:'metricDensity',num:density,dec:2,unit:'kcal/g'},C.imbalanceDensity(density))];
  $('#metricMain').innerHTML=[_cards[3],_cards[4],_cards[5],_cards[6]].join('');runMetricTweens($('#metricMain'));
  const _wc=$('#metricMain .metric:last-child');
- if(_wc){const _cup=cupMl();_wc.title=`点一下 +${_cup}ml`;_wc.style.cursor='pointer';_wc.tabIndex=0;_wc.setAttribute('role','button');_wc.setAttribute('aria-label',`饮水，点按增加 ${_cup} 毫升`);_wc.onkeydown=e=>{if(e.target.closest('.water-minus'))return;if(e.key==='Enter'||e.key===' '){e.preventDefault();_wc.click()}};
-  _wc.onclick=()=>{addWater();save();render();const nw=document.querySelector('#metricMain .metric:last-child');if(nw){const f=document.createElement('span');f.className='water-float';f.textContent=`+${_cup} mL`;nw.appendChild(f);setTimeout(()=>f.remove(),1150)}};
+ if(_wc){const _cup=cupMl();_wc.title=`点卡片 +${_cup} mL，或用下方 − / + 按钮`;_wc.style.cursor='pointer';_wc.setAttribute('role','group');_wc.setAttribute('aria-label',`饮水，今日 ${formatNum(x.p.waterMl,0,true)} 毫升，目标 ${formatNum(x.targets.water,0)} 毫升`);
+  const _addWater=()=>{addWater();save();render();const nw=document.querySelector('#metricMain .metric:last-child');if(nw){const f=document.createElement('span');f.className='water-float';f.textContent=`+${_cup} mL`;nw.appendChild(f);setTimeout(()=>f.remove(),1150)}};
+  _wc.onclick=e=>{if(e.target.closest('.water-actions'))return;_addWater();};
+  const _wa=document.createElement('div');_wa.className='water-actions'; // build382 饮水卡底部独立 −/+ 按钮：不再与伪元素 +250 重叠
   const _wm=document.createElement('button');_wm.type='button';_wm.className='ghost small-btn water-minus'; // iter200-154 饮水撤销/减量：误点可回退，最低0，只改今日入账不改目标
-  _wm.textContent=`−1 杯（−${_cup} mL）`;_wm.setAttribute('aria-label',`饮水减少 ${_cup} 毫升`);
+  _wm.textContent=`−${_cup}`;_wm.title=`减少 ${_cup} mL`;_wm.setAttribute('aria-label',`饮水减少 ${_cup} 毫升`);
   _wm.disabled=!(+state.profile.waterMl>0);
   _wm.onclick=e=>{e.stopPropagation();refreshToday();
    if(state.profile.waterDate!==today){state.profile.waterMl=0;state.profile.waterDate=today;save();render();toast('新的一天饮水已归零');return}
    const before=+state.profile.waterMl||0,after=Math.max(0,before-_cup);
    state.profile.waterMl=after;save();render();
    toast(after<before?`饮水 −${before-after} mL，今日共 ${after} mL`:'今日饮水已是 0 mL');};
-  _wc.appendChild(_wm);}
+  const _wp=document.createElement('button');_wp.type='button';_wp.className='ghost small-btn water-plus';
+  _wp.textContent=`+${_cup}`;_wp.title=`增加 ${_cup} mL`;_wp.setAttribute('aria-label',`饮水增加 ${_cup} 毫升`);
+  _wp.onclick=e=>{e.stopPropagation();_addWater();};
+  _wa.append(_wm,_wp);_wc.appendChild(_wa);}
  $('#metricSub').innerHTML=[_cards[0],_cards[1],_cards[2],_cards[7]].join('');runMetricTweens($('#metricSub'));
  const _pE=pt.kcal>0&&pt.protein!=null&&pt.carbs!=null&&pt.fat!=null?{protein:pt.protein*4/pt.kcal*100,carbs:pt.carbs*4/pt.kcal*100,fat:pt.fat*9/pt.kcal*100}:null;
  $('#nutrientBars').innerHTML=bars([
@@ -915,7 +920,7 @@ const _syncBusy=()=>_setBusy(dbState==='loading'||_fullLoading);
 function loadIndexDB(){
  if(dbState!=='loading'){_syncBusy();return Promise.resolve();}
  _syncBusy();
- return fetch('data/foods-index.json?v=381').then(r=>r.json()).then(list=>{
+ return fetch('data/foods-index.json?v=382').then(r=>r.json()).then(list=>{
   if(dbState==='loading'){mergeFoods(_twMap(list).map(f=>({...f,source:'台湾食品营养成分资料库'})));
    dbState='index';showFoodResults($('#foodSearch').value.trim().toLowerCase());render();}
   _syncBusy();
