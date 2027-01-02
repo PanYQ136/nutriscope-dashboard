@@ -5,7 +5,7 @@
 <meta name="description" content="本地优先、开源的营养管理仪表盘：指标公式、趋势图、食谱推荐与拍照估算。">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='10' fill='%23b5502a'/%3E%3Crect x='7' y='7' width='86' height='86' rx='6' fill='none' stroke='%23fbf8f0' stroke-opacity='.45' stroke-width='2'/%3E%3Ctext x='50' y='45' font-size='37' text-anchor='middle' fill='%23fbf8f0' font-family='serif' font-weight='700'%3E%E9%A3%9F%3C/text%3E%3Ctext x='50' y='82' font-size='37' text-anchor='middle' fill='%23fbf8f0' font-family='serif' font-weight='700'%3E%E8%A1%A1%3C/text%3E%3C/svg%3E">
-<link rel="apple-touch-icon" sizes="180x180" href="assets/icons/icon-180.png?v=383">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/icons/icon-180.png?v=384">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta property="og:site_name" content="食衡 NutriScope"><meta property="og:locale" content="zh_CN">
 <meta property="og:title" content="食衡 NutriScope · 本地营养仪表盘">
@@ -15,8 +15,8 @@
 <meta name="apple-mobile-web-app-title" content="食衡"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#f4efe4"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#171a16">
 <link rel="preconnect" href="https://world.openfoodfacts.org">
 <link rel="preconnect" href="https://api.nal.usda.gov">
-<script src="js/theme-init.js?v=383"></script>
-<link rel="stylesheet" href="css/style.css?v=383">
+<script src="js/theme-init.js?v=384"></script>
+<link rel="stylesheet" href="css/style.css?v=384">
 </head><body>
 <a class="skip-link" href="#main">跳到主要内容</a>
 <header class="top">
@@ -369,6 +369,13 @@
     <p class="muted small" id="weightRemind" aria-live="polite"></p>
     <ul id="weightHistory" class="weight-history" aria-label="体重历史记录"></ul>
   </section>
+  <section class="panel module m-module" data-sort-id="health" data-label="运动与活动">
+    <div class="panel-head"><h3>运动与活动</h3><span class="muted" id="healthSourceNote">未导入</span></div>
+    <div id="healthSummary"></div>
+    <div id="healthRecent"></div>
+    <div class="form-row"><button id="healthImportBtn" class="ghost small-btn" type="button">导入其他应用数据</button></div>
+    <p class="muted small">来自其他健身/健康 App 的体重、步数、运动与睡眠；仅作活动参考，不自动改每日能量目标（避免与档案活动量重复计算）。</p>
+  </section>
   </div>
     <button id="openSettings" class="settings-entry" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.51 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.24.6.86 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg><span class="settings-entry-text"><strong>设置</strong><span class="muted small">外观 · 数据备份 · 演示 · 工具 · 关于</span></span><span class="settings-entry-arrow" aria-hidden="true">›</span></button>
   </section>
@@ -428,6 +435,19 @@
 <div class="panel-head section-gap"><h3>USDA API Key</h3><span class="muted">可选，免费</span></div>
     <div class="form-row"><input id="usdaKey" aria-label="USDA API Key" autocomplete="off" placeholder="留空用 DEMO_KEY（限流）；自己的 key 在 api.data.gov 免费申请" style="flex:1">
     <button id="usdaKeyBtn" class="ghost">保存</button></div>
+    </div>
+    <div class="settings-group" id="fitnessGroup" data-sort-id="fitness" data-label="健身应用数据"><div class="panel-head section-gap"><h3>健身应用数据</h3><span class="muted">读取其他 App 导出 · 本机解析</span></div>
+<p class="muted small">从 Apple 健康、华为/小米运动健康、Zepp、Garmin、Strava、Keep、Health Auto Export 等 App 导入体重、步数、活动消耗、运动记录、睡眠和静息心率。文件只在本机浏览器解析，不上传服务器。</p>
+<div class="form-row fitness-file-row"><label class="ghost file fitness-file-label" id="fitnessFileLabel">选择导出文件<input id="fitnessFile" type="file" accept=".xml,.json,.csv,.txt,.zip,.fit,.tcx,.gpx" hidden></label><span class="muted small">支持 export.xml / .zip、CSV、JSON、FIT、TCX、GPX</span></div>
+<p id="fitnessImportStatus" class="muted small" role="status" aria-live="polite">支持 Apple 健康 export.zip / export.xml（最大 300MB）、逐日/运动 CSV 或 JSON，以及 FIT / TCX / GPX 运动文件。</p>
+<div id="fitnessPreview" class="fitness-preview" hidden></div>
+<details class="fold"><summary>支持哪些应用？怎么导出？</summary><ul class="fitness-help-list">
+<li><b>Apple 健康（iPhone）</b>：健康 App → 右上角头像 → 「导出所有健康数据」→ 直接选择得到的「导出.zip」（或解压后的 <code>export.xml</code>）。读取体重、步数、活动能量、步行/跑步距离、运动、睡眠、静息心率。</li>
+<li><b>Health Auto Export（iOS）</b>：JSON 导出/自动化文件，直接选择 <code>.json</code>。</li>
+<li><b>华为运动健康 / 小米运动健康 / Zepp / Garmin / Strava / Keep</b>：在 App 或对应隐私中心导出 CSV/JSON、FIT、TCX、GPX 文件；加密 ZIP 请先解压，再选择其中的文件。</li>
+<li><b>通用 CSV / JSON</b>：至少包含日期列 + 体重/步数/活动热量/运动时长/睡眠之一；支持中文表头（日期、体重(kg/斤)、步数、活动热量、运动时长、睡眠、静息心率等）和英文表头，CSV 会自动识别 UTF-8 或 GBK 编码。</li>
+</ul>
+<p class="muted small">说明：不导入饮食记录（避免与食衡已记餐次重复）；同日期体重会覆盖食衡原记录，其余按日期合并；手机+手表同一天的步数/活动消耗/睡眠只取单一主来源、睡眠重叠时段已合并，避免重复计数；导入结果只作活动参考，不自动修改每日能量目标。</p></details>
     </div>
     <div class="settings-group" data-sort-id="demo" data-label="演示数据"><div class="panel-head section-gap"><h3>演示数据</h3><span class="muted">不碰真实记录</span></div>
 <div class="form-row"><button id="injectDemo" class="ghost">注入演示数据</button><button id="clearDemo" class="ghost">清除演示记录</button></div>
@@ -522,5 +542,5 @@
   <button data-tab="recipes" role="tab" aria-controls="panel-recipes" aria-label="食谱"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>食谱</button>
   <button data-tab="mine" role="tab" aria-controls="panel-mine" aria-label="我的"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>我的</button>
 </nav>
-<script type="module" src="js/app.js?v=383"></script>
+<script type="module" src="js/app.js?v=384"></script>
 </body></html>

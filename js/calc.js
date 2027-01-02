@@ -423,9 +423,13 @@ export function mergeBackup(local,cloud){
  const cr=new Map(); // build383 用户上传食谱按 id 合并，云端同 id 为准，最多保留100道
  [...(local.customRecipes||[]),...(cloud.customRecipes||[])]
   .forEach(r=>{if(r&&r.id)cr.set(r.id,r)});
+ const hm=new Map(); // build384 其他健身应用导入的逐日活动/睡眠按日期合并，云端同日期字段为准
+ [...(local.healthDays||[]),...(cloud.healthDays||[])]
+  .forEach(d=>{if(d&&typeof d.date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d.date))hm.set(d.date,{...(hm.get(d.date)||{}),...d})});
  return {...local,...newer,
   mealTemplates:{v:1,items:[...tm.values()].slice(-20)},
   customRecipes:[...cr.values()].slice(-100),
+  healthDays:[...hm.values()].sort((a,b)=>a.date.localeCompare(b.date)).slice(-3650),
   profile,
   entries:[...em.values()],weights:[...wm.values()],customFoods:[...cf.values()],
   favorites:union(local.favorites,cloud.favorites),avoid:union(local.avoid,cloud.avoid),

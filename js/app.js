@@ -1,10 +1,11 @@
-import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js?v=383';
-import * as C from './calc.js?v=383';
-import {recognizeLocally,importTransformers} from './photo.js?v=383';
-import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=383';
-import {CN_STAPLE_CFC} from './cfc-data.js?v=383';
-import {initSettings} from './settings.js?v=383';
-import {animateNumber,tweenValue,peekValue,resetValue,isAnimating,formatNum,easeOutQuart,reducedMotion,peekMetric,resetMetric,animateMetricCard,bindCountups,resetCountups} from './countup.js?v=383';
+import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js?v=384';
+import * as C from './calc.js?v=384';
+import {recognizeLocally,importTransformers} from './photo.js?v=384';
+import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=384';
+import {CN_STAPLE_CFC} from './cfc-data.js?v=384';
+import {initSettings} from './settings.js?v=384';
+import * as F from './fitness.js?v=384';
+import {animateNumber,tweenValue,peekValue,resetValue,isAnimating,formatNum,easeOutQuart,reducedMotion,peekMetric,resetMetric,animateMetricCard,bindCountups,resetCountups} from './countup.js?v=384';
 const $=s=>document.querySelector(s);
 // canvas 图表字体与 CSS --font-display/--font-body 同一系统衬线栈（v114 字体统一）
 const FONT_STACK="Georgia,'Songti SC','STSong','Noto Serif SC',serif";
@@ -90,6 +91,7 @@ function sanitizeState(raw){
   avoid:Array.isArray(raw.avoid)?raw.avoid.filter(v=>typeof v==='string'&&v):[],
   weights:(Array.isArray(raw.weights)?raw.weights:[]).filter(w=>w&&_dateOk(w.date)&&+w.kg>=30&&+w.kg<=250)
    .map(w=>({date:w.date,kg:+w.kg})),
+  healthDays:F.sanitizeHealthDays(raw.healthDays), // build384 其他健身应用导入的逐日活动/睡眠数据
   weightGoal:+raw.weightGoal>=30&&+raw.weightGoal<=250?+raw.weightGoal:null,
   modes:{period:!!raw.modes?.period,night:!!raw.modes?.night},
   mealTemplates:C.sanitizeMealTemplates(raw.mealTemplates,meals), // iter200-99/102 versioned，旧数据兼容为空
@@ -946,7 +948,7 @@ function render(){
  const _rrb=$('#recipeRandom');if(_rrb)_rrb.onclick=()=>{refreshRecipeBatch();render();toast('已随机换一批食谱');};
  bindRecipeActions($('#recipes'));renderRecipeFavRecent();renderMyRecipes();
  const form=$('#profileForm');if(!form.contains(document.activeElement))Object.entries(x.p).forEach(([k,v])=>{if(form.elements[k])form.elements[k].value=v});
- renderMineSummary(x);renderFavPinManage();renderDataOverview();renderBackupReminder();renderStreaks();renderWeightGoalProgress();
+ renderMineSummary(x);renderFavPinManage();renderDataOverview();renderBackupReminder();renderStreaks();renderWeightGoalProgress();renderHealthPanel();
  renderCustom(x);
  $('#chartTitle').textContent=pd.label+'能量';
  const note=$('#periodNote');if(note)note.innerHTML=`${cu('periodDays',pd.days)} 天 · 有记录 ${cu('periodRecorded',pd.recorded)} 天（含演示记录，可在「我的」清除）`;
@@ -1122,7 +1124,7 @@ const _syncBusy=()=>_setBusy(dbState==='loading'||_fullLoading);
 function loadIndexDB(){
  if(dbState!=='loading'){_syncBusy();return Promise.resolve();}
  _syncBusy();
- return fetch('data/foods-index.json?v=383').then(r=>r.json()).then(list=>{
+ return fetch('data/foods-index.json?v=384').then(r=>r.json()).then(list=>{
   if(dbState==='loading'){mergeFoods(_twMap(list).map(f=>({...f,source:'台湾食品营养成分资料库'})));
    dbState='index';showFoodResults($('#foodSearch').value.trim().toLowerCase());render();}
   _syncBusy();
@@ -1336,6 +1338,97 @@ $('#importFile').onchange=async e=>{try{const file=e.target.files[0];if(!file)re
  if(!d)throw new Error('不是 NutriScope 备份文件');
  if(!confirm(`导入将覆盖本机数据（备份含 ${d.entries.length} 条记录），继续？`))return;
  d.demoSeeded=true;state=d;save();location.reload()}catch(err){_dataErr='导入失败：'+err.message+'（本机数据未改动）';renderExportPreview();toast('导入失败：'+err.message)}}; // iter200-192 去 alert，aria-live 内联报错
+// ===== build384 其他健身/健康应用数据导入（本机解析） =====
+let _fitnessParsed=null;
+function setFitnessStatus(msg,isErr=false){const el=$('#fitnessImportStatus');if(!el)return;el.textContent=msg;el.classList.toggle('is-error',!!isErr);}
+function renderHealthPanel(){
+ const sum=$('#healthSummary'),recent=$('#healthRecent'),note=$('#healthSourceNote');if(!sum)return;
+ const days=[...(state.healthDays||[])].sort((a,b)=>a.date.localeCompare(b.date));
+ if(!days.length){if(note)note.textContent='未导入';sum.innerHTML='<p class="muted small">还没有运动健康数据。点下方「导入其他应用数据」，支持 Apple 健康、华为/小米运动健康、Zepp、Garmin、Strava、Keep、Health Auto Export 等导出的文件。</p>';if(recent)recent.innerHTML='';return}
+ const latestDate=days[days.length-1].date;
+ const sources=[...new Set(days.flatMap(d=>String(d.source||'').split(' + ').filter(Boolean)))].slice(0,3).join('、')||'其他应用';
+ if(note)note.textContent=`${days.length} 天 · ${sources}`;
+ const startDate=localDate(new Date(new Date(latestDate+'T00:00:00').getTime()-6*864e5));
+ const win=days.filter(d=>d.date>=startDate&&d.date<=latestDate);
+ const sdays=win.filter(d=>d.steps!=null),avgSteps=sdays.length?Math.round(sdays.reduce((s,d)=>s+d.steps,0)/sdays.length):null;
+ const workMin=win.reduce((s,d)=>s+(d.workoutMin||0),0);
+ const slp=win.filter(d=>d.sleepH!=null),avgSleep=slp.length?Math.round(slp.reduce((s,d)=>s+d.sleepH,0)/slp.length*10)/10:null;
+ const td=days.find(d=>d.date===today);
+ const rows=[['今日步数',td?.steps!=null?formatNum(td.steps,0,true):'—',td?.steps!=null?'步':'未记录'],
+  ['近7天日均步数',avgSteps!=null?formatNum(avgSteps,0,true):'—',avgSteps!=null?`步 · ${sdays.length}天`:'步'],
+  ['近7天运动',formatNum(Math.round(workMin),0,true),'分钟'],
+  ['近7天睡眠',avgSleep!=null?formatNum(avgSleep,1):'—',avgSleep!=null?'小时 · 平均':'小时']];
+ sum.innerHTML=`<div class="mine-summary-grid" role="list" aria-label="运动活动摘要">${rows.map(([k,v,u])=>`<div class="mine-summary-item" role="listitem"><span>${k}</span><b>${v} <small>${u}</small></b></div>`).join('')}</div><p class="muted small">统计窗口截至 ${latestDate}（最新导入数据日期）· 来源：${esc(sources)}；仅作活动参考，不自动改每日能量目标。</p>`;
+ const list=[...days].reverse().slice(0,7);
+ recent.innerHTML=`<ul class="health-day-list" aria-label="最近 7 条运动与活动记录">${list.map(d=>{
+  const parts=[];if(d.steps!=null)parts.push(`${formatNum(d.steps,0,true)} 步`);if(d.activeKcal!=null)parts.push(`活动 ${formatNum(d.activeKcal,0,true)} kcal`);if(d.workoutMin)parts.push(`运动 ${d.workoutMin} 分钟`);if(d.distanceKm!=null&&d.distanceKm>0)parts.push(`距离 ${formatNum(d.distanceKm,d.distanceKm>=10?0:1)} km`);if(d.sleepH!=null)parts.push(`睡眠 ${formatNum(d.sleepH,1)} 小时`);if(d.restingHr!=null)parts.push(`静息心率 ${d.restingHr}`);
+  return `<li><span class="hd-date">${d.date.slice(5)}</span><span class="hd-vals">${parts.join(' · ')||'—'}</span></li>`;}).join('')}</ul>`;
+}
+function renderFitnessPreview(){
+ const box=$('#fitnessPreview');if(!box)return;
+ const p=_fitnessParsed;if(!p){box.hidden=true;box.innerHTML='';return}
+ const s=F.summarizeFitness(p),av=F.fitnessKindsAvailable(p),rows=[];
+ const rng=a=>a&&a.length?`${a[0]}${a.length>1?` 至 ${a[a.length-1]}`:''}`:'';
+ if(av.weights)rows.push(`<label class="fitness-check"><input type="checkbox" data-fit-kind="weights" checked><span><b>体重记录 ${s.weights} 条</b><small>${rng(s.weightDates)} · 同日期会覆盖食衡原记录</small></span></label>`);
+ if(av.activity){const n=Math.max(1,s.activityDays);rows.push(`<label class="fitness-check"><input type="checkbox" data-fit-kind="activity" checked><span><b>步数与活动消耗 ${s.activityDays} 天</b><small>日均约 ${formatNum(Math.round(s.totalSteps/n),0,true)} 步 · 活动 ${formatNum(Math.round(s.totalActiveKcal/n),0,true)} kcal（多设备已去重）</small></span></label>`);}
+ if(av.workouts)rows.push(`<label class="fitness-check"><input type="checkbox" data-fit-kind="workouts" checked><span><b>运动记录 ${s.workoutCount||s.workoutDays} ${s.workoutCount?'次':'天'}</b><small>合计 ${s.workoutMin} 分钟${s.workoutDays?` · ${s.workoutDays} 个运动日`:''}</small></span></label>`);
+ if(av.sleep){
+  if(s.sleepDays&&s.heartDays)rows.push(`<label class="fitness-check"><input type="checkbox" data-fit-kind="sleep" checked><span><b>睡眠 ${s.sleepDays} 晚、静息心率 ${s.heartDays} 天</b><small>平均睡眠 ${s.sleepAvg} 小时</small></span></label>`);
+  else if(s.sleepDays)rows.push(`<label class="fitness-check"><input type="checkbox" data-fit-kind="sleep" checked><span><b>睡眠 ${s.sleepDays} 晚</b><small>平均 ${s.sleepAvg} 小时</small></span></label>`);
+  else rows.push(`<label class="fitness-check"><input type="checkbox" data-fit-kind="sleep" checked><span><b>静息心率 ${s.heartDays} 天</b><small>取每主来源日均值</small></span></label>`);
+ }
+ box.innerHTML=`<div class="fitness-preview-head"><b>识别为 ${esc(p.source)}</b>${s.start?`<span class="muted small">${esc(s.start)}${s.end&&s.end!==s.start?` 至 ${esc(s.end)}`:''}</span>`:''}<span class="muted small">${esc(p.fileName||'')}</span></div><div class="fitness-checks">${rows.join('')}</div><p class="muted small">按日期合并：同日期体重覆盖食衡原记录（档案体重取最新一条）；步数/活动消耗/运动/睡眠以本次导入为准；只写入勾选的数据类型，不修改每日能量目标。</p>${p.notes?.length?`<p class="muted small">${esc(p.notes.join('；'))}</p>`:''}<div class="form-row"><button id="fitnessApply" class="primary" type="button">导入选中数据</button><button id="fitnessCancel" class="ghost" type="button">取消</button></div>`;
+ box.hidden=false;
+ box.querySelector('#fitnessCancel').onclick=()=>{_fitnessParsed=null;const f=$('#fitnessFile');if(f)f.value='';renderFitnessPreview();setFitnessStatus('已取消本次导入，本机数据未改动。')};
+ box.querySelector('#fitnessApply').onclick=applyFitnessImport;
+}
+function applyFitnessImport(){
+ const p=_fitnessParsed;if(!p)return;
+ const sel={};['weights','activity','workouts','sleep'].forEach(k=>{sel[k]=!!$(`#fitnessPreview [data-fit-kind="${k}"]`)?.checked});
+ if(!Object.values(sel).some(Boolean)){toast('至少勾选一类数据');return}
+ const s=F.summarizeFitness(p),done=[];
+ try{
+  if(sel.weights&&p.weights.length){
+   state.weights=F.mergeFitnessWeights(state.weights||[],p.weights);
+   state.profile={...state.profile,weightKg:C.latestWeightKg(state.weights,state.profile.weightKg)};
+   done.push(`体重 ${p.weights.length} 条`);
+  }
+  if((sel.activity||sel.workouts||sel.sleep)&&p.days.length){
+   state.healthDays=F.mergeHealthDays(state.healthDays||[],p.days,{activity:sel.activity,workouts:sel.workouts,sleep:sel.sleep});
+   if(sel.activity&&s.activityDays)done.push(`活动 ${s.activityDays} 天`);
+   if(sel.workouts&&(s.workoutCount||s.workoutDays))done.push(`运动 ${s.workoutCount||s.workoutDays} ${s.workoutCount?'次':'天'}`);
+   if(sel.sleep&&(s.sleepDays||s.heartDays))done.push(s.sleepDays?`睡眠 ${s.sleepDays} 晚${s.heartDays?`、静息心率 ${s.heartDays} 天`:''}`:`静息心率 ${s.heartDays} 天`);
+  }
+  if(!done.length){toast('没有可导入的数据');return}
+  save();render();try{renderWeightHistory();drawWeight();}catch{}
+  _fitnessParsed=null;const inp=$('#fitnessFile');if(inp)inp.value='';renderFitnessPreview();
+  setFitnessStatus(`已导入：${done.join('、')}。可在「我的 → 运动与活动」查看。`);
+  toast(`已导入：${done[0]}${done.length>1?' 等':''}`);
+ }catch(err){setFitnessStatus('导入失败：'+(err?.message||err)+'（本机数据未改动）',true);toast('导入失败：'+(err?.message||err));}
+}
+$('#fitnessFile')?.addEventListener('change',async e=>{
+ const file=e.target.files?.[0];if(!file)return;
+ const name=file.name||'',lower=name.toLowerCase();
+ const max=(lower.endsWith('.zip')||lower.endsWith('.xml'))?300*1024*1024:lower.endsWith('.fit')?50*1024*1024:30*1024*1024;
+ if(file.size>max){const msg=`文件超过 ${Math.round(max/1024/1024)}MB，请精简/解压后再选择（Apple 健康可只保留 export.xml 或按年份拆分）`;setFitnessStatus('读取失败：'+msg,true);toast('文件过大，未导入');e.target.value='';return}
+ const label=$('#fitnessFileLabel');label?.classList.add('is-loading');
+ try{
+  _fitnessParsed=null;renderFitnessPreview();setFitnessStatus('正在本机解析文件…（大文件可能需要几秒）');
+  await new Promise(r=>setTimeout(r,30));
+  const buf=await file.arrayBuffer();
+  const res=await F.parseFitnessFile(name,buf,today);
+  const av=F.fitnessKindsAvailable(res);
+  if(!av.weights&&!av.activity&&!av.workouts&&!av.sleep)throw new Error('没有识别到可导入的体重/步数/运动/睡眠数据');
+  _fitnessParsed=res;renderFitnessPreview();
+  const s=F.summarizeFitness(res);
+  setFitnessStatus(`解析完成：识别为 ${res.source}${s.start?`（${s.start}${s.end&&s.end!==s.start?` 至 ${s.end}`:''}）`:''}，请勾选要导入的数据后确认。`);
+ }catch(err){const msg=err?.message||String(err);_fitnessParsed=null;renderFitnessPreview();setFitnessStatus('读取失败：'+msg,true);toast('读取失败：'+msg);e.target.value='';}
+ finally{label?.classList.remove('is-loading');}
+});
+$('#healthImportBtn')?.addEventListener('click',()=>{
+ setTab('settings');
+ setTimeout(()=>{const g=$('#fitnessGroup');if(g)g.scrollIntoView({block:'start',behavior:reducedMotion()?'auto':'smooth'});setFitnessStatus('选择导出文件开始导入（文件只在本机解析，不上传）。')},80);
+});
 let _rzT,_rzW=window.innerWidth;addEventListener('resize',()=>{if(window.innerWidth===_rzW)return;_rzW=window.innerWidth;clearTimeout(_rzT);_rzT=setTimeout(()=>render(),180)});
 matchMedia('print').addEventListener?.('change',()=>render()); /* iter200-60 打印令牌回浅色后重绘canvas，否则深色图表浅字印白纸 */
 // v142 PWA 更新提示：紧凑单行胶囊，动态读取版本号，按 Dock 实际位置避让

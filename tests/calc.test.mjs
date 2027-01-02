@@ -1032,3 +1032,13 @@ test('build383 mergeBackup unions customRecipes by id and keeps latest duplicate
  assert.equal(m.customRecipes.find(r=>r.id==='u1').name,'新名');
  assert.equal(m.customRecipes.find(r=>r.id==='u2').name,'保留');
 });
+test('build384 mergeBackup unions healthDays by date and merges fields',()=>{
+ const a={_updatedAt:1,entries:[],healthDays:[{date:'2027-01-01',steps:8000,source:'Apple 健康'},{date:'2027-01-02',sleepH:7.2,source:'Apple 健康'}]};
+ const b={_updatedAt:2,entries:[],healthDays:[{date:'2027-01-01',steps:8500,restingHr:58,source:'Apple 健康'},{date:'2026-12-31',steps:3000,source:'旧'}]};
+ const m=C.mergeBackup(a,b);
+ assert.equal(m.healthDays.length,3);
+ const d1=m.healthDays.find(d=>d.date==='2027-01-01');
+ assert.equal(d1.steps,8500);assert.equal(d1.restingHr,58);
+ assert.equal(m.healthDays.find(d=>d.date==='2027-01-02').sleepH,7.2);
+ assert.equal(m.healthDays.find(d=>d.date==='2026-12-31').steps,3000);
+});

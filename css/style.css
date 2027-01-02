@@ -2191,3 +2191,29 @@ p.empty-state,li.empty-state{list-style:none}
 
 /* build376: 来源标签在320px特大字号/高对比下可换行，不撑破列表 */
 .food-hit .fh-src{white-space:normal;overflow-wrap:anywhere;max-width:100%;box-sizing:border-box}
+
+/* build384: 其他健身应用数据导入（设置预览 + 我的运动与活动） */
+.fitness-file-row{align-items:center}
+.fitness-file-label{min-height:48px;padding:8px 16px;justify-content:center}
+.fitness-file-label.is-loading{opacity:.6;pointer-events:none}
+.fitness-preview{margin:10px 0 12px;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.fitness-preview[hidden]{display:none}
+.fitness-preview-head{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline;margin-bottom:10px;line-height:1.45}
+.fitness-preview-head b{font-size:15px}
+.fitness-checks{display:grid;gap:8px;margin:8px 0 10px}
+.fitness-check{display:flex;gap:10px;align-items:flex-start;padding:9px 10px;border-radius:9px;background:var(--paper-2);font-size:14px;line-height:1.45;cursor:pointer;min-width:0}
+.fitness-check input{flex:0 0 auto;width:18px;height:18px;margin:2px 0 0;min-height:0}
+.fitness-check span{min-width:0;overflow-wrap:anywhere}
+.fitness-check b{display:block;font-size:14px}
+.fitness-check small{display:block;color:var(--muted);font-size:12px;line-height:1.45;margin-top:1px}
+.fitness-preview .form-row{margin:10px 0 0}
+.fitness-help-list{margin:8px 0 10px;padding-left:20px;line-height:1.65;font-size:13px;color:var(--ink-2)}
+.fitness-help-list li{margin:4px 0;overflow-wrap:anywhere}
+.fitness-help-list code{font:inherit;font-weight:600;color:var(--ink)}
+#fitnessImportStatus.is-error{color:var(--accent);font-weight:600}
+.health-day-list{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}
+.health-day-list li{display:grid;grid-template-columns:46px minmax(0,1fr);gap:10px;align-items:baseline;padding:8px 10px;border-radius:8px;background:var(--paper-2);font-size:13px}
+.health-day-list .hd-date{font-weight:700;color:var(--ink-2);font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.health-day-list .hd-vals{color:var(--ink);line-height:1.5;overflow-wrap:anywhere}
+#panel-mine [data-sort-id="health"] .form-row{margin-top:10px}
+@media(max-width:360px){.fitness-check{padding:8px 8px;gap:8px}.fitness-preview{padding:12px 10px}.health-day-list li{grid-template-columns:42px minmax(0,1fr);gap:8px;font-size:12px}}
