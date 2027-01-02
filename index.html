@@ -5,7 +5,7 @@
 <meta name="description" content="本地优先、开源的营养管理仪表盘：指标公式、趋势图、食谱推荐与拍照估算。">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='10' fill='%23b5502a'/%3E%3Crect x='7' y='7' width='86' height='86' rx='6' fill='none' stroke='%23fbf8f0' stroke-opacity='.45' stroke-width='2'/%3E%3Ctext x='50' y='45' font-size='37' text-anchor='middle' fill='%23fbf8f0' font-family='serif' font-weight='700'%3E%E9%A3%9F%3C/text%3E%3Ctext x='50' y='82' font-size='37' text-anchor='middle' fill='%23fbf8f0' font-family='serif' font-weight='700'%3E%E8%A1%A1%3C/text%3E%3C/svg%3E">
-<link rel="apple-touch-icon" sizes="180x180" href="assets/icons/icon-180.png?v=382">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/icons/icon-180.png?v=383">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta property="og:site_name" content="食衡 NutriScope"><meta property="og:locale" content="zh_CN">
 <meta property="og:title" content="食衡 NutriScope · 本地营养仪表盘">
@@ -15,8 +15,8 @@
 <meta name="apple-mobile-web-app-title" content="食衡"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#f4efe4"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#171a16">
 <link rel="preconnect" href="https://world.openfoodfacts.org">
 <link rel="preconnect" href="https://api.nal.usda.gov">
-<script src="js/theme-init.js?v=382"></script>
-<link rel="stylesheet" href="css/style.css?v=382">
+<script src="js/theme-init.js?v=383"></script>
+<link rel="stylesheet" href="css/style.css?v=383">
 </head><body>
 <a class="skip-link" href="#main">跳到主要内容</a>
 <header class="top">
@@ -247,6 +247,39 @@
       <div id="recipeFavRecent"></div>
       <div id="recipes"></div>
       <p class="muted small">蛋白质性价比 / 放纵餐 / 增肌加餐已收进「我的 → 更多工具」。</p>
+    </section>
+    <section class="panel module r-module" data-sort-id="myrecipes" data-label="我的食谱">
+      <div class="panel-head rc-head-panel"><h3>我的食谱</h3><span class="muted rc-head-tools"><span id="myRecipeCount">内置 120 道 · 我的 0 道</span><button id="myRecipeToggle" class="ghost small-btn" type="button" aria-expanded="false" aria-controls="myRecipeEditor">上传 / 识别食谱</button></span></div>
+      <div id="myRecipeEditor" class="my-recipe-editor" hidden>
+        <div class="my-recipe-upload">
+          <label class="my-recipe-file-label">图片识别（食谱截图 / 照片 / 手写卡片）
+            <input id="myRecipeImage" type="file" accept="image/*">
+          </label>
+          <span class="muted small" id="myRecipeImageStatus" aria-live="polite">上传食谱截图/照片识别（图片仅用于识别，不保存）；也可粘贴文字识别</span>
+        </div>
+        <details class="my-recipe-text-fold" open>
+          <summary>或者粘贴食谱文字，自动识别</summary>
+          <label>粘贴食谱文字（标题、食材、做法）
+            <textarea id="myRecipeText" rows="5" placeholder="例如：&#10;香煎鸡胸&nbsp;&nbsp;20分钟&#10;食材：鸡胸肉 150g、西兰花 200g、橄榄油 5g&#10;做法：鸡胸煎熟切片，西兰花焯水，少油调味。"></textarea>
+          </label>
+          <div class="form-row"><button id="myRecipeParseText" class="ghost small-btn" type="button">识别文字</button><span class="muted small">自动提取标题、食材、做法，识别后可核对修改</span></div>
+        </details>
+        <form id="myRecipeForm" class="my-recipe-form" novalidate>
+          <label>食谱名<input id="myRecipeName" type="text" maxlength="80" placeholder="例如：香煎鸡胸配西兰花" required></label>
+          <div class="form-row my-recipe-two">
+            <label>时间（分钟）<input id="myRecipeTime" type="number" min="5" max="180" step="1" value="20" inputmode="numeric"></label>
+            <label>标签（逗号分隔）<input id="myRecipeTags" type="text" maxlength="40" placeholder="高蛋白, 减脂"></label>
+          </div>
+          <label>食材（每行一种，写克数计入营养；没有克数的只保留文字）
+            <textarea id="myRecipeIngredients" rows="4" placeholder="鸡胸肉 150g&#10;西兰花 200g&#10;橄榄油 5g&#10;盐 少许"></textarea></label>
+          <p class="muted small my-recipe-preview" id="myRecipeMatchPreview" aria-live="polite"></p>
+          <label>做法<textarea id="myRecipeSteps" rows="4" placeholder="鸡胸煎熟切片；西兰花焯水；少油调味。"></textarea></label>
+          <div class="form-row"><button id="myRecipeSave" class="ghost primary" type="submit">保存食谱</button><button id="myRecipeCancel" class="ghost" type="button">取消</button></div>
+        </form>
+      </div>
+      <div id="myRecipeList"></div>
+      <div class="form-row my-recipe-export"><button id="recipeExportMd" class="ghost small-btn" type="button">导出文本到手机/电脑</button><button id="recipeExportJson" class="ghost small-btn" type="button">导出 JSON</button></div>
+      <p class="muted small" id="recipeExportNote">导出包含内置 120 道 + 我的 0 道；手机上支持系统分享保存，电脑上直接下载。</p>
     </section>
     </div>
     </article>
@@ -489,5 +522,5 @@
   <button data-tab="recipes" role="tab" aria-controls="panel-recipes" aria-label="食谱"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>食谱</button>
   <button data-tab="mine" role="tab" aria-controls="panel-mine" aria-label="我的"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>我的</button>
 </nav>
-<script type="module" src="js/app.js?v=382"></script>
+<script type="module" src="js/app.js?v=383"></script>
 </body></html>

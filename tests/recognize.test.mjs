@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import handler, { parseCandidates, validateImage } from '../api/recognize.js';
+import handler, { parseCandidates, validateImage, parseRecipe, extractJsonObject } from '../api/recognize.js';
 import * as C from '../js/calc.js';
 
 const IMG = 'data:image/jpeg;base64,/9j/4AAQSkZJRg==';
@@ -38,6 +38,43 @@ test('parseCandidates: no array / empty / all invalid throws', () => {
   assert.throws(() => parseCandidates('[]'));
   assert.throws(() => parseCandidates('[{"name":"x"}]'));
   assert.throws(() => parseCandidates(null));
+});
+
+test('extractJsonObject/parseRecipe: code block, clamps, grams only when given, amounts kept', () => {
+  const raw = extractJsonObject('识别如下：\n```json\n{"name":"香煎鸡胸","time":999,"tags":["高蛋白","减脂","","低卡","加餐"],' +
+    '"ingredients":[{"name":"鸡胸肉","grams":"150g","amount":"一块"},{"name":"西兰花","grams":200},{"name":"橄榄油","grams":null,"amount":"1勺"},"盐 少许"],"steps":["煎熟","焯水"]}\n```');
+  assert.equal(raw.name, '香煎鸡胸');
+  const r = parseRecipe('{"name":"香煎鸡胸","time":999,"tags":["高蛋白","减脂","","低卡","加餐"],' +
+    '"ingredients":[{"name":"鸡胸肉","grams":"150g","amount":"一块"},{"name":"西兰花","grams":200},{"name":"橄榄油","grams":null,"amount":"1勺"},"盐 少许"],"steps":["煎熟","焯水"]}');
+  assert.equal(r.time, 180);
+  assert.deepEqual(r.tags, ['高蛋白', '减脂', '低卡', '加餐']);
+  assert.deepEqual(r.ingredients, [
+    { name: '鸡胸肉', grams: 150, amount: '一块' }, { name: '西兰花', grams: 200, amount: '' },
+    { name: '橄榄油', grams: null, amount: '1勺' }, { name: '盐 少许', grams: null, amount: '' }]);
+  assert.equal(r.steps, '煎熟；焯水');
+  const r2 = parseRecipe('{"ingredients":[{"name":"米饭","grams":-5}],"steps":""}');
+  assert.equal(r2.name, '我的食谱'); assert.equal(r2.time, null); assert.deepEqual(r2.ingredients, [{ name: '米饭', grams: null, amount: '' }]);
+  assert.throws(() => parseRecipe('{"error":"not_recipe"}'));
+  assert.throws(() => parseRecipe('{"name":"空"}'));
+  assert.throws(() => parseRecipe('没有对象'));
+});
+
+test('handler: type recipe sends recipe prompt and returns parsed recipe', async () => {
+  const savedKey = process.env.ZHIPU_API_KEY, savedFetch = globalThis.fetch;
+  process.env.ZHIPU_API_KEY = 'test-key-not-real'; delete process.env.ZHIPU_MODEL;
+  let seen;
+  globalThis.fetch = async (url, opts) => { seen = { url, opts }; return { ok: true, json: async () => ({ choices: [{ message: { content:
+    '{"name":"番茄鸡蛋面","time":15,"tags":["快手"],"ingredients":[{"name":"番茄","grams":200},{"name":"鸡蛋","grams":null,"amount":"2个"}],"steps":"炒番茄煮面"}' } }] }) }; };
+  try {
+    const res = mockRes();
+    await handler({ method: 'POST', body: { image: IMG, type: 'recipe' } }, res);
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.body.recipe.name, '番茄鸡蛋面');
+    assert.equal(res.body.recipe.ingredients[1].grams, null);
+    const sent = JSON.parse(seen.opts.body);
+    assert.ok(sent.messages[0].content[1].text.includes('食谱文字识别助手'));
+    assert.ok(!JSON.stringify(res.body).includes('test-key-not-real'));
+  } finally { globalThis.fetch = savedFetch; if (savedKey === undefined) delete process.env.ZHIPU_API_KEY; else process.env.ZHIPU_API_KEY = savedKey; }
 });
 
 test('validateImage: type and size', () => {

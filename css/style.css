@@ -2042,6 +2042,28 @@ p.empty-state,li.empty-state{list-style:none}
 .rc-head-panel{flex-wrap:wrap;row-gap:8px}
 .rc-head-tools{display:inline-flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:4px 8px}
 #recipeRandom{min-height:32px;padding:4px 10px;font-size:12px;line-height:1.3;border-radius:999px;white-space:nowrap;flex:none}
+/* build383 我的食谱：图片/文字识别上传、编辑与导出 */
+.my-recipe-editor{margin:0 0 16px;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.my-recipe-editor[hidden]{display:none}
+.my-recipe-editor label{min-width:0}
+.my-recipe-editor input[type="text"],.my-recipe-editor input[type="number"],.my-recipe-editor textarea{width:100%;min-width:0}
+.my-recipe-editor input[type="file"]{width:100%;max-width:100%;padding:8px;font-size:13px;border:1px dashed var(--line-strong);border-radius:10px;background:var(--paper-2);color:var(--ink)}
+.my-recipe-upload{display:grid;gap:6px;margin-bottom:10px}
+.my-recipe-file-label{font-size:13px;font-weight:600}
+.my-recipe-text-fold{border:1px solid var(--line);border-radius:10px;padding:0 10px;margin:0 0 12px;background:var(--paper-2)}
+.my-recipe-text-fold summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-size:14px;font-weight:600}
+.my-recipe-text-fold[open]{padding-bottom:10px}
+.my-recipe-form{display:grid;gap:12px}
+.my-recipe-two{display:grid;grid-template-columns:1fr 1.4fr;gap:10px;align-items:end}
+.my-recipe-preview{margin:-4px 0 0;line-height:1.55}
+.my-recipe-warn{margin:0 0 8px;line-height:1.5}
+.my-recipe-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
+.my-recipe-actions .small-btn{min-height:36px;padding:4px 12px;font-size:12px;border-radius:999px}
+.ing-chip.ing-extra{border-style:dashed;opacity:.82}
+.my-recipe-export{margin-top:14px}
+.my-recipe-text-fold textarea{width:100%}
+@media(max-width:480px){.my-recipe-two{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.my-recipe-editor{scroll-behavior:auto}}
 /* 3 我的页：常用参数露出，更多参数折叠；摘要卡加记体重快捷入口 */
 .mine-summary-actions{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex:none}
 .mine-summary-actions .small-btn{min-height:30px;padding:2px 10px;font-size:12px;line-height:1.3;border-radius:999px;white-space:nowrap}

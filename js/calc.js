@@ -420,8 +420,12 @@ export function mergeBackup(local,cloud){
  const tm=new Map(); // iter200-99 常用餐组合按 id 合并，云端同 id 为准
  [...(local.mealTemplates?.items||[]),...(cloud.mealTemplates?.items||[])]
   .forEach(t=>{if(t&&t.id)tm.set(t.id,t)});
+ const cr=new Map(); // build383 用户上传食谱按 id 合并，云端同 id 为准，最多保留100道
+ [...(local.customRecipes||[]),...(cloud.customRecipes||[])]
+  .forEach(r=>{if(r&&r.id)cr.set(r.id,r)});
  return {...local,...newer,
   mealTemplates:{v:1,items:[...tm.values()].slice(-20)},
+  customRecipes:[...cr.values()].slice(-100),
   profile,
   entries:[...em.values()],weights:[...wm.values()],customFoods:[...cf.values()],
   favorites:union(local.favorites,cloud.favorites),avoid:union(local.avoid,cloud.avoid),
@@ -811,3 +815,94 @@ export function clampServings(v){
  if(!Number.isFinite(n))return 1;
  const c=Math.min(3,Math.max(0.5,n));
  return SERVINGS_OPTIONS.reduce((best,o)=>Math.abs(o-c)<Math.abs(best-c)?o:best,1);}
+
+// ===== build383 用户上传食谱：文字识别解析（本地纯函数，不联网） =====
+// 支持“食材：鸡胸肉150g、西兰花200g”“- 鸡蛋 1个”“盐 少许”等常见写法。
+// 只有 g/kg/ml 换算为数值克数；个/勺/少许等无法确定克数的保留为 amount（grams=null），不编造重量。
+function _recipeQty(raw){
+ const s=String(raw||'').trim();
+ if(/^\d+\/\d+$/.test(s)){const [a,b]=s.split('/').map(Number);return b?a/b:null;}
+ if(/^\d+(\.\d+)?$/.test(s))return +s;
+ if(s==='半')return .5;
+ const cn={零:0,一:1,二:2,两:2,三:3,四:4,五:5,六:6,七:7,八:8,九:9};
+ if(cn[s]!=null)return cn[s];
+ if(/^十[一二三四五六七八九]?$/.test(s))return 10+(cn[s.slice(1)]||0);
+ if(/^[一二两三四五六七八九]十[一二三四五六七八九]?$/.test(s))return cn[s[0]]*10+(s[2]?cn[s[2]]:0);
+ return null;
+}
+export function parseIngredientLine(line){
+ let s=String(line??'').replace(/^[\s\-*•·]+/,'').replace(/^\d+[.、)）]\s*/,'').trim();
+ s=s.replace(/^(食材|配料|用料|材料|调料|调味料)\s*[:：]\s*/,'').trim();
+ if(!s)return null;
+ const m=s.match(/(\d+\/\d+|\d+(?:\.\d+)?|半|[一二两三四五六七八九十]+)\s*(千克|公斤|kg|毫升|ml|克|g|汤匙|大勺|小勺|茶匙|勺|个|颗|枚|片|根|把|杯|碗|只|块|条|袋|盒|份)/i);
+ let name=s,grams=null,amount='';
+ if(m){
+  const qty=_recipeQty(m[1]),unit=m[2].toLowerCase();
+  amount=m[0].trim();
+  name=(s.slice(0,m.index)+' '+s.slice(m.index+m[0].length)).replace(/\s+/g,' ').trim();
+  if(qty!=null){
+   if(unit==='g'||unit==='克')grams=qty;
+   else if(unit==='kg'||unit==='千克'||unit==='公斤')grams=qty*1000;
+   else if(unit==='ml'||unit==='毫升')grams=qty; // 食谱估算按 1 mL≈1 g 记，仅作规划参考
+   if(grams!=null)grams=Math.round(grams*10)/10;
+  }
+ }else{
+  const a=s.match(/(适量|少许|少量|一小把|一把)\s*$/);
+  if(a){amount=a[1];name=s.slice(0,a.index).trim();}
+ }
+ name=name.replace(/^[约大概～~≈\s]+/,'').replace(/[，,、:：;；\s]+$/,'').replace(/^[，,、:：;；]+/,'').trim();
+ if(!name)return null;
+ return {name:name.slice(0,40),grams,amount:amount||(grams!=null?`${grams}g`:'')};
+}
+export function parseIngredientLines(text){
+ const out=[];
+ for(let line of String(text||'').split(/\r?\n/)){
+  line=line.trim();if(!line)continue;
+  line=line.replace(/^(食材|配料|用料|材料|调料|调味料)\s*[:：]\s*/,'').trim();
+  if(!line)continue;
+  const parts=line.split(/[，,、；;]+/).map(x=>x.trim()).filter(Boolean);
+  const qtyParts=parts.filter(p=>/(\d+\/\d+|\d+(?:\.\d+)?|[一二两三四五六七八九十]+)\s*(千克|公斤|kg|毫升|ml|克|g|汤匙|大勺|小勺|茶匙|勺|个|颗|枚|片|根|把|杯|碗|只|块|条|袋|盒|份)/i.test(p));
+  const useParts=parts.length>1&&qtyParts.length>1?parts:[line];
+  for(const p of useParts){const it=parseIngredientLine(p);if(it)out.push(it);}
+  if(out.length>=30)break;
+ }
+ return out.slice(0,30);
+}
+export function parseRecipeText(text){
+ const clean=String(text||'').replace(/\r\n?/g,'\n').trim();
+ if(!clean)return {name:'我的食谱',time:20,tags:[],ingredients:[],steps:''};
+ const raw=clean.split('\n').map(x=>x.trim().replace(/^#{1,6}\s+/,'')).filter(Boolean);
+ const tags=[];
+ const addTag=t=>{t=String(t||'').replace(/^#/,'').trim().slice(0,12);if(t&&!tags.includes(t)&&tags.length<4)tags.push(t)};
+ for(const l of clean.split('\n'))for(const m of l.matchAll(/#([^\s#，,。！!？?]+)/g))addTag(m[1]);
+ let time=null;
+ const tm=clean.match(/(\d+(?:\.\d+)?)\s*(?:分钟|min(?:ute)?s?)/i);
+ if(tm){const n=+tm[1];if(n>=5&&n<=180)time=Math.round(n);}
+ const headerRe=/^(食材|配料|用料|材料|调料|调味料|标签|tag|做法|步骤|制作方法|烹饪步骤)\s*[:：]?/i;
+ const titleLine=raw.find(l=>l&&!headerRe.test(l)&&!/^#[^#\s]+/.test(l)&&!/^[-*•·]/.test(l)
+  &&!(parseIngredientLine(l)?.grams!=null&&l.length<=42));
+ let name=titleLine?titleLine.replace(/^[#\s]+/,'').replace(/#[^\s#，,。！!？?]+/g,'').replace(/^[【\[]|[】\]]$/g,'').replace(/[（(]?\d+\s*(?:分钟|min(?:ute)?s?)[）)]?/i,'').trim().slice(0,60):'';
+ let section='';const ingLines=[],stepLines=[];
+ for(const l of raw){
+  if(!l)continue;
+  const tagM=l.match(/^(?:标签|tag)\s*[:：]\s*(.+)$/i);
+  if(tagM){tagM[1].split(/[，,、\s#]+/).forEach(addTag);continue;}
+  const ingM=l.match(/^(?:食材|配料|用料|材料|调料|调味料)\s*[:：]?\s*(.*)$/);
+  if(ingM){section='ing';if(ingM[1].trim())ingLines.push(ingM[1].trim());continue;}
+  const stepM=l.match(/^(?:做法|步骤|制作方法|烹饪步骤)\s*[:：]?\s*(.*)$/);
+  if(stepM){section='step';if(stepM[1].trim())stepLines.push(stepM[1].trim());continue;}
+  if(/^(?:#[^\s#，,。！!？?]+\s*)+$/.test(l))continue;
+  if(l===titleLine)continue;
+  if(section==='ing'){ingLines.push(l);continue;}
+  if(section==='step'){stepLines.push(l);continue;}
+  if(ingLines.length<20){
+   const t=parseIngredientLine(l),qtyLike=t&&((t.grams!=null)||/^[约\d半一二两三四五六七八九十]/.test(t.amount||''));
+   if(qtyLike&&l.length<=48){ingLines.push(l);continue;}
+  }
+  stepLines.push(l);
+ }
+ const ingredients=parseIngredientLines(ingLines.join('\n'));
+ if(!name)name=ingredients[0]?.name?`${ingredients[0].name}食谱`:'我的食谱';
+ const steps=stepLines.map(l=>l.replace(/^\s*[-*•·]\s*/,'').replace(/^\d+[.、)）]\s*/,'').trim()).filter(Boolean).join('\n').slice(0,2000);
+ return {name:name.slice(0,80),time:time||20,tags,ingredients,steps};
+}

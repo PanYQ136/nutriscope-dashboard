@@ -1,10 +1,10 @@
-import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js?v=382';
-import * as C from './calc.js?v=382';
-import {recognizeLocally,importTransformers} from './photo.js?v=382';
-import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=382';
-import {CN_STAPLE_CFC} from './cfc-data.js?v=382';
-import {initSettings} from './settings.js?v=382';
-import {animateNumber,tweenValue,peekValue,resetValue,isAnimating,formatNum,easeOutQuart,reducedMotion,peekMetric,resetMetric,animateMetricCard,bindCountups,resetCountups} from './countup.js?v=382';
+import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js?v=383';
+import * as C from './calc.js?v=383';
+import {recognizeLocally,importTransformers} from './photo.js?v=383';
+import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=383';
+import {CN_STAPLE_CFC} from './cfc-data.js?v=383';
+import {initSettings} from './settings.js?v=383';
+import {animateNumber,tweenValue,peekValue,resetValue,isAnimating,formatNum,easeOutQuart,reducedMotion,peekMetric,resetMetric,animateMetricCard,bindCountups,resetCountups} from './countup.js?v=383';
 const $=s=>document.querySelector(s);
 // canvas 图表字体与 CSS --font-display/--font-body 同一系统衬线栈（v114 字体统一）
 const FONT_STACK="Georgia,'Songti SC','STSong','Noto Serif SC',serif";
@@ -68,7 +68,22 @@ function sanitizeState(raw){
  if((Date.parse(period.end)-Date.parse(period.start))/864e5>365)
   period.start=localDate(new Date(Date.parse(period.end)-365*864e5));
  const ct=raw.customTargets||{};
- return {...raw,profile,entries,customFoods,period,
+ // build383 用户上传食谱：只保留结构完整的条目；每道最多30种已匹配食材 + 30条未匹配文字，名/步骤截断，上限100道。
+ const _crSeen=new Map();
+ (Array.isArray(raw.customRecipes)?raw.customRecipes:[]).forEach(r=>{
+  if(!r||typeof r!=='object')return;
+  const id=typeof r.id==='string'?r.id.trim().slice(0,80):'';const name=String(r.name||'').trim().slice(0,80);
+  if(!id||!name)return;
+  const items=[];
+  (Array.isArray(r.items)?r.items:[]).slice(0,30).forEach(it=>{if(Array.isArray(it)&&typeof it[0]==='string'&&Number.isFinite(+it[1]))items.push([it[0],Math.min(2000,Math.max(1,Math.round(+it[1])))])});
+  const extra=(Array.isArray(r.extra)?r.extra:[]).slice(0,30).map(e=>e&&typeof e==='object'?{name:String(e.name||'').trim().slice(0,60),amount:String(e.amount||'').trim().slice(0,30)}:null).filter(e=>e&&e.name);
+  const steps=String(r.steps||'').trim().slice(0,2000);
+  if(!items.length&&!extra.length&&!steps)return;
+  const tags=(Array.isArray(r.tags)?r.tags:[]).filter(t=>typeof t==='string'&&t.trim()).slice(0,4).map(t=>t.trim().slice(0,12));
+  _crSeen.delete(id);_crSeen.set(id,{id,name,time:_num(r.time,20,5,180),tags:tags.length?tags:['我的'],items,extra,steps,source:'user',createdAt:+r.createdAt||Date.now()});
+ });
+ const customRecipes=[..._crSeen.values()].slice(-100);
+ return {...raw,profile,entries,customFoods,customRecipes,period,
   customTargets:{kcal:_num(ct.kcal,600,0,4000),protein:_num(ct.protein,40,0,500),fiber:_num(ct.fiber,10,0,200),
    calcium:_num(ct.calcium,300,0,5000),iron:_num(ct.iron,5,0,200),vitC:_num(ct.vitC,50,0,2000)},
   favorites:Array.isArray(raw.favorites)?raw.favorites.filter(v=>typeof v==='string'):[],
@@ -114,6 +129,7 @@ const save=()=>{_stateVer++;state.entries=C.ensureEntryIds(state.entries||[]);st
  scheduleAutoBackup();};
 let refreshExtras=null;
 state.customFoods=state.customFoods||[];
+state.customRecipes=state.customRecipes||[]; // build383 用户上传食谱
 state.customTargets=state.customTargets||{kcal:600,protein:40,fiber:10,calcium:300,iron:5,vitC:50};
 state.period=state.period||{type:'today'};
 state.period.start=state.period.start||localDate(new Date(Date.now()-13*864e5));
@@ -293,6 +309,9 @@ function drawMacro(x,pt,prog=1,displayKcal=null){pt=pt||x.totals;
  }
 }
 function recipeNutrition(r){return C.sumEntries(r.items.map(([id,g])=>C.scaleFood(foodById(id),g)))}
+// build383 用户上传食谱并入食谱库（我的食谱在前端合并，不写入 data.js 静态内置表）
+const myRecipes=()=>Array.isArray(state.customRecipes)?state.customRecipes:[];
+const allRecipes=()=>[...RECIPES,...myRecipes()];
 // build380 食谱随机推荐：按缺口得分取前 12 道为候选池，用本轮种子随机抽 3 道。
 // 选定后缓存这批 id：加入/收藏/重绘都不跳；进入食谱页或点「随机换一批」才重新抽。
 let recipePickSeed=(Math.random()*1e9)>>>0, recipeBatchIds=null, recipeAvoidKey='', recipeRecentIds=[];
@@ -334,44 +353,227 @@ function syncPortionHint(){const h=$('#portionHint'),b=$('#portionReset');if(!h&
 const recipeRecent=()=>_localList('nutriscope-recipe-recent-v1',10);
 function bindRecipeActions(root){
  root.querySelectorAll('[data-recipe]').forEach(btn=>btn.onclick=()=>{
-  const r=RECIPES.find(v=>v.id===btn.dataset.recipe);if(!r)return;
+  const r=allRecipes().find(v=>v.id===btn.dataset.recipe);if(!r)return;
+  if(!r.items||!r.items.length){toast('这份食谱还没匹配到食物库食材，请先点「编辑」修改食材名或补克数');return}
   const k=+($('#servings')?.value||1),meal=$('#mealSelect').value;
   r.items.forEach(([foodId,grams])=>state.entries.push({foodId,grams:Math.round(grams*k),meal,date:today}));expandMeal(meal);
   lsSet('nutriscope-recipe-recent-v1',JSON.stringify([r.id,...recipeRecent().filter(id=>id!==r.id)].slice(0,10)));
-  save();render();toast('食谱已加入今日'+meal);
+  save();render();const _extraN=(r.extra||[]).length;
+  toast('食谱已加入今日'+meal+(_extraN?`（${_extraN} 项未匹配食材未加入）`:''));
   const nb=document.querySelector(`[data-recipe="${r.id}"]`);
   if(nb){nb.classList.add('done');const t=nb.textContent;nb.textContent='已加入 ✓';
    setTimeout(()=>{nb.classList.remove('done');nb.textContent=t},1600)}});
  root.querySelectorAll('[data-recipe-fav]').forEach(btn=>btn.onclick=()=>{
   const id=btn.dataset.recipeFav,favs=recipeFavs(),on=favs.includes(id);
   lsSet('nutriscope-recipe-fav-v1',JSON.stringify(on?favs.filter(v=>v!==id):[id,...favs].slice(0,50)));
-  render();toast(on?'已取消收藏':'已收藏食谱（只存本机）');});}
+  render();toast(on?'已取消收藏':'已收藏食谱（只存本机）');});
+ root.querySelectorAll('[data-myrecipe-edit]').forEach(btn=>btn.onclick=e=>{e.stopPropagation();openMyRecipeEditor(btn.dataset.myrecipeEdit);});
+ root.querySelectorAll('[data-myrecipe-del]').forEach(btn=>btn.onclick=e=>{e.stopPropagation();deleteMyRecipe(btn.dataset.myrecipeDel);});}
 function renderRecipeFavRecent(){ // iter200-104 收藏与最近（仅本机，不改推荐排序）
  const box=$('#recipeFavRecent');if(!box)return;
- const favs=recipeFavs(),recent=recipeRecent();
- const ids=[...new Set([...favs,...recent])].filter(id=>RECIPES.some(r=>r.id===id)).slice(0,8);
+ const favs=recipeFavs(),recent=recipeRecent(),pool=allRecipes();
+ const ids=[...new Set([...favs,...recent])].filter(id=>pool.some(r=>r.id===id)).slice(0,8);
  box.innerHTML='<h4 class="rec-h">收藏与最近使用</h4>'+(ids.length?ids.map(id=>{
-  const r=RECIPES.find(v=>v.id===id),tag=favs.includes(id)?'★ 收藏':'最近';
+  const r=pool.find(v=>v.id===id),tag=favs.includes(id)?'★ 收藏':'最近';
   return `<div class="tpl-row"><span class="tpl-name"><b>${esc(r.name)}</b> <span class="muted small">${tag} · ${r.time} 分钟</span></span><span class="tpl-actions"><button type="button" class="ghost small-btn" data-recipe="${r.id}">加入今日</button><button type="button" class="ghost small-btn" data-recipe-fav="${r.id}" aria-pressed="${favs.includes(id)}">${favs.includes(id)?'取消收藏':'收藏'}</button></span></div>`}).join('')
   :'<p class="empty-state">点食谱卡上的「☆ 收藏」或加入一次食谱后，这里会出现快捷入口（只存本机）。</p>');
  bindRecipeActions(box);}
 function recipeCardHtml(r,n,{prefix='recipe',titlePrefix='',extraTag='',extraNutrition=false}={}){
- const ing=r.items.map(([id,g])=>{const l=foodLabel(foodById(id));return `<span class="ing-chip"><b>${esc(l.main)}</b><span>${formatNum(g,Number.isInteger(g)?0:1)}g</span></span>`}).join('');
+ const user=r.source==='user',extraItems=Array.isArray(r.extra)?r.extra:[],noItems=user&&!(r.items&&r.items.length);
+ const ing=(r.items||[]).map(([id,g])=>{const l=foodLabel(foodById(id));return `<span class="ing-chip"><b>${esc(l.main)}</b><span>${formatNum(g,Number.isInteger(g)?0:1)}g</span></span>`}).join('')
+  +extraItems.map(e=>`<span class="ing-chip ing-extra" title="未匹配食物库，不计入营养"><b>${esc(e.name)}</b><span>${esc(e.amount||'未计')}</span></span>`).join('');
  const base=`${prefix}-${r.id}`;
- return `<article class="recipe recipe-card" data-recipe-card="${r.id}">
-  <div class="rc-head"><div><h4>${esc(titlePrefix+r.name)}</h4><div class="rc-tags">${r.tags.map(t=>`<span class="tag">${esc(t)}</span>`).join('')}${extraTag}<span class="rc-time">${cu(base+'-time',r.time)} 分钟</span></div></div><button type="button" class="ghost rc-fav" data-recipe-fav="${r.id}" aria-pressed="${recipeFavs().includes(r.id)}" aria-label="${recipeFavs().includes(r.id)?'取消收藏':'收藏'} ${esc(r.name)}">${recipeFavs().includes(r.id)?'★ 已收藏':'☆ 收藏'}</button></div>
-  <div class="rc-metrics">
+ const metrics=noItems
+  ?`<div class="rc-metrics"><div class="rc-metric rc-kcal"><span>营养</span><b>— <small>待匹配</small></b></div></div>`
+  :`<div class="rc-metrics">
    <div class="rc-metric rc-kcal"><span>热量</span><b>${cu(base+'-kcal',n.kcal)} <small>kcal</small></b></div>
    <div class="rc-metric"><span>蛋白质</span><b>${cu(base+'-protein',n.protein)} <small>g</small></b></div>
    <div class="rc-metric"><span>膳食纤维</span><b>${cu(base+'-fiber',n.fiber,1)} <small>g</small></b></div>
    <div class="rc-metric"><span>钙</span><b>${cu(base+'-calcium',n.calcium)} <small>mg</small></b></div>
   </div>
-  ${extraNutrition?`<div class="rc-extra"><span>铁 ${cu(base+'-iron',n.iron,1)} mg</span><span>维生素C ${cu(base+'-vitC',n.vitC)} mg</span></div>`:''}
+  ${extraNutrition?`<div class="rc-extra"><span>铁 ${cu(base+'-iron',n.iron,1)} mg</span><span>维生素C ${cu(base+'-vitC',n.vitC)} mg</span></div>`:''}`;
+ return `<article class="recipe recipe-card${user?' my-recipe-card':''}" data-recipe-card="${r.id}">
+  <div class="rc-head"><div><h4>${esc(titlePrefix+r.name)}</h4><div class="rc-tags">${(r.tags||[]).map(t=>`<span class="tag">${esc(t)}</span>`).join('')}${extraTag}<span class="rc-time">${cu(base+'-time',r.time)} 分钟</span></div></div><button type="button" class="ghost rc-fav" data-recipe-fav="${r.id}" aria-pressed="${recipeFavs().includes(r.id)}" aria-label="${recipeFavs().includes(r.id)?'取消收藏':'收藏'} ${esc(r.name)}">${recipeFavs().includes(r.id)?'★ 已收藏':'☆ 收藏'}</button></div>
+  ${metrics}
   <div class="rc-ingredients">${ing}</div>
+  ${user&&extraItems.length?`<p class="muted small my-recipe-warn">未匹配食物库的食材只保留文字，不计入营养${noItems?'；点「编辑」修改食材名或补克数后即可加入今日':''}。</p>`:''}
   <p class="rc-steps muted small">${esc(r.steps)}</p>
-  <button class="ghost rc-action" data-recipe="${r.id}">整份加入今日</button>
+  ${noItems?'':`<button class="ghost rc-action" data-recipe="${r.id}">整份加入今日</button>`}
+  ${user?`<div class="my-recipe-actions"><button type="button" class="ghost small-btn" data-myrecipe-edit="${esc(r.id)}">编辑</button><button type="button" class="ghost small-btn" data-myrecipe-del="${esc(r.id)}">删除</button></div>`:''}
  </article>`;
 }
+// ===== build383 我的食谱：上传图片/粘贴文字识别、保存、编辑、删除、导出 =====
+let _myRecipeEditingId=null,_myRecipeImgBusy=false;
+const MY_RECIPE_OIL_ALIAS={橄榄油:'oil',花生油:'oil',菜籽油:'oil',玉米油:'oil',色拉油:'oil',食用油:'oil',烹调油:'oil',葵花籽油:'oil',山茶油:'oil',椰子油:'oil'};
+function myRecipeResolve(text){
+ const parsed=C.parseIngredientLines(text),items=[],extra=[],merged=new Map();
+ for(const it of parsed){
+  let food=null;
+  if(it.grams!=null){try{food=MY_RECIPE_OIL_ALIAS[it.name]?ALL_FOODS.find(f=>f.id===MY_RECIPE_OIL_ALIAS[it.name]):C.matchFoodByName(it.name,ALL_FOODS)}catch{}}
+  if(food){const id=food.id,g=Math.round((Number(it.grams)||0)*10)/10;if(merged.has(id))merged.set(id,merged.get(id)+g);else merged.set(id,g);}
+  else extra.push({name:it.name,amount:it.amount||(it.grams!=null?`${it.grams}g`:'')});
+ }
+ for(const [id,g] of merged)items.push([id,Math.round(g*10)/10]);
+ return {parsed,items,extra};
+}
+function myRecipePreview(){
+ const box=$('#myRecipeMatchPreview');if(!box)return;
+ const raw=($('#myRecipeIngredients')?.value||'').trim();
+ if(!raw){box.textContent='每行一种食材，写克数才能计入营养（如 鸡胸肉 150g）；只写“1个/少许”会保留文字、不计热量。';return;}
+ const {items,extra}=myRecipeResolve(raw);
+ const names=items.slice(0,6).map(([id,g])=>`${foodLabel(foodById(id)).main} ${formatNum(g,Number.isInteger(g)?0:1)}g`).join('、');
+ box.textContent=`将计入营养 ${items.length} 种${names?'：'+names+(items.length>6?'…':'') : ''}${extra.length?`；未匹配/无克数 ${extra.length} 项（仅保留文字，不计热量）：${extra.slice(0,4).map(e=>e.name).join('、')}${extra.length>4?'…':''}`:''}`;
+}
+function setMyRecipeEditorOpen(open){
+ const ed=$('#myRecipeEditor'),btn=$('#myRecipeToggle');if(!ed)return;
+ ed.hidden=!open;if(btn){btn.setAttribute('aria-expanded',String(open));btn.textContent=open?'收起上传':'上传 / 识别食谱';}
+ if(open)setTimeout(()=>{$('#myRecipeName')?.focus?.({preventScroll:true})},50);
+}
+function resetMyRecipeEditor(){
+ _myRecipeEditingId=null;
+ const set=(sel,v)=>{const el=$(sel);if(el)el.value=v};
+ set('#myRecipeText','');set('#myRecipeName','');set('#myRecipeTime','20');set('#myRecipeTags','');set('#myRecipeIngredients','');set('#myRecipeSteps','');
+ const st=$('#myRecipeImageStatus');if(st){st.textContent='上传食谱截图/照片识别（图片仅用于识别，不保存）；也可粘贴文字识别';st.classList.remove('is-error');}
+ const img=$('#myRecipeImage');if(img)img.value='';
+ myRecipePreview();
+}
+function fillMyRecipeForm(data){
+ const set=(sel,v)=>{const el=$(sel);if(el)el.value=v};
+ set('#myRecipeName',data.name||'');set('#myRecipeTime',String(data.time||20));
+ set('#myRecipeTags',(data.tags||[]).filter(t=>t&&t!=='我的').join(', '));
+ const lines=(data.ingredients||[]).map(it=>`${it.name}${it.grams!=null?` ${formatNum(it.grams,Number.isInteger(it.grams)?0:1)}g`:(it.amount?` ${it.amount}`:'')}`);
+ set('#myRecipeIngredients',lines.join('\n'));set('#myRecipeSteps',data.steps||'');
+ myRecipePreview();setMyRecipeEditorOpen(true);
+}
+function openMyRecipeEditor(id){
+ if(!id){resetMyRecipeEditor();setMyRecipeEditorOpen(true);return;}
+ const r=myRecipes().find(v=>v.id===id);if(!r)return;
+ _myRecipeEditingId=id;
+ const lines=[...(r.items||[]).map(([fid,g])=>`${foodLabel(foodById(fid)).main} ${formatNum(g,Number.isInteger(g)?0:1)}g`),
+  ...(r.extra||[]).map(e=>`${e.name}${e.amount?' '+e.amount:''}`)];
+ fillMyRecipeForm({name:r.name,time:r.time,tags:r.tags,ingredients:[],steps:r.steps});
+ const ta=$('#myRecipeIngredients');if(ta)ta.value=lines.join('\n');myRecipePreview();
+ const ed=$('#myRecipeEditor');ed?.scrollIntoView({behavior:reducedMotion()?'auto':'smooth',block:'center'});
+}
+function closeMyRecipeEditor(){setMyRecipeEditorOpen(false);_myRecipeEditingId=null;}
+function deleteMyRecipe(id){
+ const r=myRecipes().find(v=>v.id===id);if(!r)return;
+ if(!confirm(`删除我的食谱「${r.name}」？`))return;
+ state.customRecipes=myRecipes().filter(v=>v.id!==id);
+ try{lsSet('nutriscope-recipe-fav-v1',JSON.stringify(recipeFavs().filter(v=>v!==id)));lsSet('nutriscope-recipe-recent-v1',JSON.stringify(recipeRecent().filter(v=>v!==id)))}catch{}
+ save();render();toast('已删除我的食谱');
+}
+function saveMyRecipeForm(e){
+ e.preventDefault();
+ const name=$('#myRecipeName')?.value.trim()||'';
+ if(!name){toast('请填写食谱名');markErr('#myRecipeName');$('#myRecipeName')?.focus();return}
+ markErr('#myRecipeName',false);
+ const ingText=$('#myRecipeIngredients')?.value||'',steps=$('#myRecipeSteps')?.value.trim().slice(0,2000)||'';
+ const {parsed,items,extra}=myRecipeResolve(ingText);
+ if(!parsed.length&&!steps){toast('至少填写食材或做法');$('#myRecipeIngredients')?.focus();return}
+ const time=Math.min(180,Math.max(5,Math.round(+($('#myRecipeTime')?.value)||20)));
+ const rawTags=($('#myRecipeTags')?.value||'').split(/[,，、\s#]+/).map(t=>t.trim()).filter(Boolean).slice(0,4);
+ const tags=[...new Set(['我的',...rawTags])].slice(0,4);
+ const now=Date.now(),list=myRecipes().slice();
+ if(_myRecipeEditingId){
+  const i=list.findIndex(r=>r.id===_myRecipeEditingId);
+  if(i>=0){const old=list[i];list[i]={...old,name:name.slice(0,80),time,tags,items,extra,steps,source:'user'};}
+  state.customRecipes=list.slice(-100);save();resetMyRecipeEditor();closeMyRecipeEditor();render();
+  toast(`已更新「${name.slice(0,20)}」：计入营养 ${items.length} 种${extra.length?`，${extra.length} 项仅保留文字`:''}`);return;
+ }
+ const id=`user-r-${now.toString(36)}-${Math.random().toString(36).slice(2,6)}`;
+ list.push({id,name:name.slice(0,80),time,tags,items,extra,steps,source:'user',createdAt:now});
+ state.customRecipes=list.slice(-100);save();resetMyRecipeEditor();closeMyRecipeEditor();render();
+ toast(`已保存「${name.slice(0,20)}」：计入营养 ${items.length} 种${extra.length?`，${extra.length} 项仅保留文字`:''}`);
+}
+async function compressRecipeImage(file){
+ let bmp=null;
+ try{bmp=await createImageBitmap(file,{imageOrientation:'from-image'})}catch{try{bmp=await createImageBitmap(file)}catch{bmp=null}}
+ if(!bmp){bmp=await new Promise((res,rej)=>{const img=new Image(),url=URL.createObjectURL(file);img.onload=()=>{URL.revokeObjectURL(url);res(img)};img.onerror=e=>{URL.revokeObjectURL(url);rej(e)};img.src=url})}
+ const w0=bmp.width||bmp.naturalWidth,h0=bmp.height||bmp.naturalHeight;let scale=Math.min(1,1800/Math.max(w0,h0)),quality=.86,url='';
+ for(let a=0;a<3;a++){const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w0*scale));c.height=Math.max(1,Math.round(h0*scale));c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);url=c.toDataURL('image/jpeg',quality);if(url.length<=2.8*1024*1024)break;scale*=.8;quality=Math.max(.55,quality-.15)}
+ bmp.close?.();return url;
+}
+async function recognizeMyRecipeImage(file){
+ if(_myRecipeImgBusy)return;if(!file)return;
+ const st=$('#myRecipeImageStatus'),inp=$('#myRecipeImage');_myRecipeImgBusy=true;if(inp)inp.disabled=true;
+ try{
+  if(st){st.classList.remove('is-error');st.textContent='正在压缩图片并识别食谱文字…'}
+  const image=await compressRecipeImage(file);
+  const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),35000);let res,data;
+  try{res=await fetch('/api/recognize',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'recipe',image}),signal:ctl.signal});data=await res.json().catch(()=>null)}finally{clearTimeout(tm)}
+  if(res.status===503)throw new Error('云端图片识别未配置或暂不可用，请改用下方「粘贴文字识别」或直接手填');
+  if(res.status===429)throw new Error('今日识别次数已达上限，请稍后再试或改用文字识别');
+  if(!res.ok||!data||!data.recipe)throw new Error((data&&data.message)||('识别返回 '+res.status));
+  fillMyRecipeForm(data.recipe);
+  if(st){st.classList.remove('is-error');st.textContent=`图片识别完成：${data.recipe.name||'我的食谱'}（${(data.recipe.ingredients||[]).length} 种食材），请核对下方内容后保存`;}
+  toast('图片识别完成，请核对食材与克数后保存');
+ }catch(err){
+  const msg=err?.name==='AbortError'?'图片识别超时':err.message||'图片识别失败';
+  if(st){st.classList.add('is-error');st.textContent=`${msg}${/[。.!！]$/.test(msg)?'':'。'}${/改用|手填/.test(msg)?'':'可改用文字识别或直接手动填写。'}`;}
+  toast(msg);
+ }finally{_myRecipeImgBusy=false;if(inp){inp.disabled=false;inp.value=''}}
+}
+function myRecipeExportList(){
+ return allRecipes().map(r=>{
+  const user=r.source==='user',n=(r.items&&r.items.length)?recipeNutrition(r):null;
+  return {...r,source:user?'user':'builtin',
+   ingredients:[...(r.items||[]).map(([id,g])=>({foodId:id,foodName:foodLabel(foodById(id)).main,grams:g})),...(r.extra||[]).map(e=>({name:e.name,amount:e.amount||'',unmatched:true}))],
+   nutrition:n?{kcal:Math.round(n.kcal),protein:Math.round(n.protein*10)/10,carbs:Math.round(n.carbs*10)/10,fat:Math.round(n.fat*10)/10,fiber:Math.round(n.fiber*10)/10,calcium:Math.round(n.calcium)}:null};
+ });
+}
+function buildRecipeExportJson(){
+ const recipes=myRecipeExportList();
+ return JSON.stringify({app:'NutriScope',kind:'recipes',version:1,exportedAt:new Date().toISOString(),builtinCount:RECIPES.length,customCount:myRecipes().length,recipes},null,2);
+}
+function buildRecipeExportMd(){
+ const recipes=myRecipeExportList(),L=[];
+ L.push(`# 食衡 NutriScope 食谱（内置 ${RECIPES.length} 道 + 我的 ${myRecipes().length} 道）`,`导出时间：${new Date().toLocaleString('zh-CN')}`,'');
+ recipes.forEach((r,i)=>{
+  L.push(`## ${i+1}. ${r.name}${r.source==='user'?'（我的）':''}`);
+  L.push(`- 标签：${(r.tags||[]).join(' / ')||'—'} · 时间：${r.time} 分钟`);
+  if(r.nutrition)L.push(`- 营养（按已匹配食材估算）：${r.nutrition.kcal} kcal · 蛋白质 ${r.nutrition.protein} g · 碳水 ${r.nutrition.carbs} g · 脂肪 ${r.nutrition.fat} g · 膳食纤维 ${r.nutrition.fiber} g · 钙 ${r.nutrition.calcium} mg`);
+  else L.push('- 营养：未匹配到食物库食材，未计算');
+  const ing=r.ingredients.map(x=>x.unmatched?`${x.name}${x.amount?' '+x.amount:''}`:`${x.foodName} ${x.grams}g`).join('、');
+  L.push(`- 食材：${ing||'—'}`);
+  L.push(`- 做法：${String(r.steps||'').replace(/\n+/g,'；')||'—'}`,'');
+ });
+ return L.join('\n');
+}
+async function shareOrDownloadRecipeFile(name,text,mime){
+ const blob=new Blob([text],{type:mime}),file=new File([blob],name,{type:mime});
+ try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name.replace(/\.[^.]+$/,'')});toast('已打开系统分享，可保存到手机或电脑');return}}catch(e){if(e?.name==='AbortError')return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast('已导出 '+name);
+}
+function renderMyRecipes(){
+ const box=$('#myRecipeList');if(!box)return;
+ const list=myRecipes().slice().sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+ const cnt=$('#myRecipeCount');if(cnt)cnt.textContent=`内置 ${RECIPES.length} 道 · 我的 ${list.length} 道`;
+ const note=$('#recipeExportNote');if(note)note.textContent=`导出包含内置 ${RECIPES.length} 道 + 我的 ${list.length} 道；手机上支持系统分享保存，电脑上直接下载。`;
+ if(!list.length){box.innerHTML='<p class="empty-state">还没有自己的食谱。点上方「上传 / 识别食谱」，可上传食谱截图/照片识别，也可以复制文字粘贴后自动识别，再核对保存。</p>';return}
+ box.innerHTML=list.map(r=>recipeCardHtml(r,recipeNutrition(r),{prefix:'myrecipe'})).join('');
+ bindRecipeActions(box);
+}
+function initMyRecipeUI(){
+ const toggle=$('#myRecipeToggle');if(!toggle)return;
+ toggle.onclick=()=>{const ed=$('#myRecipeEditor');if(!ed)return;if(ed.hidden){if(_myRecipeEditingId==null&&!$('#myRecipeName')?.value&&!$('#myRecipeIngredients')?.value)resetMyRecipeEditor();setMyRecipeEditorOpen(true);}else closeMyRecipeEditor();};
+ $('#myRecipeCancel')?.addEventListener('click',()=>{resetMyRecipeEditor();closeMyRecipeEditor();});
+ $('#myRecipeForm')?.addEventListener('submit',saveMyRecipeForm);
+ $('#myRecipeParseText')?.addEventListener('click',()=>{
+  const ta=$('#myRecipeText'),st=$('#myRecipeImageStatus'),txt=ta?.value||'';
+  if(!txt.trim()){toast('先粘贴食谱文字');ta?.focus();return}
+  const p=C.parseRecipeText(txt);fillMyRecipeForm(p);
+  if(st){st.classList.remove('is-error');st.textContent=`文字识别完成：${p.ingredients.length} 种食材${p.steps?'、步骤已提取':'（未识别到做法）'}，请核对后保存`;}
+  toast(`文字识别完成：${p.ingredients.length} 种食材`);
+ });
+ $('#myRecipeIngredients')?.addEventListener('input',myRecipePreview);
+ $('#myRecipeImage')?.addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];if(f)recognizeMyRecipeImage(f);});
+ $('#recipeExportMd')?.addEventListener('click',()=>shareOrDownloadRecipeFile(`nutriscope-recipes-${today}.md`,buildRecipeExportMd(),'text/markdown;charset=utf-8'));
+ $('#recipeExportJson')?.addEventListener('click',()=>shareOrDownloadRecipeFile(`nutriscope-recipes-${today}.json`,buildRecipeExportJson(),'application/json;charset=utf-8'));
+ myRecipePreview();
+}
+initMyRecipeUI();
 function renderFavPinManage(){ // iter200-134/135 收藏与置顶集中管理（取消/清空，搜索同步）
  const box=$('#favPinManage');if(!box)return;
  const exists=id=>ALL_FOODS.some(f=>f.id===id)||state.customFoods.some(f=>f.id===id);
@@ -734,7 +936,7 @@ function render(){
    if(e.key==='Escape'&&_bulkMode&&!isText){
     _bulkMode=false;_bulkSel=[];render();$('#bulkToggle')?.focus();}});}
  document.querySelectorAll('[data-bulk-sel]').forEach(cb=>cb.onchange=()=>{_bulkSel=C.toggleBulkSelect(_bulkSel,cb.dataset.bulkSel);renderBulkBar()}); const _recipeAvoided=r=>r.items.some(([id])=>avoided(foodById(id)));
- const _rankedAll=RECIPES.filter(r=>!_recipeAvoided(r)).map(r=>{const n=recipeNutrition(r);let s=0;
+ const _rankedAll=allRecipes().filter(r=>r.items&&r.items.length&&!_recipeAvoided(r)).map(r=>{const n=recipeNutrition(r);let s=0;
    const _kn=k=>C.nutrientMissingState(x.totals,k)==='known'; // iter212 缺失不驱动推荐加权
    if(_kn('protein')&&x.totals.protein<x.targets.proteinG)s+=Math.min(30,n.protein||0); if(_kn('fiber')&&x.totals.fiber<x.targets.fiber)s+=n.fiber*2; if(_kn('calcium')&&x.totals.calcium<x.targets.calcium)s+=(n.calcium||0)/20;
    if(remain>0&&n.kcal>remain)s-=20; return {r,n,s}}).sort((a,b)=>b.s-a.s);
@@ -742,7 +944,7 @@ function render(){
  $('#recipes').innerHTML=ranked.length?ranked.map(({r,n})=>recipeCardHtml(r,n,{prefix:'recipe'})).join(''):'<p class="empty-state" role="status">忌口把内置食谱都避开了——放宽忌口（设置里改），或用下方目标推荐手动搭配。</p>'; // iter200-191 原为空白无空态
  const _rpn=$('#recipePoolNote');if(_rpn)_rpn.textContent=ranked.length?`共 ${_rankedAll.length} 道可选 · 随机 3 道`:'暂无可选食谱';
  const _rrb=$('#recipeRandom');if(_rrb)_rrb.onclick=()=>{refreshRecipeBatch();render();toast('已随机换一批食谱');};
- bindRecipeActions($('#recipes'));renderRecipeFavRecent();
+ bindRecipeActions($('#recipes'));renderRecipeFavRecent();renderMyRecipes();
  const form=$('#profileForm');if(!form.contains(document.activeElement))Object.entries(x.p).forEach(([k,v])=>{if(form.elements[k])form.elements[k].value=v});
  renderMineSummary(x);renderFavPinManage();renderDataOverview();renderBackupReminder();renderStreaks();renderWeightGoalProgress();
  renderCustom(x);
@@ -920,7 +1122,7 @@ const _syncBusy=()=>_setBusy(dbState==='loading'||_fullLoading);
 function loadIndexDB(){
  if(dbState!=='loading'){_syncBusy();return Promise.resolve();}
  _syncBusy();
- return fetch('data/foods-index.json?v=382').then(r=>r.json()).then(list=>{
+ return fetch('data/foods-index.json?v=383').then(r=>r.json()).then(list=>{
   if(dbState==='loading'){mergeFoods(_twMap(list).map(f=>({...f,source:'台湾食品营养成分资料库'})));
    dbState='index';showFoodResults($('#foodSearch').value.trim().toLowerCase());render();}
   _syncBusy();
@@ -1181,7 +1383,7 @@ const customMenuState={variant:0,exclude:new Set()};
 function renderCustom(x){
  const t=state.customTargets, el=$('#customRec'); if(!el)return;
  syncTargetSummary();syncTargetUI();
- const recsAll=RECIPES.filter(r=>!r.items.some(([id])=>avoided(foodById(id))))
+ const recsAll=allRecipes().filter(r=>r.items&&r.items.length&&!r.items.some(([id])=>avoided(foodById(id))))
    .map(r=>{const n=recipeNutrition(r);return{r,n,s:matchScore(n,t)}})
    .sort((a,b)=>b.s-a.s);
  const recs=recsAll.slice(0,3);
@@ -1243,7 +1445,7 @@ function renderCustom(x){
  if(addMenu)addMenu.onclick=()=>{const k=+($('#servings')?.value||1),meal=$('#mealSelect').value;
    menu.forEach(m=>{
    if(m.grams)state.entries.push({foodId:m.foodId,grams:Math.round(m.grams*k),meal,date:today});
-   else{const r=RECIPES.find(v=>v.id===m.foodId);r.items.forEach(([foodId,grams])=>state.entries.push({foodId,grams:Math.round(grams*k),meal,date:today}));}});
+   else{const r=allRecipes().find(v=>v.id===m.foodId);r&&r.items.forEach(([foodId,grams])=>state.entries.push({foodId,grams:Math.round(grams*k),meal,date:today}));}});
    expandMeal(meal);save();render();toast('推荐菜单已加入今日'+meal);};
  bindRecipeActions(el);
  el.querySelectorAll('[data-ing]').forEach(btn=>btn.onclick=()=>{
@@ -2057,7 +2259,7 @@ showDishes();
 // ===== Weekly menu + shopping list =====
 const WEEK_DAYS=['周一','周二','周三','周四','周五','周六','周日'];
 let weekPicks=null,weekSeed=0,_shopOnlyUnchecked=false; // iter200-155 只看未勾（纯界面，换一道/重新生成重置）
-function weekPool(){return RECIPES.filter(r=>!r.items.some(([id])=>avoided(foodById(id))))}
+function weekPool(){return allRecipes().filter(r=>r.items&&r.items.length&&!r.items.some(([id])=>avoided(foodById(id))))}
 const shopChecked=()=>_localList('nutriscope-shop-checked-v1',100); // iter200-105 购物勾选仅本机
 function renderWeekMenu(){
  const pool=weekPool(),box=$('#weekMenu');if(!box)return;

@@ -1000,3 +1000,35 @@ test('build380/381 recipes: 120 varied built-in recipes with valid FOODS/CN ids 
  assert.ok(new Set(RECIPES.flatMap(r=>r.tags)).size>=16,'varied tags');
  assert.ok(RECIPES.filter(r=>r.items.some(([id])=>/^cn-staple-/.test(id))).length>=55,'CN staples used in recipes');
 });
+test('build383 parseIngredientLine/Lines: g/kg/ml numeric, count units kept as text without inventing grams',()=>{
+ assert.deepEqual(C.parseIngredientLine('- 鸡胸肉 150g'),{name:'鸡胸肉',grams:150,amount:'150g'});
+ assert.deepEqual(C.parseIngredientLine('牛奶 250ml'),{name:'牛奶',grams:250,amount:'250ml'});
+ assert.deepEqual(C.parseIngredientLine('牛肉 0.2kg'),{name:'牛肉',grams:200,amount:'0.2kg'});
+ assert.deepEqual(C.parseIngredientLine('鸡蛋 2个'),{name:'鸡蛋',grams:null,amount:'2个'});
+ assert.deepEqual(C.parseIngredientLine('燕麦 1/2杯'),{name:'燕麦',grams:null,amount:'1/2杯'});
+ assert.deepEqual(C.parseIngredientLine('盐 少许'),{name:'盐',grams:null,amount:'少许'});
+ assert.deepEqual(C.parseIngredientLine('半个洋葱'),{name:'洋葱',grams:null,amount:'半个'});
+ assert.equal(C.parseIngredientLine('  '),null);
+ const list=C.parseIngredientLines('食材：鸡胸肉 150g、西兰花 200g、橄榄油 1勺\n盐 少许');
+ assert.equal(list.length,4);
+ assert.deepEqual(list.map(x=>[x.name,x.grams,x.amount]),[['鸡胸肉',150,'150g'],['西兰花',200,'200g'],['橄榄油',null,'1勺'],['盐',null,'少许']]);
+});
+test('build383 parseRecipeText: title/time/tags/sections and no hashtag leak into steps',()=>{
+ const t='香煎鸡胸 20分钟\n#高蛋白 #减脂\n食材：鸡胸肉150g、西兰花 200g\n做法：\n1. 鸡胸煎熟切片\n2. 西兰花焯水，少油调味';
+ const p=C.parseRecipeText(t);
+ assert.equal(p.name,'香煎鸡胸');assert.equal(p.time,20);
+ assert.deepEqual(p.tags,['高蛋白','减脂']);
+ assert.deepEqual(p.ingredients.map(x=>[x.name,x.grams]),[['鸡胸肉',150],['西兰花',200]]);
+ assert.equal(p.steps,'鸡胸煎熟切片\n西兰花焯水，少油调味');
+ const p2=C.parseRecipeText('食材：鸡蛋 2个、牛奶 250ml\n做法：打散煮熟');
+ assert.ok(p2.name.includes('鸡蛋'));assert.equal(p2.ingredients.length,2);assert.equal(p2.steps,'打散煮熟');
+ assert.deepEqual(C.parseRecipeText(''),{name:'我的食谱',time:20,tags:[],ingredients:[],steps:''});
+});
+test('build383 mergeBackup unions customRecipes by id and keeps latest duplicates',()=>{
+ const a={_updatedAt:1,entries:[],customRecipes:[{id:'u1',name:'旧名'},{id:'u2',name:'保留'}]};
+ const b={_updatedAt:2,entries:[],customRecipes:[{id:'u1',name:'新名'}]};
+ const m=C.mergeBackup(a,b);
+ assert.equal(m.customRecipes.length,2);
+ assert.equal(m.customRecipes.find(r=>r.id==='u1').name,'新名');
+ assert.equal(m.customRecipes.find(r=>r.id==='u2').name,'保留');
+});
