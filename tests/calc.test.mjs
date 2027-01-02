@@ -806,3 +806,15 @@ test('iter200-193 backup roundtrip: export/sync strip local+token keys, keep tem
  const legacy=btoa(unescape(encodeURIComponent(JSON.stringify({entries:[],note:'中文'}))));
  assert.equal(C.decodeSyncCode(legacy).note,'中文');
  assert.throws(()=>C.decodeSyncCode('!!!not-base64!!!'));});
+import {CN_STAPLES,BRAND_ITEMS} from '../js/brands.js';
+import {FOODS} from '../js/data.js';
+test('iter204 CN staples unified with FOODS standard values, no dup names',()=>{
+ const byName=Object.fromEntries(CN_STAPLES.map(s=>[s[0],s]));
+ const food=id=>FOODS.find(f=>f.id===id);
+ for(const [cn,id] of [['猪里脊','porkloin'],['草鱼','fish'],['猪五花','porkbelly'],['河粉','riceNoodles'],['花生酱','peanutbutter']]){
+  const s=byName[cn],f=food(id);
+  assert.deepEqual([s[2],s[3],s[4],s[5],s[6]],[f.kcal,f.protein,f.carbs,f.fat,f.fiber],cn)}
+ assert.equal(new Set(CN_STAPLES.map(s=>s[0])).size,CN_STAPLES.length);
+ for(const s of CN_STAPLES)assert.ok(s[2]>0&&s[3]>=0&&s[4]>=0&&s[5]>=0&&s[6]>=0,s[0]);
+ assert.ok(BRAND_ITEMS.some(b=>b[1].includes('（官方）'))); // 官方/估算标注分流前提
+});

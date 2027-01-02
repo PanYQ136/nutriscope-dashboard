@@ -1,9 +1,9 @@
-import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js?v=354';
-import * as C from './calc.js?v=354';
-import {recognizeLocally,importTransformers} from './photo.js?v=354';
-import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=354';
-import {initSettings} from './settings.js?v=354';
-import {animateNumber,tweenValue,peekValue,resetValue,isAnimating,formatNum,easeOutQuart,reducedMotion,peekMetric,resetMetric,animateMetricCard,bindCountups,resetCountups} from './countup.js?v=354';
+import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js?v=364';
+import * as C from './calc.js?v=364';
+import {recognizeLocally,importTransformers} from './photo.js?v=364';
+import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=364';
+import {initSettings} from './settings.js?v=364';
+import {animateNumber,tweenValue,peekValue,resetValue,isAnimating,formatNum,easeOutQuart,reducedMotion,peekMetric,resetMetric,animateMetricCard,bindCountups,resetCountups} from './countup.js?v=364';
 const $=s=>document.querySelector(s);
 // canvas 图表字体与 CSS --font-display/--font-body 同一系统衬线栈（v114 字体统一）
 const FONT_STACK="Georgia,'Songti SC','STSong','Noto Serif SC',serif";
@@ -122,11 +122,11 @@ if(_fresh&&!state.demoSeeded){ // demo history so week/month views have shape; c
   pat.forEach(([foodId,g],i)=>{if((d+i)%5!==0)state.entries.push({foodId,grams:Math.round(g*f),meal:'演示',date,demo:true})});}
  state.demoSeeded=true;save();}else if(!state.demoSeeded){state.demoSeeded=true;save();}
 const BRAND_FOODS=BRAND_ITEMS.map(([brand,name,g,kcal,protein,carbs,fat,sugar],i)=>({
- id:'brand-'+i,name:`${brand} ${name}`,zh:name,category:'drink',source:'品牌公开热量（估算）',
+ id:'brand-'+i,name:`${brand} ${name}`,zh:name,category:'drink',source:name.includes('（官方）')?'品牌官方公布值':'品牌菜单估算（非官方）', // iter206 官方/估算分开
  kcal:kcal/g*100,protein:protein/g*100,carbs:carbs/g*100,fat:fat/g*100,sugar:sugar/g*100,
  fiber:0,sodium:60,calcium:40,iron:0.5,vitC:2,potassium:120,gi:60,serving:g}));
 const CN_FOODS=CN_STAPLES.map(([name,category,kcal,protein,carbs,fat,fiber],i)=>({
- id:'cn-staple-'+i,name,zh:name,category,source:'中式常见食物（参考值）',
+ id:'cn-staple-'+i,name,zh:name,category,source:'中式常见食物（参考值·估算）',
  kcal,protein,carbs,fat,fiber,sodium:100,sugar:2,calcium:50,iron:1,vitC:5,potassium:200,gi:55}));
 let ALL_FOODS=[...FOODS,...BRAND_FOODS,...CN_FOODS,...state.customFoods];let selectedFoodId='rice';
 // customFoods 只存用户真正选中/入账的食物，上限 200 条 LRU 淘汰（最旧先出）
@@ -739,7 +739,8 @@ function foodDetailHtml(f){ // iter200-156 每100g已有字段完整展示，不
  const extra=[f.category?`类别 ${CATEGORY_LABEL[f.category]||f.category}`:'',
   f.serving?`一份约 ${f.serving}g`:'',f.zh?`别名 ${f.zh}`:'',
   f.source?`来源 ${f.source}`:'',f.fdcId?`USDA FDC ${f.fdcId}`:''].filter(Boolean).join(' · ');
- return `<p class="fd-title">每 100g</p><div class="fd-grid">${rows}</div>${extra?`<p class="muted small fd-extra">${esc(extra)}</p>`:''}`;}
+ const _est=/估算|参考值/.test(f.source||'');const _note=_est?`<p class="muted small fd-extra">规划参考、非官方检测值；品种/做法/油盐差异大。钠/钙/铁/维C/钾等微量营养素为统一估算占位，非该食物实测。</p>`:''; // iter205 估算口径明示
+ return `<p class="fd-title">每 100g</p><div class="fd-grid">${rows}</div>${extra?`<p class="muted small fd-extra">${esc(extra)}</p>`:''}${_note}`;}
 function showFoodResults(q=''){
  const _t0=performance.now(),_fav=new Set(state.favorites);
  let hits,total,metaLine='',isDefault=false;
@@ -833,7 +834,7 @@ const _syncBusy=()=>_setBusy(dbState==='loading'||_fullLoading);
 function loadIndexDB(){
  if(dbState!=='loading'){_syncBusy();return Promise.resolve();}
  _syncBusy();
- return fetch('data/foods-index.json?v=354').then(r=>r.json()).then(list=>{
+ return fetch('data/foods-index.json?v=364').then(r=>r.json()).then(list=>{
   if(dbState==='loading'){mergeFoods(_twMap(list).map(f=>({...f,source:'台湾食品营养成分资料库'})));
    dbState='index';showFoodResults($('#foodSearch').value.trim().toLowerCase());render();}
   _syncBusy();
@@ -934,15 +935,16 @@ function renderPhotoCandidates(cands,record=true){
    const grams=Math.min(c.maxG||1500,Math.max(c.minG||10,+box.querySelector('#confirmGrams-'+i).value||g));
    state.entries.push({foodId:c.food.id,grams,meal:$('#mealSelect').value,date:today});expandMeal($('#mealSelect').value);
    save();render();box.hidden=true;
-   $('#photoResult').textContent=`已入账 ${c.name}（拍照估算 ±25% 区间，份量已确认 ${formatNum(grams,Number.isInteger(grams)?0:1)}g）。`;
+   markErr('#photoResult',false);$('#photoResult').textContent=`已入账 ${c.name}（拍照估算 ±25% 区间，份量已确认 ${formatNum(grams,Number.isInteger(grams)?0:1)}g）。`;
    toast('已确认入账 '+c.name);};
  });}
 async function runLocalCandidates(prefix=''){
+ markErr('#photoResult',false); // iter201 本地识别开始清错误态（云端回退本地成功同样经此清除）
  const cands=await recognizeLocally($('#photoPreview').src,t=>$('#photoResult').textContent=prefix+t);
- $('#photoResult').textContent=prefix+'本地识别完成。选最像的一个，改克数后入账（热量区间 ±25%）：';
+ markErr('#photoResult',false);$('#photoResult').textContent=prefix+'本地识别完成。选最像的一个，改克数后入账（热量区间 ±25%）：';
  renderPhotoCandidates(cands);}
 $('#localModel').onclick=async()=>{
- if(!photoFile){$('#photoResult').textContent='先拍摄/选择一张食物照片。';return}
+ if(!photoFile){markErr('#photoResult',false);$('#photoResult').textContent='先拍摄/选择一张食物照片。';return}
  try{await runLocalCandidates()}
  catch(err){markErr('#photoResult');$('#photoResult').textContent='本地模型加载/推理失败：'+err.message+'（首次需联网下载模型，之后离线可用）'}};
 // v131 云端 AI 识别（智谱 GLM-4V-Flash，经 /api/recognize 代理，密钥在服务端）。
@@ -976,7 +978,7 @@ function photoCacheGet(k){try{const o=JSON.parse(lsGet('nutriscope-photo-cache')
 function photoCacheSet(k,items){try{const o=JSON.parse(lsGet('nutriscope-photo-cache')||'{}');o[k]={ts:Date.now(),items};
  const ks=Object.keys(o).sort((a,b)=>o[b].ts-o[a].ts).slice(0,20),out={};ks.forEach(x=>out[x]=o[x]);lsSet('nutriscope-photo-cache',JSON.stringify(out))}catch{}}
 $('#aiModel').onclick=async()=>{
- if(!photoFile){$('#photoResult').textContent='先拍摄/选择一张食物照片。';return}
+ if(!photoFile){markErr('#photoResult',false);$('#photoResult').textContent='先拍摄/选择一张食物照片。';return}
  const btn=$('#aiModel');btn.disabled=true;const label=btn.textContent;btn.textContent='AI 识别中…';
  let prefix='',cacheNote='';
  try{
@@ -1006,7 +1008,7 @@ $('#aiModel').onclick=async()=>{
   if(unmatched.length)
    prefix=unmatched.map(n=>`AI 识别到 ${n}，但食物库未收录，可手动搜索添加。`).join('');
   if(!matched.length)throw new Error('AI 候选均未匹配到食物库');
-  $('#photoResult').textContent=prefix+'AI 识别完成，请逐个点「核对配料」确认食物与份量后再入账（热量区间 ±25%）'+cacheNote;
+  markErr('#photoResult',false);$('#photoResult').textContent=prefix+'AI 识别完成，请逐个点「核对配料」确认食物与份量后再入账（热量区间 ±25%）'+cacheNote;
   renderPhotoCandidates(matched);
  }catch(err){
   const limited=/上限|限流/.test(err.message||'');
@@ -1017,16 +1019,16 @@ $('#aiModel').onclick=async()=>{
  btn.disabled=false;btn.textContent=label;};
 $('#profileForm').onsubmit=e=>{e.preventDefault();const _prevDay=today;refreshToday();if(_prevDay!==today&&e.target.elements.waterMl)e.target.elements.waterMl.value=state.profile.waterMl;const fd=new FormData(e.target);const p={sex:fd.get('sex'),age:+fd.get('age'),heightCm:+fd.get('heightCm'),weightKg:+fd.get('weightKg'),waistCm:+fd.get('waistCm'),activity:fd.get('activity'),goal:fd.get('goal'),stage:fd.get('stage')||'none',waterMl:+fd.get('waterMl'),waterDate:today,waterCupMl:cupMl()};if(!(p.age>=18&&p.age<=100&&p.heightCm>=120&&p.heightCm<=220&&p.weightKg>=30&&p.weightKg<=250&&p.waistCm>=40&&p.waistCm<=200&&p.waterMl>=0&&p.waterMl<=6000)){toast('参数超出合理范围（腰围 40–200、水 0–6000），未保存');return}if(!['none','pregnancy','lactation'].includes(p.stage))p.stage='none';if(p.sex!=='female'&&p.stage!=='none'){toast('孕期/哺乳期仅适用于女性，已按普通成人计算');p.stage='none'}state.profile=p;save();render();toast('已按最新 DRIs 目标重新计算')};
 let photoFile=null;
-$('#photoInput').onchange=e=>{photoFile=e.target.files[0];if(!photoFile)return;if(!photoFile.type.startsWith('image/')){$('#photoResult').textContent='请选择图片文件。';photoFile=null;return}if(photoFile.size>25*1024*1024){$('#photoResult').textContent='照片超过 25MB，请压缩或换一张。';photoFile=null;return}const img=$('#photoPreview');if(img.dataset.url)URL.revokeObjectURL(img.dataset.url);img.dataset.url=URL.createObjectURL(photoFile);img.src=img.dataset.url;img.hidden=false;$('#photoResult').textContent='照片已载入。识别候选出现后，请校正食物与克数再入账。'};
+$('#photoInput').onchange=e=>{photoFile=e.target.files[0];if(!photoFile)return;if(!photoFile.type.startsWith('image/')){markErr('#photoResult');$('#photoResult').textContent='请选择图片文件。';photoFile=null;return}if(photoFile.size>25*1024*1024){markErr('#photoResult');$('#photoResult').textContent='照片超过 25MB，请压缩或换一张。';photoFile=null;return}const img=$('#photoPreview');if(img.dataset.url)URL.revokeObjectURL(img.dataset.url);img.dataset.url=URL.createObjectURL(photoFile);img.src=img.dataset.url;img.hidden=false;markErr('#photoResult',false);$('#photoResult').textContent='照片已载入。识别候选出现后，请校正食物与克数再入账。'};
 $('#analyzePhoto').onclick=async()=>{const url=$('#photoEndpoint').value.trim();
- if(!photoFile){$('#photoResult').textContent='先选择一张食物照片。';return}
- if(!url){$('#photoResult').textContent='未配置识别服务：请在上方手动选择最接近的食物并校正克数。本地模型接入格式见 docs/photo-recognition.md。';return}
- try{new URL(url);const fd=new FormData();fd.append('image',photoFile);
+ if(!photoFile){markErr('#photoResult',false);$('#photoResult').textContent='先选择一张食物照片。';return}
+ if(!url){markErr('#photoResult',false);$('#photoResult').textContent='未配置识别服务：请在上方手动选择最接近的食物并校正克数。本地模型接入格式见 docs/photo-recognition.md。';return}
+ markErr('#photoResult',false);try{new URL(url);const fd=new FormData();fd.append('image',photoFile);
   const ctl=new AbortController();const tm=setTimeout(()=>ctl.abort(),30000);
   const res=await fetch(url,{method:'POST',body:fd,signal:ctl.signal}).finally(()=>clearTimeout(tm));
   if(!res.ok)throw new Error('服务返回 '+res.status);const data=await res.json();
   if(!Array.isArray(data.items)||!data.items.length)throw new Error('服务未返回候选（期望 {items:[{name,grams,confidence}]}）');
-  $('#photoResult').innerHTML='识别候选：'+data.items.map((i,ix)=>`${esc(i.name)} ${cu('svcCand-'+ix+'-g',i.grams)}g（置信度 ${cu('svcCand-'+ix+'-conf',(i.confidence||0)*100)}%）`).join('；')+'。请校正后入账。';
+  markErr('#photoResult',false);$('#photoResult').innerHTML='识别候选：'+data.items.map((i,ix)=>`${esc(i.name)} ${cu('svcCand-'+ix+'-g',i.grams)}g（置信度 ${cu('svcCand-'+ix+'-conf',(i.confidence||0)*100)}%）`).join('；')+'。请校正后入账。';
   bindCountups($('#photoResult'));
  }catch(err){markErr('#photoResult');$('#photoResult').textContent='识别服务调用失败：'+err.message}};
 // iter200-95 导出预览与文件共用同一序列化，预览数字即文件内容
@@ -1808,7 +1810,7 @@ $('#weekChart')?.addEventListener('blur',()=>{_weekFocused=false;if(_weekArgs)dr
 
 // ===== Barcode: camera scan (BarcodeDetector) + Open Food Facts lookup =====
 async function lookupBarcode(code){
- const el=$('#barcodeResult');el.classList.remove('is-error');el.textContent='查询中…';
+ const el=$('#barcodeResult');markErr('#barcodeResult',false);el.textContent='查询中…'; // iter202 条码查询开始/成功清错误态
  try{
   const r=await fetchT(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=product_name,nutriments`);
   const d=await r.json();
@@ -1825,17 +1827,17 @@ async function lookupBarcode(code){
   el.innerHTML=`${esc(name)}：${cu('barcode-'+code+'-kcal',food.kcal)} kcal · 蛋白 ${cu('barcode-'+code+'-protein',food.protein,1)}g /100g，已选中，填克数加入今日。`;
   bindCountups(el);
   showFoodResults('');
- }catch(e){el.classList.add('is-error');el.textContent='查询失败（网络或条码问题）：'+e.message}}
-$('#barcodeBtn').onclick=()=>{const v=$('#barcodeInput').value.trim();if(!/^\d{8,14}$/.test(v)){$('#barcodeResult').textContent='条形码应为 8–14 位数字。';return}lookupBarcode(v)};
+ }catch(e){markErr('#barcodeResult');el.textContent='查询失败（网络或条码问题）：'+e.message}}
+$('#barcodeBtn').onclick=()=>{const v=$('#barcodeInput').value.trim();if(!/^\d{8,14}$/.test(v)){markErr('#barcodeResult');$('#barcodeResult').textContent='条形码应为 8–14 位数字。';return}markErr('#barcodeResult',false);lookupBarcode(v)}; // iter202 合法清错误、非法加错误
 let _scanStop=null;
 function stopScan(){if(_scanStop){try{_scanStop()}catch{}_scanStop=null}
  const v=$('#scanVideo');if(v){v.hidden=true;if(v.srcObject){v.srcObject.getTracks().forEach(t=>t.stop());v.srcObject=null}}}
 $('#scanBtn').onclick=async()=>{
  const el=$('#barcodeResult'),video=$('#scanVideo');
- if(_scanStop||video.srcObject){stopScan();el.textContent='扫码已停止。';return}
+ if(_scanStop||video.srcObject){stopScan();markErr('#barcodeResult',false);el.textContent='扫码已停止。';return}
  if(!('BarcodeDetector' in window)){
   // Fallback: ZXing JS decoder (works in iOS Edge/Safari via camera frames).
-  el.textContent='正在加载扫码引擎…';
+  markErr('#barcodeResult',false);el.textContent='正在加载扫码引擎…'; // iter202 扫码开始清错误态
   try{
    if(!window.ZXingBrowser){ // 多 CDN 轮换 + SRI 校验，国内/单点故障时自动换源
     const CDNS=['https://unpkg.com/@zxing/browser@0.1.5/umd/zxing-browser.min.js',
@@ -1854,10 +1856,10 @@ $('#scanBtn').onclick=async()=>{
      if(result){stopScan();
        $('#barcodeInput').value=result.getText();lookupBarcode(result.getText());}});
    _scanStop=()=>controls.stop();
-   el.textContent='把条形码对准摄像头…';
-  }catch(e){el.classList.add('is-error');el.textContent='扫码引擎加载/摄像头失败：'+e.message+'，可手动输入条码数字。'}
+   markErr('#barcodeResult',false);el.textContent='把条形码对准摄像头…';
+  }catch(e){markErr('#barcodeResult');el.textContent='扫码引擎加载/摄像头失败：'+e.message+'，可手动输入条码数字。'}
   return}
- try{
+ markErr('#barcodeResult',false);try{
   const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});
   video.srcObject=stream;video.hidden=false;await video.play();
   _scanStop=()=>stream.getTracks().forEach(t=>t.stop());
@@ -1867,7 +1869,7 @@ $('#scanBtn').onclick=async()=>{
     $('#barcodeInput').value=codes[0].rawValue;lookupBarcode(codes[0].rawValue);return}
    if(!video.hidden)requestAnimationFrame(tick);};
   tick();
- }catch(e){el.textContent='摄像头打不开：'+e.message}};
+ }catch(e){markErr('#barcodeResult');el.textContent='摄像头打不开：'+e.message}};
 
 // ===== Chinese dishes quick-pick (per 100g planning estimates) =====
 const CN_DISHES=[['麻婆豆腐',110,7,5,7,1.5],['红烧肉',320,12,8,27,0],['宫保鸡丁',160,14,8,8,1],
@@ -1919,7 +1921,7 @@ function dishCompute(name,{tier=_dishState.tier,mainG=null,oilG=null,sugarG=null
    :['地三鲜','干煸豆角','蒜蓉西兰花','凉拌黄瓜','拍黄瓜'].includes(name)?'vegetable':'protein',
   kcal:val.kcal,protein:val.protein,carbs:val.carbs,fat:val.fat,fiber:val.fiber,sodium:val.sodium,
   sugar:+(sg+other.carbs*0.08).toFixed(1),calcium:60,iron:1.8,vitC:6,potassium:250,gi:55,
-  source:`中式菜估算 · ${tm.label}档（中国食物成分表主料重算）`};
+  source:`中式菜估算 · ${tm.label}档（主料参考成分表重算，规划参考）`};
  return {d,meta,main,mainG:mg,oilG:og,sugarG:sg,tier,tm,val,food};
 }
 function dishPreviewText(r,servingG=150){
@@ -1941,7 +1943,7 @@ function renderDishEditor(){
   <p id="dishPreview" class="muted small">${dishPreviewText(r,150)}</p>
   <div class="form-row"><label>本次份量 g<input id="dishGrams" type="number" min="20" max="1000" step="10" value="150"></label>
   <button class="ghost primary" id="dishAdd" type="button">加入今日</button><button class="ghost" id="dishClose" type="button">收起</button></div>
-  <p class="muted small">参考中国食物成分表第6版主料与常见调味估算；外卖/饭店档位按油盐糖倍率放大，仍属规划参考值。</p></div>`;
+  <p class="muted small">规划参考、非官方检测值：主料参考中国食物成分表第6版常见值，油/糖/盐为档位估算；品种/做法/油盐差异大，外卖/饭店档位按倍率放大。</p></div>`;
  const preview=()=>{const rr=dishCompute(name,{tier:$('#dishTier').value,mainG:+$('#dishMainG').value,oilG:+$('#dishOilG').value,sugarG:+$('#dishSugarG').value});
   if(rr){$('#dishPreview').textContent=dishPreviewText(rr,+$('#dishGrams').value||150);selectedFoodId=rr.food.id;rememberCustom(rr.food);}};
  $('#dishTier').onchange=()=>{_dishState.tier=$('#dishTier').value;lsSet('nutriscope-dish-tier',_dishState.tier);_dishState.mainG=null;_dishState.oilG=null;_dishState.sugarG=null;renderDishEditor();};

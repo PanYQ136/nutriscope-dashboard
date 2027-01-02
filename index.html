@@ -5,7 +5,7 @@
 <meta name="description" content="本地优先、开源的营养管理仪表盘：指标公式、趋势图、食谱推荐与拍照估算。">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='10' fill='%23b5502a'/%3E%3Crect x='7' y='7' width='86' height='86' rx='6' fill='none' stroke='%23fbf8f0' stroke-opacity='.45' stroke-width='2'/%3E%3Ctext x='50' y='45' font-size='37' text-anchor='middle' fill='%23fbf8f0' font-family='serif' font-weight='700'%3E%E9%A3%9F%3C/text%3E%3Ctext x='50' y='82' font-size='37' text-anchor='middle' fill='%23fbf8f0' font-family='serif' font-weight='700'%3E%E8%A1%A1%3C/text%3E%3C/svg%3E">
-<link rel="apple-touch-icon" sizes="180x180" href="assets/icons/icon-180.png?v=354">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/icons/icon-180.png?v=364">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta property="og:site_name" content="食衡 NutriScope"><meta property="og:locale" content="zh_CN">
 <meta property="og:title" content="食衡 NutriScope · 本地营养仪表盘">
@@ -15,8 +15,8 @@
 <meta name="apple-mobile-web-app-title" content="食衡"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#f4efe4"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#171a16">
 <link rel="preconnect" href="https://world.openfoodfacts.org">
 <link rel="preconnect" href="https://api.nal.usda.gov">
-<script src="js/theme-init.js?v=354"></script>
-<link rel="stylesheet" href="css/style.css?v=354">
+<script src="js/theme-init.js?v=364"></script>
+<link rel="stylesheet" href="css/style.css?v=364">
 </head><body>
 <a class="skip-link" href="#main">跳到主要内容</a>
 <header class="top">
@@ -428,6 +428,14 @@
 <p class="muted small">成人一般健康人群的规划工具，不替代医生/注册营养师建议。孕期、儿童、肾病、糖尿病用药等情况请先咨询专业人员。</p>
 <p class="muted small">键盘操作：聚焦模块标题后按 Alt + ↑ / ↓ 调整模块顺序；周能量图聚焦后用 ← / → 选择日期，Esc 清除。</p>
     <div class="form-row"><button id="shortcutHelpBtn" class="ghost" type="button">查看快捷键（?）</button></div>
+    <h4>数据与可信度说明</h4>
+    <p class="muted small">食物数值分五档可信度，搜索结果与食物详情里都标了来源：</p>
+    <p class="muted small"><b>USDA SR Legacy</b>：美国农业部食物成分数据库（CC0），实验室分析值，条目带 FDC 编号；食物以美国品种/做法为主。</p>
+    <p class="muted small"><b>台湾食品营养成分资料库</b>：台湾官方开放数据，分析值，条目以台湾常见食物为主。</p>
+    <p class="muted small"><b>品牌官方公布值</b>：名称带「（官方）」的品牌条目为品牌公开的整份热量与宏量；<b>品牌菜单估算（非官方）</b>为按同类产品估算，门店做法差异大。</p>
+    <p class="muted small"><b>中式常见食物（参考值·估算）/ 中式菜估算</b>：规划参考、非官方检测值，品种/做法/油盐差异大；其中钠/钙/铁/维C/钾等微量营养素为统一估算占位，非逐食物实测，达成率请看趋势别看小数。</p>
+    <p class="muted small"><b>拍照估算 ±25%</b>：AI/本地模型识别食物与份量都有误差，热量按 ±25% 区间理解，入账前请校正食物与克数。</p>
+    <p class="muted small">审计记录见仓库 docs/cn-food-audit.md；没有可靠依据的数值我们标「待校准」，不编造引用。</p>
     </div>
   </section>
 </main>
@@ -480,5 +488,5 @@
   <button data-tab="recipes" role="tab" aria-controls="panel-recipes" aria-label="食谱"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>食谱</button>
   <button data-tab="mine" role="tab" aria-controls="panel-mine" aria-label="我的"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>我的</button>
 </nav>
-<script type="module" src="js/app.js?v=354"></script>
+<script type="module" src="js/app.js?v=364"></script>
 </body></html>
