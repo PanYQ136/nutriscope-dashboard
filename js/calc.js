@@ -451,7 +451,7 @@ export function buildExportCsv(entries,scaled){
 export const LOCAL_ONLY_KEYS=['searchHistory','nutriscope-search-history-v1',
  'recipeFavorites','recipeRecent','shoppingChecked','photoHistory',
  'nutriscope-recipe-fav-v1','nutriscope-recipe-recent-v1',
- 'nutriscope-shop-checked-v1','nutriscope-photo-history-v1'];
+ 'nutriscope-shop-checked-v1','nutriscope-photo-history-v1','portionMemory','nutriscope-portion-memory-v1'];
 export function stripLocalOnlyKeys(raw){
  if(!raw||typeof raw!=='object')return raw;
  const out={...raw};LOCAL_ONLY_KEYS.forEach(k=>delete out[k]);return out;}
@@ -505,3 +505,52 @@ export function filterByCategory(list,cat){
  if(!cat||cat==='all')return [...(list||[])];
  const known=['grain','protein','dairy','vegetable','fruit','fat','drink','other'];
  return (list||[]).filter(f=>(known.includes(f.category)?f.category:'other')===cat);}
+
+// ===== iter200-141 空查询类别浏览：全库该类别，置顶顺序>收藏>rank>名长，返回总数+前N =====
+export function categoryBrowse(list,cat,{pins=[],favorites=[],limit=20}={}){
+ const all=filterByCategory(list,cat);
+ const pinIdx=new Map([...new Set(pins||[])].map((id,i)=>[id,i]));
+ const fav=new Set(favorites||[]);
+ const sorted=[...all].sort((a,b)=>(pinIdx.get(a.id)??1e9)-(pinIdx.get(b.id)??1e9)
+  ||(fav.has(b.id)?1:0)-(fav.has(a.id)?1:0)
+  ||(a._rank??1)-(b._rank??1)
+  ||String(a.name||'').length-String(b.name||'').length);
+ return {total:all.length,list:sorted.slice(0,Math.max(0,limit))};}
+
+// ===== iter200-142 已记条目名称筛选纯函数：按食物名/中文别名过滤，保序不改原数组 =====
+export function filterEntriesByName(entries,q){
+ const s=String(q||'').trim().toLowerCase();
+ if(!s)return [...(entries||[])];
+ return (entries||[]).filter(e=>String(e?.name||'').toLowerCase().includes(s)
+  ||String(e?.zh||'').toLowerCase().includes(s)
+  ||String(e?.foodId||'').toLowerCase().includes(s));}
+
+// ===== iter200-144 本机数据概览纯函数：仅计数，不做营养计算 =====
+export function localDataOverview({entries=[],favorites=[],pins=[],weights=[],storageBytes=0}={}){
+ const es=Array.isArray(entries)?entries:[];
+ return {entries:es.length,
+  days:new Set(es.map(e=>e?.date).filter(Boolean)).size,
+  demo:es.filter(e=>e?.demo).length,
+  favorites:Array.isArray(favorites)?favorites.length:0,
+  pins:Array.isArray(pins)?pins.length:0,
+  weights:Array.isArray(weights)?weights.length:0,
+  storageKb:Math.round(Math.max(0,+storageBytes||0)/102.4)/10};}
+
+// ===== iter200-146 食物份量上次记忆纯函数：本机 id->克数，上限200，非法丢弃 =====
+export function sanitizePortionMemory(raw,cap=200){
+ const out={};
+ if(!raw||typeof raw!=='object'||Array.isArray(raw))return out;
+ for(const [id,g] of Object.entries(raw)){
+  const v=+g;
+  if(id&&Number.isFinite(v)&&v>=1&&v<=2000)out[id]=Math.round(v*10)/10;}
+ const keys=Object.keys(out);
+ keys.slice(0,Math.max(0,keys.length-cap)).forEach(k=>delete out[k]);
+ return out;}
+export function rememberPortion(mem,id,grams,cap=200){
+ const base=sanitizePortionMemory(mem,cap),v=+grams;
+ if(!id||!Number.isFinite(v)||v<1||v>2000)return base;
+ delete base[id];base[id]=Math.round(v*10)/10;
+ return sanitizePortionMemory(base,cap);}
+export function lastPortion(mem,id,fallback=150){
+ const v=+sanitizePortionMemory(mem)[id];
+ return Number.isFinite(v)&&v>=1?v:fallback;}

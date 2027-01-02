@@ -1733,6 +1733,13 @@ body.reorder-active{user-select:none;-webkit-user-select:none;touch-action:none}
 .reorder-hint-card h3{margin:0 0 8px;font-size:20px}
 .reorder-hint-card p{margin:0 0 18px;color:var(--muted,#6b6f66);line-height:1.7;font-size:14px}
 .reorder-hint-card .primary{width:100%;min-height:46px}
+.shortcut-card{text-align:left;width:min(440px,100%);max-height:calc(100dvh - 150px);overflow:auto} /* iter200-148 帮助卡不被 Dock 遮挡 */
+.shortcut-card h3{text-align:center}
+.shortcut-list{margin:0 0 16px;display:flex;flex-direction:column;gap:8px}
+.shortcut-list div{display:flex;gap:12px;align-items:baseline}
+.shortcut-list dt{flex:0 0 118px;font-weight:700;font-size:13px;overflow-wrap:anywhere}
+.shortcut-list dd{margin:0;font-size:13px;color:var(--muted);line-height:1.5;min-width:0}
+@media(max-width:380px){.shortcut-list dt{flex-basis:92px}}
 /* v148 首次打开功能指引：复用长按提示弹层，四项功能一目了然 */
 .first-guide-card{width:min(360px,100%);max-height:calc(100dvh - 32px);overflow:auto} /* iter200-49 与长按提示卡同宽360 */
 .first-guide-card .primary{width:100%;min-height:46px}
@@ -2048,7 +2055,11 @@ body.reorder-active{user-select:none;-webkit-user-select:none;touch-action:none}
 .copy-bar label{font-size:13px}
 
 /* iter200-99 常用餐组合 */
-.log-date-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin:8px 0}
+.log-date-bar,.entry-filter-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin:8px 0} /* iter200-142 筛选条复用日期条布局 */
+.entry-filter-bar label{font-size:13px;display:flex;flex-direction:column;gap:4px;flex:1 1 180px;min-width:0}
+.entry-filter-bar input{min-height:44px;width:100%}
+.entry-filter-bar .small-btn{min-height:44px}
+.entry-filter-bar input:disabled{opacity:.45}
 .log-date-bar .small-btn{min-height:40px}
 .log-date-bar label{font-size:13px}
 .log-date-bar input{min-height:40px}

@@ -5,7 +5,7 @@
 <meta name="description" content="本地优先、开源的营养管理仪表盘：指标公式、趋势图、食谱推荐与拍照估算。">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='10' fill='%23b5502a'/%3E%3Crect x='7' y='7' width='86' height='86' rx='6' fill='none' stroke='%23fbf8f0' stroke-opacity='.45' stroke-width='2'/%3E%3Ctext x='50' y='45' font-size='37' text-anchor='middle' fill='%23fbf8f0' font-family='serif' font-weight='700'%3E%E9%A3%9F%3C/text%3E%3Ctext x='50' y='82' font-size='37' text-anchor='middle' fill='%23fbf8f0' font-family='serif' font-weight='700'%3E%E8%A1%A1%3C/text%3E%3C/svg%3E">
-<link rel="apple-touch-icon" sizes="180x180" href="assets/icons/icon-180.png?v=293">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/icons/icon-180.png?v=303">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta property="og:site_name" content="食衡 NutriScope"><meta property="og:locale" content="zh_CN">
 <meta property="og:title" content="食衡 NutriScope · 本地营养仪表盘">
@@ -15,8 +15,8 @@
 <meta name="apple-mobile-web-app-title" content="食衡"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#f4efe4"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#171a16">
 <link rel="preconnect" href="https://world.openfoodfacts.org">
 <link rel="preconnect" href="https://api.nal.usda.gov">
-<script src="js/theme-init.js?v=293"></script>
-<link rel="stylesheet" href="css/style.css?v=293">
+<script src="js/theme-init.js?v=303"></script>
+<link rel="stylesheet" href="css/style.css?v=303">
 </head><body>
 <a class="skip-link" href="#main">跳到主要内容</a>
 <header class="top">
@@ -92,7 +92,8 @@
         <span class="grams-field"><span class="grams-wrap"><button type="button" id="gramsMinus" aria-label="减少 10 克">−</button><input id="foodGrams" type="number" min="1" max="2000" value="150" inputmode="numeric" aria-label="克数"><button type="button" id="gramsPlus" aria-label="增加 10 克">+</button></span></span>
         <select id="mealSelect" aria-label="餐次"><option>早餐</option><option selected>午餐</option><option>晚餐</option><option>加餐</option></select>
       </div>
-      <div class="gram-presets" id="gramPresets" aria-label="克数预设"><button type="button" data-grams="50">50g</button><button type="button" data-grams="100">100g</button><button type="button" data-grams="150">150g</button><button type="button" data-grams="200">200g</button><button type="button" data-grams="300">300g</button></div>
+      <p class="muted small" id="portionHint" aria-live="polite"></p>
+      <div class="gram-presets" id="gramPresets" aria-label="克数预设"><button type="button" data-grams="50">50g</button><button type="button" data-grams="100">100g</button><button type="button" data-grams="150">150g</button><button type="button" data-grams="200">200g</button><button type="button" data-grams="300">300g</button><button type="button" id="portionReset" hidden>恢复 150g</button></div>
       <p class="step-label"><b>③</b> 加入</p>
       <button id="addFood" class="primary">加入今日</button>
       <div class="log-secondary"><button id="copyYesterday" class="ghost" title="把昨天的真实记录复制到今天">复制昨日</button><button id="onlineSearch" class="ghost" title="USDA 品牌库 + Open Food Facts + wger + Fruityvice">联网多源搜索</button></div>
@@ -106,6 +107,11 @@
       <button id="logNextDay" class="ghost small-btn" type="button" aria-label="后一天">后一天 ›</button>
       <button id="logBackToday" class="ghost small-btn" type="button" hidden>返回今天</button>
       <span id="logDateNote" class="muted small" aria-live="polite"></span>
+    </div>
+    <div class="entry-filter-bar" role="search">
+      <label>筛选已记<input id="entryFilter" type="search" placeholder="按食物名筛选，如：米饭" aria-label="按食物名筛选已记条目" autocomplete="off"></label>
+      <button id="entryFilterClear" class="ghost small-btn" type="button" hidden>清空筛选</button>
+      <span id="entryFilterCount" class="muted small" aria-live="polite"></span>
     </div>
     <div id="bulkBar" class="bulk-bar" hidden></div>
     <div id="copyBar" class="copy-bar" hidden>
@@ -303,6 +309,10 @@
     <div class="panel-head"><h3>收藏与置顶</h3><span class="muted">搜索列表优先显示</span></div>
     <div id="favPinManage"></div>
   </section>
+  <section class="panel module m-module" data-sort-id="dataoverview" data-label="本机数据概览">
+    <div class="panel-head"><h3>本机数据概览</h3><span class="muted">只计数 · 不出本机</span></div>
+    <div id="dataOverview"></div>
+  </section>
   <section class="panel module m-module" data-sort-id="weight" data-label="体重趋势">
     <div class="panel-head"><h3>体重趋势</h3><span class="muted" id="weightNote"></span></div>
     <div class="form-row">
@@ -395,6 +405,7 @@
     <p class="muted small"><a href="https://github.com/PanYQ136/nutriscope-dashboard" target="_blank" rel="noopener">GitHub 开源仓库</a> · 公式与来源见仓库 docs/</p>
 <p class="muted small">成人一般健康人群的规划工具，不替代医生/注册营养师建议。孕期、儿童、肾病、糖尿病用药等情况请先咨询专业人员。</p>
 <p class="muted small">键盘操作：聚焦模块标题后按 Alt + ↑ / ↓ 调整模块顺序；周能量图聚焦后用 ← / → 选择日期，Esc 清除。</p>
+    <div class="form-row"><button id="shortcutHelpBtn" class="ghost" type="button">查看快捷键（?）</button></div>
     </div>
   </section>
 </main>
@@ -421,11 +432,31 @@
     <button id="reorderHintOk" class="primary" type="button">知道了</button>
   </div>
 </div>
+<div id="shortcutHelp" class="reorder-hint" hidden role="dialog" aria-modal="true" aria-labelledby="shortcutHelpTitle">
+  <div class="reorder-hint-card shortcut-card">
+    <h3 id="shortcutHelpTitle">快捷键</h3>
+    <dl class="shortcut-list">
+      <div><dt>?</dt><dd>打开本帮助</dd></div>
+      <div><dt>1–4</dt><dd>切换今日 / 记录 / 食谱 / 我的（输入框外）</dd></div>
+      <div><dt>← / →</dt><dd>上一页 / 下一页（输入框与按钮外）</dd></div>
+      <div><dt>/</dt><dd>去记录页并聚焦食物搜索</dd></div>
+      <div><dt>Home / End</dt><dd>底部导航聚焦时跳到第一 / 最后一页</dd></div>
+      <div><dt>↑ / ↓ + Enter</dt><dd>搜索框内选择结果并选中；无高亮时 Enter 直接加入</dd></div>
+      <div><dt>Enter</dt><dd>克数框加入今日；条目编辑保存；组合名保存</dd></div>
+      <div><dt>Esc</dt><dd>清空搜索 / 取消编辑 / 退出批量 / 取消复制 / 关闭本帮助 / 设置页返回</dd></div>
+      <div><dt>Alt + ↑ / ↓</dt><dd>模块标题聚焦时调整模块顺序</dd></div>
+      <div><dt>← / → · Esc</dt><dd>周能量图聚焦时选择日期 / 清除选择</dd></div>
+      <div><dt>方向键 · Home / End</dt><dd>28 天热力图内移动日期格</dd></div>
+      <div><dt>Enter / 空格</dt><dd>饮水卡加水；餐头折叠 / 展开</dd></div>
+    </dl>
+    <button id="shortcutHelpClose" class="primary" type="button">关闭</button>
+  </div>
+</div>
 <nav class="tabbar" role="tablist" aria-label="页面切换">
   <button data-tab="today" role="tab" aria-controls="todayWrap" aria-label="今日" class="active" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg><span class="tab-label" id="todayTabLabel">今日</span></button>
   <button data-tab="log" role="tab" aria-controls="panel-log" aria-label="记录"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>记录</button>
   <button data-tab="recipes" role="tab" aria-controls="panel-recipes" aria-label="食谱"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>食谱</button>
   <button data-tab="mine" role="tab" aria-controls="panel-mine" aria-label="我的"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>我的</button>
 </nav>
-<script type="module" src="js/app.js?v=293"></script>
+<script type="module" src="js/app.js?v=303"></script>
 </body></html>

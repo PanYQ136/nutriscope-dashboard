@@ -561,3 +561,39 @@ test('iter200-136 filterByCategory keeps order, unknown->other',()=>{
  assert.deepEqual(C.filterByCategory(list,'grain').map(f=>f.id),['a','c']);
  assert.deepEqual(C.filterByCategory(list,'other').map(f=>f.id),['b']);
  assert.deepEqual(C.filterByCategory(list,'fruit'),[]);});
+
+test('iter200-141 categoryBrowse full-library category, pin>fav>rank, total+topN',()=>{
+ const list=[{id:'a',name:'apple long name',category:'fruit',_rank:1},
+  {id:'b',name:'梨',category:'fruit',_rank:0},
+  {id:'c',name:'桃',category:'fruit',_rank:1},
+  {id:'d',name:'米饭',category:'grain',_rank:0}];
+ const r=C.categoryBrowse(list,'fruit',{pins:['c'],favorites:['a'],limit:2});
+ assert.equal(r.total,3);
+ assert.deepEqual(r.list.map(f=>f.id),['c','a']);
+ assert.deepEqual(C.categoryBrowse(list,'dairy'),{total:0,list:[]});
+ assert.equal(list[0].id,'a');});
+
+test('iter200-142 filterEntriesByName name/zh/id, order kept, empty=all',()=>{
+ const es=[{name:'Rice',zh:'米饭',foodId:'rice'},{name:'Egg',zh:'鸡蛋',foodId:'egg'},{name:'Rice cake',foodId:'rc'}];
+ assert.deepEqual(C.filterEntriesByName(es,'rice').map(e=>e.foodId),['rice','rc']);
+ assert.deepEqual(C.filterEntriesByName(es,'鸡蛋').map(e=>e.foodId),['egg']);
+ assert.equal(C.filterEntriesByName(es,'  ').length,3);
+ assert.deepEqual(C.filterEntriesByName(es,'不存在'),[]);
+ assert.equal(es.length,3);});
+
+test('iter200-144 localDataOverview counts only',()=>{
+ const o=C.localDataOverview({entries:[{date:'2027-01-01'},{date:'2027-01-01',demo:true},{date:'2027-01-02'}],
+  favorites:['a','b'],pins:['c'],weights:[{date:'2027-01-01',kg:70}],storageBytes:2048});
+ assert.deepEqual(o,{entries:3,days:2,demo:1,favorites:2,pins:1,weights:1,storageKb:2});
+ assert.deepEqual(C.localDataOverview(),{entries:0,days:0,demo:0,favorites:0,pins:0,weights:0,storageKb:0});});
+
+test('iter200-146 portion memory sanitize/remember/last, cap200',()=>{
+ assert.deepEqual(C.sanitizePortionMemory({a:100,b:0,c:'x',d:9999}),{a:100});
+ assert.equal(C.lastPortion({a:80},'a'),80);
+ assert.equal(C.lastPortion({},'a'),150);
+ assert.equal(C.lastPortion(null,'a',120),120);
+ const m=C.rememberPortion({a:100,b:50},'a',200);
+ assert.deepEqual(Object.keys(m),['b','a']);assert.equal(m.a,200);
+ assert.deepEqual(C.rememberPortion({a:100},'a',0),{a:100});
+ const big={};for(let i=0;i<205;i++)big['f'+i]=100;
+ assert.equal(Object.keys(C.sanitizePortionMemory(big)).length,200);});
