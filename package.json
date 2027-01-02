@@ -1,11 +1,11 @@
 {
   "name": "nutriscope-dashboard",
-  "version": "0.384",
+  "version": "0.385",
   "private": true,
   "type": "module",
   "scripts": {
     "start": "node scripts/serve.mjs",
-    "test": "node --test tests/calc.test.mjs tests/recognize.test.mjs tests/fitness.test.mjs",
+    "test": "node --test tests/calc.test.mjs tests/recognize.test.mjs tests/fitness.test.mjs tests/drinks.test.mjs",
     "smoke": "node tests/smoke.mjs"
   },
   "license": "MIT"

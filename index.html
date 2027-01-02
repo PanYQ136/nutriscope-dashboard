@@ -5,7 +5,7 @@
 <meta name="description" content="本地优先、开源的营养管理仪表盘：指标公式、趋势图、食谱推荐与拍照估算。">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='10' fill='%23b5502a'/%3E%3Crect x='7' y='7' width='86' height='86' rx='6' fill='none' stroke='%23fbf8f0' stroke-opacity='.45' stroke-width='2'/%3E%3Ctext x='50' y='45' font-size='37' text-anchor='middle' fill='%23fbf8f0' font-family='serif' font-weight='700'%3E%E9%A3%9F%3C/text%3E%3Ctext x='50' y='82' font-size='37' text-anchor='middle' fill='%23fbf8f0' font-family='serif' font-weight='700'%3E%E8%A1%A1%3C/text%3E%3C/svg%3E">
-<link rel="apple-touch-icon" sizes="180x180" href="assets/icons/icon-180.png?v=384">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/icons/icon-180.png?v=385">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta property="og:site_name" content="食衡 NutriScope"><meta property="og:locale" content="zh_CN">
 <meta property="og:title" content="食衡 NutriScope · 本地营养仪表盘">
@@ -15,8 +15,8 @@
 <meta name="apple-mobile-web-app-title" content="食衡"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#f4efe4"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#171a16">
 <link rel="preconnect" href="https://world.openfoodfacts.org">
 <link rel="preconnect" href="https://api.nal.usda.gov">
-<script src="js/theme-init.js?v=384"></script>
-<link rel="stylesheet" href="css/style.css?v=384">
+<script src="js/theme-init.js?v=385"></script>
+<link rel="stylesheet" href="css/style.css?v=385">
 </head><body>
 <a class="skip-link" href="#main">跳到主要内容</a>
 <header class="top">
@@ -101,6 +101,21 @@
       <button id="addFood" class="primary">加入今日</button>
       <div class="log-secondary"><button id="copyYesterday" class="ghost" title="把昨天的真实记录复制到今天">复制昨日</button><button id="onlineSearch" class="ghost" title="USDA 品牌库 + Open Food Facts + wger + Fruityvice">联网多源搜索</button></div>
     </div>
+    </section>
+    <section id="drinksPanel" class="panel module log-module" data-log-module="drinks" data-sort-id="drinks" data-label="瓶装水与健身饮品">
+      <div class="panel-head"><h3>瓶装水与健身饮品</h3><span class="muted" id="drinkCount">共 55 款</span></div>
+      <p class="muted small">点一下记一瓶：同时记入饮食（热量、碳水、糖、钠、钾等）并自动增加今日饮水。覆盖瓶装水、矿泉水、苏打水、电解质水、运动饮料、维生素水、能量饮料和椰子水；数值来自品牌标签/官网，未公布项不编造，糖按碳水近似时会在来源注明。</p>
+      <div class="form-row drink-controls">
+        <label class="small">记入<select id="drinkMeal" aria-label="饮品记入餐次"><option>早餐</option><option>午餐</option><option>晚餐</option><option selected>加餐</option></select></label>
+        <input id="drinkSearch" type="search" placeholder="搜品牌/产品：农夫山泉 / 脉动 / 外星人 / 宝矿力" aria-label="搜索瓶装水与健身饮品" autocomplete="off">
+      </div>
+      <div id="drinkTypeChips" class="food-cat-chips" role="group" aria-label="饮品类别筛选"></div>
+      <div class="panel-head section-gap"><h3>常喝快捷</h3><span class="muted">点卡片直接记一瓶</span></div>
+      <div id="drinkQuick" class="drink-quick" aria-label="常喝饮品快捷"></div>
+      <p id="drinkFeedback" class="result" aria-live="polite"></p>
+      <details class="fold" id="drinkAllFold"><summary>查看全部饮品 <span id="drinkAllCount" class="muted"></span> <span id="drinkListCount" class="muted small"></span></summary>
+        <div id="drinkList" class="drink-list"></div>
+      </details>
     </section>
     <section class="panel module log-module" data-log-module="entries" data-sort-id="entries" data-label="今日已记">
     <h4 class="sub-head"><span id="entryTitle">今日已记</span> <span id="entrySummary" class="muted"></span> <button id="bulkToggle" class="ghost small-btn" type="button" aria-pressed="false">批量编辑</button></h4>
@@ -542,5 +557,5 @@
   <button data-tab="recipes" role="tab" aria-controls="panel-recipes" aria-label="食谱"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>食谱</button>
   <button data-tab="mine" role="tab" aria-controls="panel-mine" aria-label="我的"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>我的</button>
 </nav>
-<script type="module" src="js/app.js?v=384"></script>
+<script type="module" src="js/app.js?v=385"></script>
 </body></html>

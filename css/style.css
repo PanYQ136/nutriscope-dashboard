@@ -2217,3 +2217,48 @@ p.empty-state,li.empty-state{list-style:none}
 .health-day-list .hd-vals{color:var(--ink);line-height:1.5;overflow-wrap:anywhere}
 #panel-mine [data-sort-id="health"] .form-row{margin-top:10px}
 @media(max-width:360px){.fitness-check{padding:8px 8px;gap:8px}.fitness-preview{padding:12px 10px}.health-day-list li{grid-template-columns:42px minmax(0,1fr);gap:8px;font-size:12px}}
+
+/* build385: 瓶装水与健身饮品快捷模块 */
+.drink-controls{align-items:center;gap:10px;margin:10px 0 4px}
+.drink-controls label{display:flex;align-items:center;gap:6px;white-space:nowrap;font-size:13px;color:var(--ink-2)}
+.drink-controls select{min-height:44px;padding:6px 10px}
+#drinkSearch{flex:1 1 220px;min-width:0;min-height:44px;width:100%}
+#drinkTypeChips{margin:8px 0 4px}
+.drink-quick{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin:4px 0 8px}
+.drink-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px;margin-top:10px}
+.drink-list>.empty-state{grid-column:1/-1;margin:0}
+.drink-card{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:4px;width:100%;min-width:0;min-height:44px;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);text-align:left;line-height:1.35;transition:border-color .18s ease,transform .18s ease,background .18s ease}
+.drink-card:hover{border-color:var(--green);background:var(--paper-2)}
+.drink-card:active{transform:scale(.985)}
+.drink-card:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.dc-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px;min-width:0}
+.dc-brand{font-size:12px;font-weight:700;color:var(--accent-strong,var(--accent));overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.dc-kcal{flex:none;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.dc-name{display:block;font-size:15px;font-weight:700;line-height:1.35;overflow-wrap:anywhere}
+.dc-meta{display:block;font-size:12px;line-height:1.5;color:var(--ink-2);overflow-wrap:anywhere}
+.dc-action{display:block;margin-top:2px;font-size:12px;font-weight:600;color:var(--green);line-height:1.45;overflow-wrap:anywhere}
+#drinkFeedback{margin:6px 0 0;font-size:13px;line-height:1.6;color:var(--green);overflow-wrap:anywhere}
+#drinkFeedback:empty{display:none}
+#drinkAllFold{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+#drinkAllFold summary{display:flex;align-items:center;gap:4px;flex-wrap:wrap;min-height:44px;cursor:pointer;font-weight:600;color:var(--ink);line-height:1.45}
+#drinkAllFold summary .muted{font-weight:400}
+#drinksPanel .panel-head.section-gap{margin-top:14px}
+#drinksPanel .panel-head{flex-wrap:wrap;align-items:baseline;gap:4px 10px}
+#drinksPanel .panel-head h3{font-size:clamp(18px,4.7vw,21px);line-height:1.3}
+#drinkCount{white-space:nowrap}
+@media(max-width:540px){
+ .drink-quick{grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:8px}
+ .drink-list{grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:8px}
+ .drink-card{padding:10px}
+ .dc-name{font-size:14px}
+ .drink-controls label{font-size:12px}
+}
+@media(max-width:330px){
+ .drink-quick,.drink-list{grid-template-columns:1fr}
+}
+@media(max-width:360px){
+ #drinksPanel>.panel-head{gap:4px 6px;flex-wrap:nowrap}
+ #drinksPanel>.panel-head h3{font-size:17px;white-space:nowrap;min-width:0}
+ #drinksPanel>.panel-head #drinkCount{font-size:12px}
+ #drinksPanel>.panel-head .collapse-btn{width:28px;height:28px;min-height:28px;margin-left:2px}
+}
