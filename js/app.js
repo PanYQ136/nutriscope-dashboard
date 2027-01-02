@@ -1,9 +1,9 @@
-import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js?v=273';
-import * as C from './calc.js?v=273';
-import {recognizeLocally,importTransformers} from './photo.js?v=273';
-import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=273';
-import {initSettings} from './settings.js?v=273';
-import {animateNumber,tweenValue,peekValue,resetValue,isAnimating,formatNum,easeOutQuart,reducedMotion,peekMetric,resetMetric,animateMetricCard,bindCountups,resetCountups} from './countup.js?v=273';
+import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js?v=275';
+import * as C from './calc.js?v=275';
+import {recognizeLocally,importTransformers} from './photo.js?v=275';
+import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=275';
+import {initSettings} from './settings.js?v=275';
+import {animateNumber,tweenValue,peekValue,resetValue,isAnimating,formatNum,easeOutQuart,reducedMotion,peekMetric,resetMetric,animateMetricCard,bindCountups,resetCountups} from './countup.js?v=275';
 const $=s=>document.querySelector(s);
 // canvas 图表字体与 CSS --font-display/--font-body 同一系统衬线栈（v114 字体统一）
 const FONT_STACK="Georgia,'Songti SC','STSong','Noto Serif SC',serif";
@@ -390,7 +390,7 @@ function renderBulkBar(){ // iter200-112 批量条（113 全选/清空，114 删
  $('#bulkAll').onclick=()=>{_bulkSel=state.entries.filter(e=>e.date===today).map(e=>e.id);render()};
  $('#bulkNone').onclick=()=>{_bulkSel=[];render()};
  $('#bulkDel').onclick=()=>{if(!_bulkSel.length)return;
-  const {entries,removed}=C.bulkDeleteEntries(state.entries,_bulkSel);
+  const {entries,removed}=C.bulkDeleteEntries(state.entries,_bulkSel,today); // iter200-121 仅选中今日条目
   state.entries=entries;_bulkSel=[];save();render();
   document.querySelector('#undoToast')?.remove();
   const t=document.createElement('div');t.id='undoToast';t.setAttribute('aria-live','polite');
@@ -399,8 +399,8 @@ function renderBulkBar(){ // iter200-112 批量条（113 全选/清空，114 删
   undo.onclick=()=>{state.entries=C.restoreBulkEntries(state.entries,removed);save();render();t.remove();toast('已撤销批量删除')};
   t.append(label,undo);document.body.appendChild(t);setTimeout(()=>t.remove(),8000)};
  $('#bulkMealBtn').onclick=()=>{if(!_bulkSel.length)return;const meal=$('#bulkMeal').value;
-  state.entries=C.bulkChangeMeal(state.entries,_bulkSel,meal);
-  const n=_bulkSel.length;_bulkSel=[];save();render();toast(`已把 ${n} 条改到${meal}`)};
+  const n=new Set(_bulkSel.filter(id=>state.entries.some(e=>e.date===today&&e.id===id))).size; // 去重后准确条数
+  state.entries=C.bulkChangeMeal(state.entries,_bulkSel,meal,undefined,today);_bulkSel=[];save();render();toast(`已把 ${n} 条改到${meal}`)};
  $('#bulkCopy').onclick=()=>{const items=state.entries.filter(e=>e.date===today&&_bulkSel.includes(e.id));
   if(items.length)openCopyBar(items,`复制所选 ${items.length} 条`)};}
 function render(){
@@ -473,7 +473,10 @@ function render(){
  const _bt=$('#bulkToggle');if(_bt){_bt.textContent=_bulkMode?'退出批量':'批量编辑';_bt.setAttribute('aria-pressed',String(_bulkMode));
   _bt.onclick=e=>{e.stopPropagation();_bulkMode=!_bulkMode;if(!_bulkMode)_bulkSel=[];render()};}
  if(_bulkMode&&!_bulkEscBound){_bulkEscBound=1;document.addEventListener('keydown',e=>{
-   if(e.key==='Escape'&&_bulkMode&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName||'')){
+   // iter200-122 Esc：checkbox/按钮/批量条控件也可退出并回焦；文本输入保留自身 Esc
+   const ae=document.activeElement,isText=ae&&(ae.tagName==='TEXTAREA'||
+    (ae.tagName==='INPUT'&&!['checkbox','radio','button','submit'].includes(ae.type)));
+   if(e.key==='Escape'&&_bulkMode&&!isText){
     _bulkMode=false;_bulkSel=[];render();$('#bulkToggle')?.focus();}});}
  document.querySelectorAll('[data-bulk-sel]').forEach(cb=>cb.onchange=()=>{_bulkSel=C.toggleBulkSelect(_bulkSel,cb.dataset.bulkSel);renderBulkBar()}); const _recipeAvoided=r=>r.items.some(([id])=>avoided(foodById(id)));
  const ranked=RECIPES.filter(r=>!_recipeAvoided(r)).map(r=>{const n=recipeNutrition(r);let s=0;
@@ -592,7 +595,7 @@ const _syncBusy=()=>_setBusy(dbState==='loading'||_fullLoading);
 function loadIndexDB(){
  if(dbState!=='loading'){_syncBusy();return Promise.resolve();}
  _syncBusy();
- return fetch('data/foods-index.json?v=273').then(r=>r.json()).then(list=>{
+ return fetch('data/foods-index.json?v=275').then(r=>r.json()).then(list=>{
   if(dbState==='loading'){mergeFoods(_twMap(list).map(f=>({...f,source:'台湾食品营养成分资料库'})));
    dbState='index';showFoodResults($('#foodSearch').value.trim().toLowerCase());render();}
   _syncBusy();
@@ -1798,7 +1801,7 @@ $('#copyYesterday').onclick=()=>{
  const y=localDate(new Date(Date.now()-864e5));
  const items=state.entries.filter(e=>e.date===y&&!e.demo);
  if(!items.length){toast('昨天没有可复制的记录（演示记录不复制）');return}
- items.forEach(e=>state.entries.push({...e,date:today,demo:false}));
+ items.forEach(e=>state.entries.push({...e,date:today,demo:false,id:C.newEntryId()})); // iter200-121 复制昨天显式新 id
  save();render();toast(`已复制昨日 ${items.length} 条`);};
 const deletedStack=[];
 document.addEventListener('click',e=>{
@@ -2217,13 +2220,13 @@ document.addEventListener('pointermove',e=>{
   document.querySelectorAll('.entries li.pressing').forEach(li=>li.classList.remove('pressing'));}},{passive:true});
 document.addEventListener('pointerdown',e=>{_pressXY=[e.clientX,e.clientY];
  const li=e.target.closest('#entryList li:not(.meal-head)');
- if(!li||e.target.closest('button'))return;
+ if(!li||e.target.closest('button,input,select,.bulk-check'))return; // iter200-122 长按排除批量控件，不误复制
  li.classList.add('pressing');
  _pressT=setTimeout(()=>{li.classList.remove('pressing');
   const del=li.querySelector('[data-del]');if(!del)return;
   const todays=state.entries.filter(en=>en.date===today);
   const src=todays[+del.dataset.del];if(!src)return;
-  state.entries.push({...src});save();render();toast('已复制一份 '+foodById(src.foodId).name);},650);});
+  state.entries.push({...src,id:C.newEntryId()});save();render();toast('已复制一份 '+foodById(src.foodId).name);},650);});
 ['pointerup','pointercancel','pointerleave'].forEach(ev=>
  document.addEventListener(ev,()=>{clearTimeout(_pressT);
   document.querySelectorAll('.entries li.pressing').forEach(li=>li.classList.remove('pressing'))}));

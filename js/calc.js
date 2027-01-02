@@ -355,15 +355,21 @@ export function stableEntryId(e,occ=0){
  return 'e-'+((h>>>0).toString(36))+'-'+base.length.toString(36);
 }
 export function ensureEntryIds(entries=[]){
- const seen=new Map();
+ // iter200-121 输出 id 全唯一：首个已有 id 保留；缺 id 稳定生成；
+ // 重复 id（长按/复制昨天旧版共享 id）重新分配并登记 seen，避免批量操作误删多条。
+ const seenIds=new Set(),seenKey=new Map();
  return (Array.isArray(entries)?entries:[]).map(e=>{
-  if(e&&typeof e.id==='string'&&e.id)return e;
   if(!e)return e;
+  if(typeof e.id==='string'&&e.id&&!seenIds.has(e.id)){seenIds.add(e.id);return e;}
   const k=`${e.date}|${e.meal}|${e.foodId}|${e.grams}`;
-  const occ=seen.get(k)||0;seen.set(k,occ+1);
-  return {...e,id:stableEntryId(e,occ)};
+  let occ=seenKey.get(k)||0,id=stableEntryId(e,occ);
+  while(seenIds.has(id)){occ++;id=stableEntryId(e,occ);}
+  seenKey.set(k,occ+1);seenIds.add(id);
+  return {...e,id};
  });
 }
+export function newEntryId(seed=Date.now(),rand=Math.random){
+ return `c${seed}-${rand().toString(36).slice(2,10)}`; }
 export function mergeBackup(local,cloud){
  if(!cloud||typeof cloud!=='object')return local;
  if(!local||typeof local!=='object')return cloud;
@@ -455,16 +461,16 @@ export function stripLocalOnlyKeys(raw){
 export function toggleBulkSelect(selected,id){
  const s=[...new Set(selected||[])];
  return s.includes(id)?s.filter(x=>x!==id):[...s,id];}
-export function bulkDeleteEntries(entries,selectedIds){
+export function bulkDeleteEntries(entries,selectedIds,onlyDate=null){
  const sel=new Set(selectedIds||[]),kept=[],removed=[];
- (entries||[]).forEach((e,i)=>{if(sel.has(e.id))removed.push({entry:e,index:i});else kept.push(e)});
+ (entries||[]).forEach((e,i)=>{if(sel.has(e.id)&&(!onlyDate||e.date===onlyDate))removed.push({entry:e,index:i});else kept.push(e)});
  return {entries:kept,removed};}
 export function restoreBulkEntries(entries,removed){
  const out=[...(entries||[])];
  [...(removed||[])].sort((a,b)=>a.index-b.index)
   .forEach(({entry,index})=>out.splice(Math.min(index,out.length),0,entry));
  return out;}
-export function bulkChangeMeal(entries,selectedIds,meal,meals=['早餐','午餐','晚餐','加餐']){
+export function bulkChangeMeal(entries,selectedIds,meal,meals=['早餐','午餐','晚餐','加餐'],onlyDate=null){
  if(!meals.includes(meal))return entries||[];
  const sel=new Set(selectedIds||[]);
- return (entries||[]).map(e=>sel.has(e.id)?{...e,meal}:e);}
+ return (entries||[]).map(e=>sel.has(e.id)&&(!onlyDate||e.date===onlyDate)?{...e,meal}:e);}

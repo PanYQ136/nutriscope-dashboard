@@ -200,3 +200,7 @@ Pan 审定清单后按序做5项，每项2轮；不改营养算法/数据口径/
 8. 记录页日期切换只读查看：问题看昨天记录要改系统日期；范围选日期只读列表+复制到今日；验收不误改历史；不影响。
 9. 目标达成庆祝/里程碑：问题坚持无反馈；范围连续记录天数徽章本机；验收计数正确可关；不影响。
 10. 备份提醒：问题久未导出数据风险；范围距上次导出天数页面内提醒；验收可忽略/导出后重置；不影响。
+
+## 第13批（轮121-130，build274-283）数据完整性修复+B功能
+- 轮121 build274 唯一ID：ensureEntryIds 输出全唯一（首个已有 id 保留、缺 id 稳定生成、重复 id 重新分配登记 seen）；长按复制/复制昨天显式 C.newEntryId()；批量删除/改餐次传 onlyDate=today 仅作用选中今日条目，改餐次 toast 按去重后实际条数。新增3单测（重复去重、选1删1撤销精确、跨日期同 id 只影响选中、mergeBackup 不丢条目），48/48。before ensureEntryIds([src,{...src}]) 输出 x,x 选1删2；after 三条 id 互异选1删1。截图 r121before-b273-390-log.png。
+- 轮122 build275 键盘/长按边界：Esc 在 checkbox/按钮/批量条 select 也退出并回焦 #bulkToggle（文本输入保留自身 Esc）；pointerdown 长按排除 input/select/.bulk-check。CDP 实测 390 长按 checkbox 1s 条目 5→5 不复制，聚焦 checkbox 按 Esc 批量条隐藏、复选框0、焦点回 bulkToggle；320/1280 scrollW=视口。截图 r122b274-390-log.png。

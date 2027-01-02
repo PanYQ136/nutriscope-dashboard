@@ -506,3 +506,29 @@ test('iter200-111 bulk change meal only selected, invalid meal noop',()=>{
  assert.equal(out[0].meal,'晚餐');assert.equal(out[1].meal,'午餐');
  assert.equal(es[0].meal,'早餐'); // 不改原对象
  assert.equal(C.bulkChangeMeal(es,['1'],'夜宵'),es);});
+test('iter200-121 ensureEntryIds unique: dup ids reassigned, missing stable',()=>{
+ const src={id:'x',date:'2027-01-02',meal:'午餐',foodId:'rice',grams:200};
+ const out=C.ensureEntryIds([src,{...src},{...src}]);
+ assert.equal(out[0].id,'x');
+ assert.equal(new Set(out.map(e=>e.id)).size,3);
+ const miss=[{date:'2027-01-02',meal:'午餐',foodId:'rice',grams:200},
+             {date:'2027-01-02',meal:'午餐',foodId:'rice',grams:200}];
+ const a=C.ensureEntryIds(miss).map(e=>e.id),b=C.ensureEntryIds(miss).map(e=>e.id);
+ assert.deepEqual(a,b);assert.notEqual(a[0],a[1]); // 缺 id 稳定且互异
+ assert.notEqual(C.newEntryId(1,()=>0.1),C.newEntryId(1,()=>0.2));});
+test('iter200-121 bulk ops only selected today entry despite dup/cross-date ids',()=>{
+ const dup=C.ensureEntryIds([
+  {id:'x',date:'2027-01-02',meal:'午餐',foodId:'rice',grams:200},
+  {id:'x',date:'2027-01-02',meal:'午餐',foodId:'rice',grams:200},
+  {id:'x',date:'2027-01-01',meal:'午餐',foodId:'rice',grams:200}]);
+ const {entries,removed}=C.bulkDeleteEntries(dup,['x'],'2027-01-02');
+ assert.equal(removed.length,1);assert.equal(entries.length,2);
+ assert.deepEqual(C.restoreBulkEntries(entries,removed).map(e=>e.id),dup.map(e=>e.id));
+ const changed=C.bulkChangeMeal(dup,['x'],'晚餐',undefined,'2027-01-02');
+ assert.equal(changed[0].meal,'晚餐');
+ assert.equal(changed[1].meal,'午餐');assert.equal(changed[2].meal,'午餐');});
+test('iter200-121 mergeBackup keeps dup-id entries (no loss)',()=>{
+ const mk=()=>({id:'x',date:'2027-01-02',meal:'午餐',foodId:'rice',grams:200});
+ const m=C.mergeBackup({_updatedAt:1,entries:[mk(),mk()]},{_updatedAt:2,entries:[mk(),mk()]});
+ assert.equal(m.entries.length,2);
+ assert.equal(new Set(m.entries.map(e=>e.id)).size,2);});
