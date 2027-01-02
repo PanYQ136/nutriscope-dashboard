@@ -1,9 +1,9 @@
-import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js?v=181';
-import * as C from './calc.js?v=181';
-import {recognizeLocally,importTransformers} from './photo.js?v=181';
-import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=181';
-import {initSettings} from './settings.js?v=181';
-import {animateNumber,tweenValue,peekValue,resetValue,isAnimating,formatNum,easeOutQuart,reducedMotion,peekMetric,resetMetric,animateMetricCard,bindCountups,resetCountups} from './countup.js?v=181';
+import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js?v=191';
+import * as C from './calc.js?v=191';
+import {recognizeLocally,importTransformers} from './photo.js?v=191';
+import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=191';
+import {initSettings} from './settings.js?v=191';
+import {animateNumber,tweenValue,peekValue,resetValue,isAnimating,formatNum,easeOutQuart,reducedMotion,peekMetric,resetMetric,animateMetricCard,bindCountups,resetCountups} from './countup.js?v=191';
 const $=s=>document.querySelector(s);
 // canvas 图表字体与 CSS --font-display/--font-body 同一系统衬线栈（v114 字体统一）
 const FONT_STACK="Georgia,'Songti SC','STSong','Noto Serif SC',serif";
@@ -347,10 +347,10 @@ function render(){
  animateNumber(_sc,'score',x.score,{decimals:0}); // 450ms easeOutCubic，续接/不变不触发/reduced 直接终值
  if(_scoreChanged){_sc.classList.remove('pulse');void _sc.offsetWidth;_sc.classList.add('pulse');}
  const _scBox=_sc.closest('.score'),_band=x.score>=80?'good':x.score>=60?'mid':'low';
- if(_scBox){_scBox.dataset.band=_band;_scBox.style.setProperty('--score-color',_band==='good'?'var(--green)':_band==='mid'?'var(--gold)':'var(--imb-1)');}
+ if(_scBox){_scBox.dataset.band=_band;_scBox.style.setProperty('--score-color',_band==='good'?'var(--green)':_band==='mid'?'var(--gold-strong)':'var(--imb-1)');}
  $('#verdict').innerHTML=x.totals.kcal<1?'今日还没开始记录':remain>250?`还可摄入约 <span class="nowrap">${cu('verdictRemain',remain,0,0,true)} kcal</span>`:remain<-150?`今日已超出约 <span class="nowrap">${cu('verdictRemain',-remain,0,0,true)} kcal</span>`:'今日能量接近目标';
  const gaps=[];if(x.totals.protein<x.targets.proteinG*.8)gaps.push('蛋白质');if(x.totals.fiber<x.targets.fiber*.8)gaps.push('膳食纤维');if((x.cat.vegetable||0)<300)gaps.push('蔬菜');if(x.totals.calcium<x.targets.calcium*.75)gaps.push('钙');
- $('#verdictSub').innerHTML=(x.totals.sodium>x.targets.sodium?`钠已超 ${formatNum(x.targets.sodium,0,true)} mg 上限，下一餐清淡些。`:'')+(gaps.length?`优先补：${gaps.join('、')}。钠 ${cu('verdictSodium',x.totals.sodium,0,0,true)} mg，糖 ${cu('verdictSugar',x.totals.sugar)} g，GL ${cu('verdictGl',x.totals.gl)}。`:'主要缺口不明显，保持食物多样。');
+ $('#verdictSub').innerHTML=(x.totals.sodium>x.targets.sodium?`钠已超 <span class="nowrap">${formatNum(x.targets.sodium,0,true)} mg</span> 上限，下一餐清淡些。`:'')+(gaps.length?`优先补：${gaps.join('、')}。<span class="nowrap">钠 ${cu('verdictSodium',x.totals.sodium,0,0,true)} mg</span>，<span class="nowrap">糖 ${cu('verdictSugar',x.totals.sugar)} g</span>，<span class="nowrap">GL ${cu('verdictGl',x.totals.gl)}</span>。`:'主要缺口不明显，保持食物多样。'); // iter200-40 数值与单位不拆行
  syncNextAction(x,remain);
  const whtr=C.waistHeightRatio(x.p.waistCm,x.p.heightCm);
  const density=x.totals.grams?x.totals.kcal/x.totals.grams:0;
@@ -508,7 +508,7 @@ let _fullLoading=false;
 // 搜索框聚焦/输入或进入记录页时再加载，首屏更快可搜。
 function loadIndexDB(){
  if(dbState!=='loading')return Promise.resolve();
- return fetch('data/foods-index.json?v=181').then(r=>r.json()).then(list=>{
+ return fetch('data/foods-index.json?v=191').then(r=>r.json()).then(list=>{
   if(dbState==='loading'){mergeFoods(_twMap(list).map(f=>({...f,source:'台湾食品营养成分资料库'})));
    dbState='index';showFoodResults($('#foodSearch').value.trim().toLowerCase());render();}
  }).catch(()=>{if(dbState==='loading'){dbState='failed';showFoodResults();render();}});
@@ -795,7 +795,7 @@ function renderCustom(x){
 let targetOpen=lsGet('nutriscope-target-open')==='1';
 function syncTargetSummary(){
  const t=state.customTargets||{},s=$('#targetSummary');if(!s)return;
- s.textContent=`${formatNum(t.kcal||0,0)} kcal · 蛋白 ${formatNum(t.protein||0,0)} g · 纤维 ${formatNum(t.fiber||0,0)} g · 钙 ${formatNum(t.calcium||0,0)} mg · 铁 ${formatNum(t.iron||0,0)} mg · 维C ${formatNum(t.vitC||0,0)} mg`;
+ s.innerHTML=[`${formatNum(t.kcal||0,0)} kcal`,`蛋白 ${formatNum(t.protein||0,0)} g`,`纤维 ${formatNum(t.fiber||0,0)} g`,`钙 ${formatNum(t.calcium||0,0)} mg`,`铁 ${formatNum(t.iron||0,0)} mg`,`维C ${formatNum(t.vitC||0,0)} mg`].map(x=>`<span class="ts-item">${x}</span>`).join(' · '); // iter200-36 每项不拆，数值与单位不分离
 }
 function syncTargetUI(){
  const ed=$('#targetEditor'),btn=$('#targetToggle');if(!ed||!btn)return;
@@ -1149,8 +1149,9 @@ setTab(new URLSearchParams(location.search).get('tab')||lsGet('nutriscope-tab')|
 state.weights=state.weights||[];state.weightGoal=state.weightGoal||null;
 function drawWeight(prog=1){
  const c=$('#weightChart');if(!c||!c.clientWidth)return;const ctx=c.getContext('2d');
- c.width=c.clientWidth*2;c.height=360;ctx.scale(2,2);
- const w=c.clientWidth,h=180,data=[...state.weights].sort((a,b)=>a.date.localeCompare(b.date)).slice(-30);
+ const data=[...state.weights].sort((a,b)=>a.date.localeCompare(b.date)).slice(-30);
+ c.classList.toggle('is-empty',data.length<2); // iter200-34 空状态画布收矮，不留180px空白
+ const w=c.clientWidth,h=data.length<2?96:180;c.width=w*2;c.height=h*2;ctx.scale(2,2);
  const _cs=getComputedStyle(document.body),_ink=_cs.getPropertyValue('--ink').trim()||'#20241f',_mut=_cs.getPropertyValue('--muted').trim()||'#6b6f66',_line=_cs.getPropertyValue('--line').trim()||'#d8d0bd',_acc=_cs.getPropertyValue('--accent').trim()||'#b5502a',_grn=_cs.getPropertyValue('--green').trim()||'#4d6b4f';
  const _wkg=v=>formatNum(v,Number.isInteger(+v)?0:1);
  const _wtab=$('#weightTable');if(_wtab)_wtab.innerHTML='<caption>体重记录数据</caption><tr><th>日期</th><th>体重 kg</th></tr>'+data.map(d=>`<tr><td>${d.date}</td><td>${formatNum(d.kg,1)}</td></tr>`).join('');
@@ -1161,17 +1162,18 @@ function drawWeight(prog=1){
   else{_wn.innerHTML=`最新 <span class="cu-num" id="weightNow">${formatNum(peekValue('weightKg')??0,1)}</span> kg${state.weightGoal?` · 离目标 ${cu('weightDiff',Math.abs(_latest-state.weightGoal),1)} kg`:''}`;
    bindCountups(_wn);
    animateNumber($('#weightNow'),'weightKg',_latest,{decimals:1});}}
- if(data.length<2){ctx.fillStyle=_mut;ctx.font='13px '+FONT_STACK;ctx.fillText('记录至少 2 天后显示趋势线',44,30);return}
+ if(data.length<2){ctx.strokeStyle=_line;ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(8,62.5);ctx.lineTo(w-8,62.5);ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle=_mut;ctx.font='13px '+FONT_STACK;ctx.textAlign='center';ctx.fillText('记录至少 2 天后显示趋势线',w/2,44);ctx.textAlign='left';return}
  // v134 体重趋势补 Y 轴刻度（min/中位/max）+ 首尾日期 + 最新值高亮，kg 统一 1 位小数
  const ks=data.map(d=>d.kg),goal=state.weightGoal;
  let lo=Math.min(...ks,goal||1e9),hi=Math.max(...ks,goal||0);
  const pad=Math.max(0.5,(hi-lo)*0.15);lo-=pad;hi+=pad;
  const L=44,R=w-16,T=20,B=h-28,X=i=>L+i*(R-L)/(data.length-1),Y=v=>B-(v-lo)/(hi-lo)*(B-T);
- ctx.font='11px '+FONT_STACK;
+ ctx.font='12px '+FONT_STACK;
  [0,.5,1].forEach(f=>{const v=lo+(hi-lo)*f,y=Y(v);ctx.strokeStyle=_line;ctx.globalAlpha=f?.55:1;ctx.lineWidth=1;
   ctx.beginPath();ctx.moveTo(L,y+.5);ctx.lineTo(R,y+.5);ctx.stroke();ctx.globalAlpha=1;
   ctx.fillStyle=_mut;ctx.textAlign='right';ctx.fillText(formatNum(v,1),L-6,y+4);});
- ctx.textAlign='left';ctx.fillStyle=_mut;ctx.fillText('kg',2,12);
+ ctx.textAlign='left';ctx.fillStyle=_mut;ctx.fillText('kg',2,14);
  if(goal){ctx.strokeStyle=_acc;ctx.setLineDash([5,5]);ctx.lineWidth=1;ctx.beginPath();
   ctx.moveTo(L,Y(goal));ctx.lineTo(R,Y(goal));ctx.stroke();ctx.setLineDash([]);
   ctx.fillStyle=_acc;ctx.textAlign='right';ctx.fillText('目标 '+_wkg(goal),R,Y(goal)-5);ctx.textAlign='left';}
@@ -1179,11 +1181,11 @@ function drawWeight(prog=1){
  const _n=Math.max(2,Math.ceil(data.length*prog));data.slice(0,_n).forEach((d,i)=>i?ctx.lineTo(X(i),Y(d.kg)):ctx.moveTo(X(i),Y(d.kg)));ctx.stroke();
  data.forEach((d,i)=>{const last=i===data.length-1;ctx.fillStyle=last?_acc:_grn;ctx.beginPath();ctx.arc(X(i),Y(d.kg),last?4.5:3,0,7);ctx.fill();});
  // 首尾日期（底轴左右对齐，避免右侧被裁）
- ctx.fillStyle=_mut;ctx.font='11px '+FONT_STACK;ctx.textAlign='left';ctx.fillText(data[0].date.slice(5),L,h-8);
+ ctx.fillStyle=_mut;ctx.font='12px '+FONT_STACK;ctx.textAlign='left';ctx.fillText(data[0].date.slice(5),L,h-8);
  ctx.textAlign='right';ctx.fillText(data[data.length-1].date.slice(5),R,h-8);
  // 最新值高亮标签
  const lx=X(data.length-1),ly=Y(_latest);
- ctx.fillStyle=_acc;ctx.font='700 11px '+FONT_STACK;ctx.textAlign='right';ctx.fillText(_wkg(_latest)+' kg',lx-7,Math.min(B,Math.max(T+10,ly-7)));
+ ctx.fillStyle=_acc;ctx.font='700 12px '+FONT_STACK;ctx.textAlign='right';ctx.fillText(_wkg(_latest)+' kg',lx-7,Math.min(B,Math.max(T+10,ly-7)));
  ctx.textAlign='left';
 }
 var _last28=null;
@@ -1198,15 +1200,15 @@ function drawTrend28(data,x){
  const c=$('#trend28Chart');if(!c||!c.clientWidth||!data)return;
  const ctx=c.getContext('2d'),w=c.clientWidth,h=150;c.width=w*2;c.height=h*2;ctx.scale(2,2);
  const _cs=getComputedStyle(document.body),_acc=_cs.getPropertyValue('--accent').trim()||'#b5502a',_grn=_cs.getPropertyValue('--green').trim()||'#4d6b4f',_mut=_cs.getPropertyValue('--muted').trim()||'#6b6f66',_line=_cs.getPropertyValue('--line').trim()||'#d8d0bd';
- const max=Math.max(x.kcal,...data.map(d=>d.v),1)*1.15,L=8,R=w-8,T=14,B=h-18,ph=B-T,Y=v=>B-(v/max)*ph;
+ const max=Math.max(x.kcal,...data.map(d=>d.v),1)*1.15,L=8,R=w-8,T=14,B=h-20,ph=B-T,Y=v=>B-(v/max)*ph;
  const ty=Y(x.kcal);ctx.strokeStyle=_acc;ctx.setLineDash([4,4]);ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(L,ty);ctx.lineTo(R,ty);ctx.stroke();ctx.setLineDash([]);
- ctx.fillStyle=_mut;ctx.font='10px '+FONT_STACK;ctx.textAlign='right';ctx.fillText('目标 '+Math.round(x.kcal),R,ty-3);ctx.textAlign='left';
+ ctx.fillStyle=_mut;ctx.font='12px '+FONT_STACK;ctx.textAlign='right';ctx.fillText('目标 '+Math.round(x.kcal),R,ty-3);ctx.textAlign='left';
  const slot=(R-L)/data.length;
  data.forEach((d,i)=>{const px=L+i*slot+1,bw=Math.max(2,slot-2),bh=(d.v/max)*ph;
   if(d.v>=1){ctx.fillStyle=d.v>x.kcal*1.1?_acc:_grn;ctx.globalAlpha=d.v<1?0:0.85;
    ctx.beginPath();if(ctx.roundRect)ctx.roundRect(px,B-bh,bw,Math.max(1,bh),[2,2,0,0]);else ctx.rect(px,B-bh,bw,Math.max(1,bh));ctx.fill();}
   ctx.globalAlpha=1;ctx.strokeStyle=_line;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(px,B);ctx.lineTo(px,B+2);ctx.stroke();
-  if(i===0||i===data.length-1||i===13){ctx.fillStyle=_mut;ctx.font='10px '+FONT_STACK;ctx.textAlign='center';ctx.fillText(d.date.slice(5).replace('-','/'),px+bw/2,h-5);ctx.textAlign='left';}
+  if(i===0||i===data.length-1||i===13){ctx.fillStyle=_mut;ctx.font='12px '+FONT_STACK;ctx.textAlign='center';ctx.fillText(d.date.slice(5).replace('-','/'),px+bw/2,h-5);ctx.textAlign='left';}
  });
 }
 function renderWeightHistory(){

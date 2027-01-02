@@ -470,7 +470,8 @@ img,canvas,video{max-width:100%}
 .form-row label:has(input[type=checkbox]){display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}
 input[type=checkbox]{width:20px;height:20px;accent-color:var(--green)}
 /* 29 体重图与表单间距 */
-#weightChart{margin-top:var(--sp2)}
+#weightChart{margin-top:var(--sp2);width:100%;height:180px}
+#weightChart.is-empty{height:96px}
 /* 30 备份/同步按钮组层级：危险操作弱化 */
 #clearDemo{color:var(--accent);border-color:transparent}
 #clearDemo:hover{border-color:var(--accent)}
@@ -619,11 +620,11 @@ canvas{transition:opacity var(--dur) var(--ease)}
 /* 21 配色令牌补全：纸/墨/赭/绿/金 + 柔和底色，图表与状态统一取色 */
 :root{--paper:#f4efe4;--paper-2:#ece4d2;--ink:#20241f;--ink-2:#3c423a;--muted:#5d6157;
  --line:#d8d0bd;--line-strong:#b9ae92;--card:#fbf8f0;--accent:#b5502a;--accent-soft:rgba(181,80,42,.09);
- --green:#4d6b4f;--green-soft:rgba(77,107,79,.10);--gold:#b98a2f;--gold-soft:rgba(185,138,47,.12)}
+ --green:#4d6b4f;--green-soft:rgba(77,107,79,.10);--gold:#b98a2f;--gold-strong:#96700f;--gold-soft:rgba(185,138,47,.12)}
 /* 22 深色配色：暖炭而非纯黑，点缀色提亮保对比 */
 body.dark{--paper:#171a16;--paper-2:#1d211c;--ink:#ece7d9;--ink-2:#cfc9b8;--muted:#b3b7a8;
  --line:#3a3f36;--line-strong:#565d50;--card:#1f231e;--accent:#e08a5c;--accent-soft:rgba(224,138,92,.14);
- --green:#8fb493;--green-soft:rgba(143,180,147,.14);--gold:#d3a94f;--gold-soft:rgba(211,169,79,.14)}
+ --green:#8fb493;--green-soft:rgba(143,180,147,.14);--gold:#d3a94f;--gold-strong:#d3a94f;--gold-soft:rgba(211,169,79,.14)}
 /* 23 图表色由 JS 读令牌（见 app.js），图例色块改小方章 */
 #macroLegend i{font-style:normal;font-size:12px;vertical-align:1px}
 /* 24 环图分段留纸色缝（JS 描边），图例行距呼吸 */
@@ -955,7 +956,7 @@ body{overscroll-behavior-y:none}
 [data-module="charts"] .panel{min-width:0}
 .module.closed .module-body{pointer-events:none}
 /* 触摸目标补到 ≥40px */
-.collapse-btn{width:40px;height:40px}
+.collapse-btn{width:40px;height:40px;min-height:40px;padding:0} /* iter200-31 正方形：收起旋转-90°时高44曾变宽44致+2px溢出 */
 .brand-card button{min-height:40px;padding:6px 10px}
 .entries [data-del]{min-height:40px}
 .gram-presets button{min-height:40px}
@@ -1040,6 +1041,7 @@ label:has(input[type=checkbox]){display:flex;align-items:center;gap:10px;min-hei
  .top .kicker{display:none}
  h1{font-size:24px}
  #todayLabel{font-size:12px;text-align:right;white-space:normal;line-height:1.4}
+ @media(max-width:360px){.top{gap:8px}h1{font-size:21px;white-space:nowrap}#todayLabel{white-space:nowrap}} /* iter200-38 320页眉品牌/日期各单行 */
  main{padding:14px 14px calc(132px + env(safe-area-inset-bottom))}
  body{padding-bottom:0}
  .panel{padding:16px 14px;margin:0 0 14px}
@@ -1171,7 +1173,7 @@ html{scrollbar-width:none}
 html{background-color:#f4efe4;color-scheme:light}
 html.dark{--paper:#171a16;--paper-2:#1d211c;--ink:#ece7d9;--ink-2:#cfc9b8;--muted:#b3b7a8;
  --line:#3a3f36;--line-strong:#565d50;--card:#1f231e;--accent:#e08a5c;--accent-soft:rgba(224,138,92,.14);
- --green:#8fb493;--green-soft:rgba(143,180,147,.14);--gold:#d3a94f;--gold-soft:rgba(211,169,79,.14);
+ --green:#8fb493;--green-soft:rgba(143,180,147,.14);--gold:#d3a94f;--gold-strong:#d3a94f;--gold-soft:rgba(211,169,79,.14);
  background-color:#171a16;color-scheme:dark}
 body{background-color:var(--paper);min-height:100dvh}
 html.dark body{background-color:#171a16;color:#ece7d9}
@@ -1512,6 +1514,7 @@ h1 .brand-name{font-size:1.1em;letter-spacing:.08em;color:var(--ink)}
 #macroLegend li{display:flex;flex-direction:column;align-items:flex-start;white-space:nowrap}
 #macroLegend .imbalance{font-size:12px;line-height:18px;margin-left:0}
 .macro-main{display:block;height:22px;line-height:22px;white-space:nowrap}
+@media(max-width:420px){.macro-main{height:auto;min-height:22px;white-space:normal;text-wrap:balance}} /* iter200-37 图例小屏均衡换行，AMDR不硬撑出容器 */
 .macro-imb-row{display:block;height:18px;line-height:18px;margin-top:2px;white-space:nowrap;overflow:hidden}
 /* 点号 span 必须行内（.metric span 的 block 规则会把「· 偏高」拆到下一行被裁） */
 .imb-dot,#todayModules .metric .imb-dot{display:inline}
@@ -1732,6 +1735,7 @@ body.reorder-active{user-select:none;-webkit-user-select:none;touch-action:none}
 .demo-banner{flex-wrap:nowrap;gap:6px;align-items:center;min-height:0;padding:4px 8px 4px 10px;margin-bottom:10px;font-size:12px;line-height:1.4;border-radius:6px}
 .demo-banner .demo-dot{width:6px;height:6px;border-radius:50%;background:var(--accent);flex:none}
 .demo-banner .demo-text{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink-2)}
+@media(max-width:420px){.demo-banner .demo-text{white-space:normal;line-height:1.35}} /* iter200-35 小屏演示说明完整显示，不省略号截断 */
 .demo-banner .demo-actions{display:flex;gap:4px;flex:none}
 .demo-banner .small-btn{min-height:40px;padding:6px 10px;font-size:12px;line-height:1.3;border-radius:999px;white-space:nowrap}
 /* 3 今日 hero：更紧凑 + 评分语义色（≥80 绿 / 60–79 金 / <60 红） */
@@ -1742,6 +1746,7 @@ body.reorder-active{user-select:none;-webkit-user-select:none;touch-action:none}
  section.hero.module{gap:8px;align-items:center} /* iter200-21 选择器须压过 section.hero.module 的 gap:18px，否则行动条被评分列挤出孤行 */
  .hero h2{font-size:clamp(19px,5.2vw,24px);line-height:1.3;white-space:normal;letter-spacing:0;margin:4px 0}
  .hero h2 .nowrap{white-space:nowrap}
+.nowrap{white-space:nowrap}
  .score{min-width:88px;padding-left:8px;border-left:1px solid var(--line)}
  .score strong{font-size:38px;padding-bottom:6px;line-height:1}
  .score strong::after{width:26px;height:2px}
@@ -1873,7 +1878,8 @@ body.reorder-active{user-select:none;-webkit-user-select:none;touch-action:none}
 .food-default-hint{margin:2px 0 6px!important;line-height:1.45}
 /* 2 食谱页：目标默认折叠成一行摘要；搭配可去掉/换一项；周菜单可换一道 */
 .target-summary-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;margin:4px 0 8px;border:1px solid var(--line);border-radius:10px;background:var(--paper-2)}
-.target-summary{min-width:0;font-size:12.5px;line-height:1.5;color:var(--ink-2);overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.target-summary{min-width:0;font-size:12.5px;line-height:1.5;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.target-summary .ts-item{white-space:nowrap}
 .target-summary-row .small-btn{flex:none;min-height:32px;padding:3px 12px;font-size:12px;border-radius:999px;white-space:nowrap}
 .target-editor[hidden]{display:none!important}
 .menu-chip{align-items:center;padding:2px 2px 2px 10px;min-height:44px;flex:0 1 auto;max-width:100%;flex-wrap:nowrap} /* iter200-10返修 fit-content流式，超长名才占满行 */

@@ -52,3 +52,17 @@
 - 轮29 build180：自定义日期390布局。before 起止输入各131px、右缘306、右侧死区70px；after flex均分各166px、右缘376（桌面 max-width220 防拉满），320 仍各131px（日期控件 min-content 下限）右缘306不溢。
 - 轮30 build181：热力图 none 格对比（审计36）。before opacity:.75 浅色日期字有效对比3.44:1（深5.68）；after 去该 opacity（基类.92 仍在）浅4.97:1、深7.78:1，空缺感由虚线框+透明底承担。
 不足：折叠+2px 溢出未修；320 自定义日期输入仍131px、说明文字两行；空记录 li 高度未降。第4批方向：折叠按钮+2px、演示条省略信息（30）、目标摘要断点（23）、食谱覆盖度贴Dock（22）、日期行基线（29）、失衡同色重复（34）、条形图基线（53）、宏量图例换行（54）、体重趋势空状态（55）、hero mg断行（17）。
+
+## 第4批（轮31-40，build182-191）
+证据截图 ~/workspace/nutriscope-shots/iter200/r{31-40}b{182-191}-{390,1280}{,dark}-{today,log,recipes,mine}.png（160张）。每轮 npm test 36/36、390/320 元素级溢出断言全页 n=0（轮31起清零）、无 pageerror。补丁合并现有规则。
+- 轮31 build182：折叠按钮+2px清零。根因收起旋转-90°、按钮高44（button min-height）变宽44。before 390/320/1280 panel-head/module-tagrow scrollWidth=clientWidth+2（today n=4、log n=1）；after .collapse-btn 正方形40x40+min-height40+padding0，四页390/320溢出 n=0。
+- 轮32 build183：体重图轴标签 11→12px（刻度/kg/日期/最新值），kg 基线 y12→14 防顶裁。before canvas 11px 低于全站12px下限；after 12px。
+- 轮33 build184：28天趋势图标签 10→12px（目标/日期），底轴 B=h-18→h-20 给12px日期留基线。before 10px；after 12px。
+- 轮34 build185：体重空状态。before canvas 高180、提示左上44,30、大片空白；after is-empty 高96、提示居中+虚线基线，有数据自动恢复180。
+- 轮35 build186：演示条小屏完整信息。before 320 demo-text 宽144 nowrap 省略号截断「不动真实记录」；after ≤420 允许换行，320 文本高17→32 两行完整、条高50不变。
+- 轮36 build187：目标摘要按项不拆。before overflow-wrap:anywhere 数值与单位可分离（390摘要246x38、320 176x56）；after 每项 .ts-item nowrap、去掉 anywhere，断点只落在「·」间。
+- 轮37 build188：宏量图例小屏换行。before .macro-main nowrap 高22、390宽260/320同宽硬撑；after ≤420 height auto+balance 换行，320 行高22→23（实测含行距），不溢出。
+- 轮38 build189：320页眉。before h1 130x56 两行、日期148x34 两行、页眉高81；after ≤360 h1 21px nowrap 123x26、日期149x17单行、页眉高64。390/1280不变。
+- 轮39 build190：评分金色对比。before 浅色 --gold #b98a2f 对 paper 2.72:1（大字需≥3）；after 新增 --gold-strong #96700f 对 paper 3.96:1、深色 #d3a94f 不变，图表金色不动。
+- 轮40 build191：hero 结论数值单位不拆。before 「钠 316 mg」等可在数值/单位间断行（320 verdictSub 196x72 三行）；after 钠/糖/GL 各包 .nowrap，断点只落在标点处。
+不足：320 hero 结论仍三行（宽度所限）；演示条320两行文本；图例320行高微增。第5批方向：失衡同色重复强调（34）、食谱覆盖度贴Dock（22）、目标摘要卡断点（23）、桌面营养素数值列右距（44）、食谱卡片桌面列宽（46）、记录页桌面双列断点（47）、设置页桌面最大宽（48）、首次指引小屏高度（50）、长按/欢迎一致性（51）、周期按钮高度（13）。
