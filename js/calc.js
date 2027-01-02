@@ -479,6 +479,39 @@ export function bulkChangeMeal(entries,selectedIds,meal,meals=['早餐','午餐'
  if(!meals.includes(meal))return entries||[];
  const sel=new Set(selectedIds||[]);
  return (entries||[]).map(e=>sel.has(e.id)&&(!onlyDate||e.date===onlyDate)?{...e,meal}:e);}
+// iter200-161 批量倍率改克数：只改选中（onlyDate 限定今日）条目的 grams，
+// 倍率 0.1–10、结果 clamp 1–5000 保留 1 位；餐次/日期/id 不动；非法倍率/无命中 no-op。
+// changed 记录原值供撤销精确恢复（按 id+date 匹配，跨日期同 id 不误伤）。
+export function bulkScaleGrams(entries,selectedIds,factor,onlyDate=null){
+ const f=+factor;
+ if(!Number.isFinite(f)||f<0.1||f>10)return {entries:entries||[],changed:[]};
+ const sel=new Set(selectedIds||[]),changed=[];
+ const out=(entries||[]).map(e=>{
+  if(!sel.has(e.id)||(onlyDate&&e.date!==onlyDate))return e;
+  const grams=Math.min(5000,Math.max(1,Math.round((+e.grams||0)*f*10)/10));
+  changed.push({id:e.id,date:e.date,from:e.grams,to:grams});
+  return {...e,grams};});
+ return changed.length?{entries:out,changed}:{entries:entries||[],changed:[]};}
+export function restoreBulkGrams(entries,changed){
+ const byKey=new Map((changed||[]).map(c=>[c.id+'|'+c.date,c.from]));
+ if(!byKey.size)return entries||[];
+ return (entries||[]).map(e=>byKey.has(e.id+'|'+e.date)?{...e,grams:byKey.get(e.id+'|'+e.date)}:e);}
+
+// ===== iter200-163 体重记录纯函数：改/删单条 + 当前体重同步（不改趋势口径）=====
+// kg 30–250 保留 1 位；非法/无此日期 no-op 返回原数组；同步取最新一条，
+// 无记录时保持原 profile 体重不变（fallback）。
+export function editWeightRecord(weights,date,kg){
+ const v=Math.round(+kg*10)/10;
+ if(!date||!Number.isFinite(v)||v<30||v>250)return weights||[];
+ if(!(weights||[]).some(w=>w.date===date))return weights||[];
+ return weights.map(w=>w.date===date?{...w,kg:v}:w);}
+export function deleteWeightRecord(weights,date){
+ if(!(weights||[]).some(w=>w.date===date))return weights||[];
+ return weights.filter(w=>w.date!==date);}
+export function latestWeightKg(weights,fallback=null){
+ const ws=[...(weights||[])].filter(w=>w&&w.date&&Number.isFinite(+w.kg))
+  .sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+ return ws.length?+ws.at(-1).kg:fallback;}
 
 // ===== iter200-123 单条编辑纯函数：改克数/餐次，非法 no-op 不改原对象 =====
 export function editEntry(entries,id,patch={},meals=['早餐','午餐','晚餐','加餐']){
@@ -497,6 +530,13 @@ export function pinFirst(list,pins){
 export function togglePin(pins,id,cap=20){
  const p=[...new Set(pins||[])];
  return p.includes(id)?p.filter(v=>v!==id):[id,...p].slice(0,cap);}
+// iter200-167 常吃快捷栏排序：置顶顺序 > 收藏 > 最近，去重、过滤失效、上限 6
+export function quickFoodIds({pins=[],favorites=[],recent=[],exists=()=>true,limit=6}={}){
+ const out=[];
+ for(const id of [...(pins||[]),...(favorites||[]),...(recent||[])]){
+  if(out.length>=limit)break;
+  if(id&&!out.includes(id)&&exists(id))out.push(id);}
+ return out;}
 
 // ===== iter200-127 购物清单类别分组纯函数：固定组序，空组不出现，组内保序 =====
 export const SHOP_GROUP_ORDER=['vegetable','fruit','protein','dairy','grain','fat','drink','other'];
@@ -540,6 +580,25 @@ export function localDataOverview({entries=[],favorites=[],pins=[],weights=[],st
   pins:Array.isArray(pins)?pins.length:0,
   weights:Array.isArray(weights)?weights.length:0,
   storageKb:Math.round(Math.max(0,+storageBytes||0)/102.4)/10};}
+
+// ===== iter200-165 饮食摘要文本 formatter：查看日非演示条目，合计由调用方传入现有口径 =====
+// entries: [{meal,name,grams,demo}]；totals: {kcal,protein,carbs,fat}（非演示合计）；
+// waterMl 仅今天传入（null 不显示）。筛选不影响：调用方传全天条目。
+export function formatDaySummary({date='',entries=[],totals={},waterMl=null}={}){
+ const real=(entries||[]).filter(e=>e&&!e.demo);
+ const g=v=>{const n=Math.round((+v||0)*10)/10;return Number.isInteger(n)?String(n):n.toFixed(1)};
+ const lines=[`食衡饮食摘要 ${date}`];
+ const meals=['早餐','午餐','晚餐','加餐',
+  ...new Set(real.map(e=>e.meal).filter(m=>m&&!['早餐','午餐','晚餐','加餐'].includes(m)))];
+ let any=false;
+ meals.forEach(m=>{
+  const items=real.filter(e=>(e.meal||'加餐')===m);
+  if(!items.length)return;any=true;
+  lines.push(`${m}：${items.map(e=>`${e.name} ${g(e.grams)}g`).join('、')}`);});
+ if(!any)lines.push('暂无记录');
+ lines.push(`总计：${Math.round(+totals.kcal||0)} kcal · 蛋白 ${g(totals.protein)}g · 碳水 ${g(totals.carbs)}g · 脂肪 ${g(totals.fat)}g`);
+ if(waterMl!=null&&Number.isFinite(+waterMl))lines.push(`饮水：${Math.round(+waterMl)} mL`);
+ return lines.join('\n');}
 
 // ===== iter200-146 食物份量上次记忆纯函数：本机 id->克数，上限200，非法丢弃 =====
 export function sanitizePortionMemory(raw,cap=200){

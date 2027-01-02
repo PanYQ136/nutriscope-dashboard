@@ -611,3 +611,60 @@ test('iter200-146 portion memory sanitize/remember/last, cap200',()=>{
  assert.deepEqual(C.rememberPortion({a:100},'a',0),{a:100});
  const big={};for(let i=0;i<205;i++)big['f'+i]=100;
  assert.equal(Object.keys(C.sanitizePortionMemory(big)).length,200);});
+
+test('iter200-161 bulkScaleGrams selected-only, clamp, invalid noop, undo',()=>{
+ const es=[{id:'1',date:'2027-01-02',meal:'午餐',grams:200},
+  {id:'2',date:'2027-01-02',meal:'晚餐',grams:33.3},
+  {id:'1',date:'2027-01-01',meal:'午餐',grams:200},
+  {id:'3',date:'2027-01-02',meal:'早餐',grams:4000}];
+ const {entries,changed}=C.bulkScaleGrams(es,['1','2','3'],1.5,'2027-01-02');
+ assert.equal(changed.length,3);
+ assert.equal(entries[0].grams,300);assert.equal(entries[0].meal,'午餐');assert.equal(entries[0].id,'1');
+ assert.equal(entries[1].grams,49.9); // 33.3*1.5 浮点 49.9499…→49.9 保留1位
+ assert.equal(entries[2],es[2]); // 跨日期同 id 不动
+ assert.equal(entries[3].grams,5000); // clamp 上限
+ assert.equal(es[0].grams,200); // 不改原对象
+ const back=C.restoreBulkGrams(entries,changed);
+ assert.deepEqual(back.map(e=>e.grams),[200,33.3,200,4000]);
+ assert.equal(C.bulkScaleGrams(es,['1'],0.05,'2027-01-02').entries,es); // 非法倍率 no-op
+ assert.equal(C.bulkScaleGrams(es,['1'],11,'2027-01-02').entries,es);
+ assert.equal(C.bulkScaleGrams(es,['1'],'x','2027-01-02').entries,es);
+ assert.equal(C.bulkScaleGrams(es,[],2,'2027-01-02').entries,es); // 无选中 no-op
+ assert.equal(C.bulkScaleGrams(es,['9'],2,'2027-01-02').changed.length,0);
+ const small=C.bulkScaleGrams([{id:'a',date:'2027-01-02',grams:3}],['a'],0.1,'2027-01-02');
+ assert.equal(small.entries[0].grams,1);}); // clamp 下限
+
+test('iter200-163 weight edit/delete/latest sync helpers',()=>{
+ const ws=[{date:'2027-01-01',kg:70},{date:'2027-01-02',kg:69.5}];
+ const ed=C.editWeightRecord(ws,'2027-01-02',68.26);
+ assert.equal(ed[1].kg,68.3);assert.equal(ws[1].kg,69.5); // 保留1位、不改原对象
+ assert.equal(C.editWeightRecord(ws,'2027-01-02',20),ws); // 非法 no-op
+ assert.equal(C.editWeightRecord(ws,'2027-01-02',300),ws);
+ assert.equal(C.editWeightRecord(ws,'2026-12-31',68),ws); // 无此日期 no-op
+ assert.equal(C.latestWeightKg(ed,70),68.3); // 同步取最新一条
+ assert.equal(C.latestWeightKg(C.editWeightRecord(ws,'2027-01-01',65),70),69.5); // 改旧记录不改当前
+ const del=C.deleteWeightRecord(ws,'2027-01-02');
+ assert.deepEqual(del,[{date:'2027-01-01',kg:70}]);
+ assert.equal(C.latestWeightKg(del,69.5),70); // 删最新回退上一条
+ assert.equal(C.latestWeightKg([],69.5),69.5); // 无记录不变
+ assert.equal(C.deleteWeightRecord(ws,'2026-12-31'),ws);});
+
+test('iter200-165 formatDaySummary meals/totals/water, demo excluded',()=>{
+ const s=C.formatDaySummary({date:'2027-01-02',
+  entries:[{meal:'午餐',name:'米饭',grams:200},{meal:'早餐',name:'鸡蛋',grams:50.5},
+   {meal:'午餐',name:'演示菜',grams:100,demo:true},{meal:'加餐',name:'苹果',grams:150}],
+  totals:{kcal:866.4,protein:40.26,carbs:110,fat:20.04},waterMl:750});
+ assert.equal(s,['食衡饮食摘要 2027-01-02','早餐：鸡蛋 50.5g','午餐：米饭 200g',
+  '加餐：苹果 150g','总计：866 kcal · 蛋白 40.3g · 碳水 110g · 脂肪 20g','饮水：750 mL'].join('\n'));
+ const h=C.formatDaySummary({date:'2027-01-01',entries:[],totals:{}});
+ assert.equal(h,'食衡饮食摘要 2027-01-01\n暂无记录\n总计：0 kcal · 蛋白 0g · 碳水 0g · 脂肪 0g'); // 历史不带饮水
+ const d=C.formatDaySummary({date:'2027-01-01',entries:[{meal:'演示',name:'x',grams:1,demo:true}],totals:{kcal:0}});
+ assert.ok(d.includes('暂无记录')&&!d.includes('演示'));});
+
+test('iter200-167 quickFoodIds pin>fav>recent dedupe/filter/cap6',()=>{
+ const alive=new Set(['a','b','c','d','e','f','g','h']);
+ const ids=C.quickFoodIds({pins:['c','gone','a'],favorites:['a','b'],
+  recent:['b','d','e','f','g','h'],exists:id=>alive.has(id)});
+ assert.deepEqual(ids,['c','a','b','d','e','f']); // 置顶序、失效跳过、去重、上限6
+ assert.deepEqual(C.quickFoodIds({}),[]);
+ assert.deepEqual(C.quickFoodIds({pins:['x'],exists:()=>false}),[]);});

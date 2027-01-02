@@ -263,3 +263,17 @@ Pan 审定清单后按序做5项，每项2轮；不改营养算法/数据口径/
 - 轮159 build313 设置搜索收尾：无匹配空态+清空恢复；Esc 只清搜索不连带退出设置页；命中折叠区（details.fold）自动展开、清空还原。实测搜 Gist 展开云同步、Esc 后停留设置页6组恢复。
 - 轮160 build314 终检：四页×390/320/1280×深浅 scrollW=视口、最小字12、无 pageerror，docs 更新。
 不足：食物详情展开态不持久化（刷新收起）；设置搜索不记忆关键词；饮水撤销只能按整杯减、不能自定义减量。
+
+## 第17批（轮161-170，build315-324）批量倍率/体重管理/饮食摘要/常吃快捷栏
+验收：390/320/1280（含深色）四页 scrollW=视口、最小可见字12px、无 pageerror、触控≥40、npm test 61/61（原57+新4）。截图 ~/workspace/nutriscope-shots/iter200/r{161..170}b324-*.png。营养算法/数据口径未动，ZHIPU 未改。未推送（父 agent 推送）。
+- 轮161 build315 批量倍率纯函数：bulkScaleGrams/restoreBulkGrams 入 calc.js（倍率0.1–10、clamp1–5000保留1位、只改选中且 onlyDate 限定今日、餐次/日期/id 不动、非法/无选中 no-op、changed 记原值按 id+date 撤销）+1单测。
+- 轮162 build316 批量条倍率 UI：×0.5/×0.75/×1.5/×2 预设 + 自定义0.1–10 输入（Enter 应用），历史只读守卫，toast 报实际条数带撤销恢复原克数，通用 showUndoToast 抽出共用；实测选2条×1.5→300/180g、撤销回200/120、自定义0.05 被拒、Enter×0.5→100/60，390/320 控件高≥40 无溢出。
+- 轮163 build317 体重 helper+内联修改：editWeightRecord/deleteWeightRecord/latestWeightKg 纯函数（30–250保留1位、非法 no-op、无记录同步不变）+1单测；体重列表单条「修改」内联输入保存/取消（Enter 保存、Esc 取消回焦）、保存可撤销。
+- 轮164 build318 体重删除+同步：删除 confirm（带日期/kg）可撤销；修改/删除后 profile.weightKg 同步最新一条（删最新回退上一条、无记录不变、改旧记录不改当前），输入框同步。实测改今日69.2同步、撤销回70、删今日同步70.5、撤销恢复。
+- 轮165 build319 饮食摘要 formatter：formatDaySummary 纯函数（日期、各餐食物+克数、总 kcal/蛋白/碳水/脂肪、waterMl 仅今天传、演示条目排除、空日暂无记录）+1单测。
+- 轮166 build320 复制摘要 UI：条目区「复制摘要」今日/历史可用，复制查看日非演示全天（筛选不影响、合计按非演示现有 scaleFood/sumEntries 口径、今天附饮水），clipboard 失败 textarea 兜底+toast。实测今日4条含饮水750mL、筛选米饭仍全天、昨日摘要无饮水无演示。
+- 轮167 build321 常吃排序纯函数：quickFoodIds（置顶顺序>收藏>最近、去重、exists 过滤失效、上限6）+1单测。
+- 轮168 build322 常吃快捷栏：记录搜索区顶部6 chip（无项不显示、aria-pressed/label、390/320换行），点选复用 selectFood 选中+份量记忆回填并滚动/聚焦克数，不自动加入。实测置顶鸡胸>收藏鸡蛋/苹果>最近米饭/牛奶，点米饭回填260g 条目数不变。
+- 轮169 build323 终检修复：摘要 textarea 兜底补 focus+setSelectionRange（iOS/旧浏览器选区）；CDP 全流程复验。
+- 轮170 build324 终检：四页×390/320/1280×深浅 scrollW=视口、最小字12、无 pageerror，docs 更新。
+不足：批量倍率应用后保留勾选（可连续缩放，撤销只回退最近一次）；摘要合计宏量保留1位与卡面0位显示略有差异（同一 sumEntries 口径）；常吃「最近」按真实记录最后出现顺序，不计频次；headless 下 clipboard 兜底 execCommand 返回失败时 toast 如实报失败（真机手势下通常成功）。
