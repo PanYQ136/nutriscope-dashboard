@@ -250,3 +250,16 @@ Pan 审定清单后按序做5项，每项2轮；不改营养算法/数据口径/
 
 ## build305 热修：失衡瘦金与数据衬线恢复
 用户反馈 v145 后失衡瘦金与部分数据衬线丢失。恢复 `.imbalance/.imb-line` XuanheShoujin 400（保留 .2px 描边，子集 cmap 19 字齐全）；审计补齐 .metric-sub/.pct/.bar-pct-name/.bar-val/.en-grams/#entrySummary/.mine-summary-item>b/.rc-metric b/.weight-history li b/.shop-grams/.target-summary/.fh-meta/.ing-chip>span/.rc-extra/.day-log-list b/.cu-num/.unit/热力图日期为 var(--font-num)+tabular/lining；正文标签按钮保持无衬线。390/1280 深浅截图与 computed fontFamily 断言见验收；营养算法/口径未动，ZHIPU 未改。
+
+## 第16批（轮152-160，build306-314）B功能：历史复制整天/饮水撤销/购物只看未勾/食物详情/设置搜索
+验收：390/320/1280（含深色）四页 scrollW=视口、最小可见字12px、无 pageerror、npm test 57/57（原56+新1）。截图 ~/workspace/nutriscope-shots/iter200/r{152before,152,153,154,155,156,157,158,159,160}*.png。营养算法/数据口径未动，ZHIPU 未改。注：轮159 首次补丁锚点未对上空 bump 一次（build313），修正后同 build 落地，终版 build314 轮序不变。
+- 轮152 build306 历史复制整天纯函数：copyDayToDate 入 calc.js（只取该日非演示、复用 copyEntriesToDate 新 id 不带 demo、只追加不改历史）+1单测；历史只读日期条新增「复制整天到今日（N 条）」按钮，空/全演示禁用并在 title 与日期说明给原因。实测昨日3条可用、全演示日禁用。
+- 轮153 build307 复制接线：点击只追加到今天、展开目标餐次、toast 报条数带撤销（按新 id 精确移除），停留在历史只读页；实测今日2→5、历史3不变、撤销回2、再复制再加一份，320 无溢出。
+- 轮154 build308 饮水撤销：饮水卡内「−1 杯（−N mL）」按钮 stopPropagation 不触发加水、最低0（0 时禁用）、toast 报减少量与今日总量、跨日归零提示；键盘可聚焦，卡片键盘加水不被按钮连带。实测500→250→0禁用→点卡+250。
+- 轮155 build309 购物只看未勾：切换钮 aria-pressed，只隐藏已勾行（全勾组头一并隐藏），组/总进度仍按全部、复制文本仍含全部☑/☐；换一道/重新生成一周重置筛选与勾选。实测19项勾2隐藏2、进度2/19、复制☑2。
+- 轮156 build310 食物详情展开：搜索行「详情」按钮（不嵌套、aria-expanded/controls、触控44px），展开每100g已有字段（能量/蛋白/碳水/脂肪/纤维/糖/钠/钙/铁/维C/钾/GI，缺失不显示）+类别/份量/别名/来源/FDC，不新增计算。
+- 轮157 build311 详情键盘与多开：多行可同时展开互不冲突、展开态重渲染保留；Esc 收起当前行并回焦详情钮；修详情钮高度被后置 fh-quick 40px 规则覆盖（特异性合并，实测44px）。
+- 轮158 build312 设置搜索：设置页顶部搜索框按标题/说明/按钮/输入框 aria-label 与 placeholder 过滤分组与行（组标题命中整组显示、小标题作上下文保留），只切 hidden 不重建 DOM，焦点不丢、控件可交互，aria-live 报「找到 X 组 · Y 项」。实测搜杯量剩1组、改杯量300成功。
+- 轮159 build313 设置搜索收尾：无匹配空态+清空恢复；Esc 只清搜索不连带退出设置页；命中折叠区（details.fold）自动展开、清空还原。实测搜 Gist 展开云同步、Esc 后停留设置页6组恢复。
+- 轮160 build314 终检：四页×390/320/1280×深浅 scrollW=视口、最小字12、无 pageerror，docs 更新。
+不足：食物详情展开态不持久化（刷新收起）；设置搜索不记忆关键词；饮水撤销只能按整杯减、不能自定义减量。

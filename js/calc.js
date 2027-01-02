@@ -436,6 +436,11 @@ export function sanitizeMealTemplates(raw,meals=['早餐','午餐','晚餐','加
 export function copyEntriesToDate(src,date,seed=Date.now(),rand=Math.random){
  return (Array.isArray(src)?src:[]).map((e,i)=>({foodId:e.foodId,grams:e.grams,meal:e.meal,date,
   id:`c${seed}-${i}-${rand().toString(36).slice(2,8)}`}));}
+// iter200-152 历史整天复制到今日：只取该日非演示条目，复用 copyEntriesToDate
+// 生成新 id、不带 demo，只追加到目标日，不改历史；空/全演示返回空数组由 UI 禁用给原因
+export function copyDayToDate(entries,fromDate,toDate,seed=Date.now(),rand=Math.random){
+ const src=(Array.isArray(entries)?entries:[]).filter(e=>e&&e.date===fromDate&&!e.demo);
+ return copyEntriesToDate(src,toDate,seed,rand);}
 // CSV 行与 JSON 同源：同一 entries 数组，行数=条数+表头；scaled(e) 给名称与营养
 export function buildExportCsv(entries,scaled){
  const rows=[['日期','餐次','食物','克数','热量kcal','蛋白质g','碳水g','脂肪g','纤维g','钠mg']];

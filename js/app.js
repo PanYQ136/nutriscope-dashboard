@@ -1,9 +1,9 @@
-import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js?v=305';
-import * as C from './calc.js?v=305';
-import {recognizeLocally,importTransformers} from './photo.js?v=305';
-import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=305';
-import {initSettings} from './settings.js?v=305';
-import {animateNumber,tweenValue,peekValue,resetValue,isAnimating,formatNum,easeOutQuart,reducedMotion,peekMetric,resetMetric,animateMetricCard,bindCountups,resetCountups} from './countup.js?v=305';
+import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js?v=314';
+import * as C from './calc.js?v=314';
+import {recognizeLocally,importTransformers} from './photo.js?v=314';
+import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=314';
+import {initSettings} from './settings.js?v=314';
+import {animateNumber,tweenValue,peekValue,resetValue,isAnimating,formatNum,easeOutQuart,reducedMotion,peekMetric,resetMetric,animateMetricCard,bindCountups,resetCountups} from './countup.js?v=314';
 const $=s=>document.querySelector(s);
 // canvas 图表字体与 CSS --font-display/--font-body 同一系统衬线栈（v114 字体统一）
 const FONT_STACK="Georgia,'Songti SC','STSong','Noto Serif SC',serif";
@@ -128,6 +128,7 @@ function rememberCustom(food){if(!food||!food.id)return;
  if(state.customFoods.length>CUSTOM_CAP)state.customFoods.splice(0,state.customFoods.length-CUSTOM_CAP);}
 let dbState='loading';
 let _foodCat='all';
+const _foodDetailOpen=new Set(); // iter200-156 食物详情展开态（多开互不冲突，重渲染保留）
 const mealCollapsed=()=>{try{const o=JSON.parse(lsGet('nutriscope-meal-collapsed-v1')||'{}');return o&&typeof o==='object'?o:{}}catch{return{}}}; // iter200-138 餐次折叠本机记忆 // iter200-136 搜索类别筛选
 const logReadonly=()=>!!_logDate&&_logDate!==today; // iter200-141 历史只读写入守卫（隐藏入口之外再防程序触发）
 function expandMeal(meal){const o=mealCollapsed();if(!o[meal])return false;delete o[meal];lsSet('nutriscope-meal-collapsed-v1',JSON.stringify(o));return true} // iter200-141 加入/改餐后自动展开目标餐次，新条目不被折叠藏住
@@ -469,8 +470,17 @@ function render(){
   metric('能量密度',density.toFixed(2)+' kcal/g','参考上限 1.5，越低越饱腹',density/1.5,density<=1.5?'ok':'over',{key:'metricDensity',num:density,dec:2,unit:'kcal/g'},C.imbalanceDensity(density))];
  $('#metricMain').innerHTML=[_cards[3],_cards[4],_cards[5],_cards[6]].join('');runMetricTweens($('#metricMain'));
  const _wc=$('#metricMain .metric:last-child');
- if(_wc){const _cup=cupMl();_wc.title=`点一下 +${_cup}ml`;_wc.style.cursor='pointer';_wc.tabIndex=0;_wc.setAttribute('role','button');_wc.setAttribute('aria-label',`饮水，点按增加 ${_cup} 毫升`);_wc.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();_wc.click()}};
-  _wc.onclick=()=>{addWater();save();render();const nw=document.querySelector('#metricMain .metric:last-child');if(nw){const f=document.createElement('span');f.className='water-float';f.textContent=`+${_cup} mL`;nw.appendChild(f);setTimeout(()=>f.remove(),1150)}};}
+ if(_wc){const _cup=cupMl();_wc.title=`点一下 +${_cup}ml`;_wc.style.cursor='pointer';_wc.tabIndex=0;_wc.setAttribute('role','button');_wc.setAttribute('aria-label',`饮水，点按增加 ${_cup} 毫升`);_wc.onkeydown=e=>{if(e.target.closest('.water-minus'))return;if(e.key==='Enter'||e.key===' '){e.preventDefault();_wc.click()}};
+  _wc.onclick=()=>{addWater();save();render();const nw=document.querySelector('#metricMain .metric:last-child');if(nw){const f=document.createElement('span');f.className='water-float';f.textContent=`+${_cup} mL`;nw.appendChild(f);setTimeout(()=>f.remove(),1150)}};
+  const _wm=document.createElement('button');_wm.type='button';_wm.className='ghost small-btn water-minus'; // iter200-154 饮水撤销/减量：误点可回退，最低0，只改今日入账不改目标
+  _wm.textContent=`−1 杯（−${_cup} mL）`;_wm.setAttribute('aria-label',`饮水减少 ${_cup} 毫升`);
+  _wm.disabled=!(+state.profile.waterMl>0);
+  _wm.onclick=e=>{e.stopPropagation();refreshToday();
+   if(state.profile.waterDate!==today){state.profile.waterMl=0;state.profile.waterDate=today;save();render();toast('新的一天饮水已归零');return}
+   const before=+state.profile.waterMl||0,after=Math.max(0,before-_cup);
+   state.profile.waterMl=after;save();render();
+   toast(after<before?`饮水 −${before-after} mL，今日共 ${after} mL`:'今日饮水已是 0 mL');};
+  _wc.appendChild(_wm);}
  $('#metricSub').innerHTML=[_cards[0],_cards[1],_cards[2],_cards[7]].join('');runMetricTweens($('#metricSub'));
  const _pE=pt.kcal>0?{protein:pt.protein*4/pt.kcal*100,carbs:pt.carbs*4/pt.kcal*100,fat:pt.fat*9/pt.kcal*100}:null;
  $('#nutrientBars').innerHTML=bars([
@@ -505,7 +515,18 @@ function render(){
   $('#logNextDay').disabled=!_ro;$('#logBackToday').hidden=!_ro;
   $('#logBackToday').onclick=()=>{_logDate=null;render()};
   _ld.onchange=()=>{const v=_ld.value;_logDate=!v||v>=today?null:v;_bulkMode=false;_bulkSel=[];_editId=null;render()};
-  $('#logDateNote').textContent=_ro?'历史日期只读，不可编辑/删除/加入':'';
+  const _dayReal=_ro?state.entries.filter(e=>e.date===_vd&&!e.demo).length:0;
+  const _dayAll=_ro?state.entries.filter(e=>e.date===_vd).length:0;
+  const _cd=$('#logCopyDay'); // iter200-152 历史复制整天到今日：空/全演示禁用并给原因
+  if(_cd){_cd.hidden=!_ro;_cd.disabled=!_dayReal;
+   _cd.textContent=_dayReal?`复制整天到今日（${_dayReal} 条）`:'复制整天到今日';
+   _cd.title=_dayReal?'把这天的真实记录只追加复制到今天（可撤销）':_dayAll?'这天只有演示记录，演示不复制':'这天没有记录可复制';
+   _cd.onclick=()=>{ // iter200-153 只追加到今天、不覆盖不改历史、全部新 id、不带 demo，toast 可撤销
+    const added=C.copyDayToDate(state.entries,_vd,today);
+    if(!added.length){toast(_dayAll?'这天只有演示记录，演示不复制':'这天没有记录可复制');return}
+    state.entries.push(...added);added.forEach(e=>expandMeal(e.meal));
+    save();render();showCopyUndo(added,today);};}
+  $('#logDateNote').textContent=_ro?('历史日期只读，不可编辑/删除/加入'+(_dayReal?'':_dayAll?'；只有演示记录，不可复制整天':'；当天无记录，不可复制整天')):'';
   document.querySelectorAll('.log-module').forEach(m=>{m.hidden=_ro&&m.dataset.logModule!=='entries'}); // iter200-141 历史只读：隐藏拍照/搜索/快捷工具等全部添加入口，只留日期条+只读列表
   const _bt0=$('#bulkToggle');if(_bt0)_bt0.hidden=_ro;
   const _tb=$('#tplBlock');if(_tb)_tb.hidden=_ro;
@@ -614,6 +635,16 @@ function defaultLogFoods(limit=4){
  const label=foodPins().length?'置顶与常吃':fav.length&&recent.length?'收藏与最近常吃':fav.length?'收藏食物':recent.length?'最近常吃':'常吃推荐';
  return{list:out.map(foodById).filter(Boolean),label};
 }
+function foodDetailHtml(f){ // iter200-156 每100g已有字段完整展示，不新增营养计算；缺失字段不显示
+ const rows=[['能量',f.kcal,'kcal',0],['蛋白质',f.protein,'g',1],['碳水',f.carbs,'g',1],['脂肪',f.fat,'g',1],
+  ['纤维',f.fiber,'g',1],['糖',f.sugar,'g',1],['钠',f.sodium,'mg',0],['钙',f.calcium,'mg',0],
+  ['铁',f.iron,'mg',1],['维生素C',f.vitC,'mg',0],['钾',f.potassium,'mg',0],['GI',f.gi,'',0]]
+  .filter(([,v])=>v!=null&&Number.isFinite(+v))
+  .map(([k,v,u,d])=>`<span class="fd-item">${k} <b>${(+v).toFixed(d)}</b>${u?' '+u:''}</span>`).join('');
+ const extra=[f.category?`类别 ${CATEGORY_LABEL[f.category]||f.category}`:'',
+  f.serving?`一份约 ${f.serving}g`:'',f.zh?`别名 ${f.zh}`:'',
+  f.source?`来源 ${f.source}`:'',f.fdcId?`USDA FDC ${f.fdcId}`:''].filter(Boolean).join(' · ');
+ return `<p class="fd-title">每 100g</p><div class="fd-grid">${rows}</div>${extra?`<p class="muted small fd-extra">${esc(extra)}</p>`:''}`;}
 function showFoodResults(q=''){
  const _t0=performance.now(),_fav=new Set(state.favorites);
  let hits,total,metaLine='',isDefault=false;
@@ -639,7 +670,7 @@ function showFoodResults(q=''){
  }
  document.body.dataset.searchMs=Math.round(performance.now()-_t0);
  const itemsHtml=hits.map(f=>{const _al=(f.zh||'').split(' ').filter(t=>t&&t!==f.name&&!f.name.includes(t)).slice(0,3).join(' ');const _showAl=!!_al;const _enOnly=!f.zh&&!/[\u4e00-\u9fff]/.test(f.name);
-  return `<div class="food-item"><button class="ghost food-hit${f.id===selectedFoodId?' selected':''}" data-food="${esc(f.id)}" aria-pressed="${f.id===selectedFoodId}"><span class="fh-name">${foodPins().includes(f.id)?'<span aria-hidden="true">📌 </span><span class="sr-only">已置顶 </span>':''}${state.favorites.includes(f.id)?'<span aria-hidden="true">★ </span><span class="sr-only">已收藏 </span>':''}${esc(f.name)}${_showAl?` <span class="muted">${esc(_al)}</span>`:''}</span><span class="fh-meta">${cu('food-'+f.id+'-kcal',f.kcal)} kcal · 蛋白 ${cun('food-'+f.id+'-protein',f.protein)}g · 纤维 ${cun('food-'+f.id+'-fiber',f.fiber)}g /100g${f.serving?' · 一份约 '+cu('food-'+f.id+'-serving',f.serving)+'g':''}${_enOnly?' · 仅英文名':''}${f.source?' <span class="fh-src">'+esc(f.source)+'</span>':''}</span></button><div class="fh-quick" aria-label="常用份量快选"><button type="button" class="ghost small-btn" data-portion-food="${esc(f.id)}" data-portion-grams="100">100g</button><button type="button" class="ghost small-btn" data-portion-food="${esc(f.id)}" data-portion-grams="150">150g</button><button type="button" class="ghost small-btn" data-portion-food="${esc(f.id)}" data-portion-grams="200">200g</button><button type="button" class="ghost small-btn" data-pin-food="${esc(f.id)}" aria-pressed="${foodPins().includes(f.id)}" aria-label="${foodPins().includes(f.id)?'取消置顶':'置顶'} ${esc(f.name)}">${foodPins().includes(f.id)?'📌 已置顶':'置顶'}</button></div></div>`}).join('');
+  return `<div class="food-item"><button class="ghost food-hit${f.id===selectedFoodId?' selected':''}" data-food="${esc(f.id)}" aria-pressed="${f.id===selectedFoodId}"><span class="fh-name">${foodPins().includes(f.id)?'<span aria-hidden="true">📌 </span><span class="sr-only">已置顶 </span>':''}${state.favorites.includes(f.id)?'<span aria-hidden="true">★ </span><span class="sr-only">已收藏 </span>':''}${esc(f.name)}${_showAl?` <span class="muted">${esc(_al)}</span>`:''}</span><span class="fh-meta">${cu('food-'+f.id+'-kcal',f.kcal)} kcal · 蛋白 ${cun('food-'+f.id+'-protein',f.protein)}g · 纤维 ${cun('food-'+f.id+'-fiber',f.fiber)}g /100g${f.serving?' · 一份约 '+cu('food-'+f.id+'-serving',f.serving)+'g':''}${_enOnly?' · 仅英文名':''}${f.source?' <span class="fh-src">'+esc(f.source)+'</span>':''}</span></button><div class="fh-quick" aria-label="常用份量快选"><button type="button" class="ghost small-btn" data-portion-food="${esc(f.id)}" data-portion-grams="100">100g</button><button type="button" class="ghost small-btn" data-portion-food="${esc(f.id)}" data-portion-grams="150">150g</button><button type="button" class="ghost small-btn" data-portion-food="${esc(f.id)}" data-portion-grams="200">200g</button><button type="button" class="ghost small-btn" data-pin-food="${esc(f.id)}" aria-pressed="${foodPins().includes(f.id)}" aria-label="${foodPins().includes(f.id)?'取消置顶':'置顶'} ${esc(f.name)}">${foodPins().includes(f.id)?'📌 已置顶':'置顶'}</button><button type="button" class="ghost small-btn food-detail-btn" data-food-detail="${esc(f.id)}" aria-expanded="${_foodDetailOpen.has(f.id)}" aria-controls="fd-${esc(String(f.id).replace(/[^a-zA-Z0-9_-]/g,'-'))}" aria-label="${_foodDetailOpen.has(f.id)?'收起':'展开'} ${esc(f.name)} 详情">详情</button></div><div class="food-detail" id="fd-${esc(String(f.id).replace(/[^a-zA-Z0-9_-]/g,'-'))}" data-detail-panel="${esc(f.id)}"${_foodDetailOpen.has(f.id)?'':' hidden'}>${foodDetailHtml(f)}</div></div>`}).join('');
  $('#foodResults').innerHTML=metaLine+(itemsHtml||`<p class="muted small">${!q&&_foodCat!=='all'?'食物库里还没有这个类别的食物，换个类别看看':_foodCat!=='all'?'该类别下没找到，换个类别或关键词试试':'没找到，换个关键词试试（中英文都可以）'}</p>`);
  /* iter200-69 搜索结果数读屏播报 + 输入框 expanded 状态（只播计数，不播整列） */
  const _fs=$('#foodSearch');if(_fs)_fs.setAttribute('aria-expanded',String(!!q&&hits.length>0));
@@ -659,6 +690,18 @@ function showFoodResults(q=''){
   if(typeof syncGramPresets==='function')syncGramPresets();
   syncPortionHint(); // iter200-151 快选克数后按新食物+当前克数刷新提示
  });
+ document.querySelectorAll('#foodResults [data-food-detail]').forEach(b=>b.onclick=e=>{
+  e.stopPropagation();const id=b.dataset.foodDetail;
+  _foodDetailOpen.has(id)?_foodDetailOpen.delete(id):_foodDetailOpen.add(id);
+  const open=_foodDetailOpen.has(id);b.setAttribute('aria-expanded',String(open));
+  const panel=b.closest('.food-item')?.querySelector('[data-detail-panel]');if(panel)panel.hidden=!open;
+  b.setAttribute('aria-label',`${open?'收起':'展开'} ${foodById(id).name} 详情`);});
+ document.querySelectorAll('#foodResults .food-item').forEach(item=>{ // iter200-157 Esc 收起详情并回焦详情钮
+  item.addEventListener('keydown',e=>{if(e.key!=='Escape')return;
+   const b=item.querySelector('[data-food-detail]');if(!b||b.getAttribute('aria-expanded')!=='true')return;
+   e.preventDefault();e.stopPropagation();_foodDetailOpen.delete(b.dataset.foodDetail);
+   b.setAttribute('aria-expanded','false');
+   const panel=item.querySelector('[data-detail-panel]');if(panel)panel.hidden=true;b.focus();});});
  function selectFood(foodId,opts={}){
   selectedFoodId=foodId;recordSearchHistory($('#foodSearch').value);const _of=_onlineFound.find(f=>f.id===selectedFoodId);if(_of){rememberCustom(_of);save();}
   document.querySelectorAll('#foodResults [data-food]').forEach(v=>{v.classList.toggle('selected',v.dataset.food===selectedFoodId);v.setAttribute('aria-pressed',String(v.dataset.food===selectedFoodId))});
@@ -693,7 +736,7 @@ const _syncBusy=()=>_setBusy(dbState==='loading'||_fullLoading);
 function loadIndexDB(){
  if(dbState!=='loading'){_syncBusy();return Promise.resolve();}
  _syncBusy();
- return fetch('data/foods-index.json?v=305').then(r=>r.json()).then(list=>{
+ return fetch('data/foods-index.json?v=314').then(r=>r.json()).then(list=>{
   if(dbState==='loading'){mergeFoods(_twMap(list).map(f=>({...f,source:'台湾食品营养成分资料库'})));
    dbState='index';showFoodResults($('#foodSearch').value.trim().toLowerCase());render();}
   _syncBusy();
@@ -1754,7 +1797,7 @@ showDishes();
 
 // ===== Weekly menu + shopping list =====
 const WEEK_DAYS=['周一','周二','周三','周四','周五','周六','周日'];
-let weekPicks=null,weekSeed=0;
+let weekPicks=null,weekSeed=0,_shopOnlyUnchecked=false; // iter200-155 只看未勾（纯界面，换一道/重新生成重置）
 function weekPool(){return RECIPES.filter(r=>!r.items.some(([id])=>avoided(foodById(id))))}
 const shopChecked=()=>_localList('nutriscope-shop-checked-v1',100); // iter200-105 购物勾选仅本机
 function renderWeekMenu(){
@@ -1770,19 +1813,22 @@ function renderWeekMenu(){
   `<p class="muted small">菜单按食谱轮换生成，营养为原料估算；忌口食物请自行替换。</p><h4 class="rec-h">一周购物清单</h4><div class="shop-list" id="shopList">${C.groupShopping(Object.entries(shop).map(([id,g])=>({id,g,category:foodById(id).category})))
    .map(gr=>`<h5 class="shop-group" data-shop-group="${gr.category}">${CATEGORY_LABEL[gr.category]||'其他'} <span class="muted" data-shop-group-progress></span></h5>`+gr.items.map(({id,g})=>{const key=id+':'+g,on=shopChecked().includes(key);
     return `<label class="shop-row${on?' done':''}" data-shop-cat="${gr.category}"><input type="checkbox" data-shop-check="${esc(key)}" ${on?'checked':''}><span class="shop-name">${esc(foodLabel(foodById(id)).main)}</span><span class="shop-grams">${cu('shop-'+id,g)}g</span></label>`}).join('')).join('')}</div>
-   <p class="muted small" id="shopProgress"></p><button type="button" class="ghost small-btn" id="shopCopy">复制购物清单文本</button>`;
+   <p class="muted small" id="shopProgress"></p><button type="button" class="ghost small-btn" id="shopOnly" aria-pressed="${_shopOnlyUnchecked}">只看未勾</button> <button type="button" class="ghost small-btn" id="shopCopy">复制购物清单文本</button>`;
  bindCountups($('#weekMenu'));
  document.querySelectorAll('#weekMenu [data-week-reroll]').forEach(btn=>btn.onclick=e=>{
   e.stopPropagation();const i=+btn.dataset.weekReroll,poolNow=weekPool();if(poolNow.length<2)return;
   const cur=weekPicks[i],start=poolNow.findIndex(r=>r.id===cur);
   for(let k=1;k<poolNow.length;k++){const cand=poolNow[(start+k)%poolNow.length];if(cand.id!==cur){weekPicks[i]=cand.id;break}}
-  lsSet('nutriscope-shop-checked-v1','[]');renderWeekMenu();toast('已换一道：'+WEEK_DAYS[i]+' · '+poolNow.find(r=>r.id===weekPicks[i]).name);});
+  lsSet('nutriscope-shop-checked-v1','[]');_shopOnlyUnchecked=false;renderWeekMenu();toast('已换一道：'+WEEK_DAYS[i]+' · '+poolNow.find(r=>r.id===weekPicks[i]).name);});
  bindRecipeActions($('#weekMenu'));
  const _shopSync=()=>{const all=[...document.querySelectorAll('[data-shop-check]')];
   const done=all.filter(c=>c.checked).length;
   const pr=$('#shopProgress');if(pr)pr.textContent=`已勾选 ${done} / ${all.length} 项（只存本机，重新生成一周会重置）`;
+  document.querySelectorAll('[data-shop-check]').forEach(c=>{const row=c.closest('.shop-row');if(row)row.hidden=_shopOnlyUnchecked&&c.checked;}); // iter200-155 只隐藏已勾行，进度/复制仍按全部
   document.querySelectorAll('[data-shop-group]').forEach(h=>{const rows=[...document.querySelectorAll(`[data-shop-cat="${h.dataset.shopGroup}"] input`)];
-   const el=h.querySelector('[data-shop-group-progress]');if(el)el.textContent=`${rows.filter(c=>c.checked).length}/${rows.length}`;});};
+   const el=h.querySelector('[data-shop-group-progress]');if(el)el.textContent=`${rows.filter(c=>c.checked).length}/${rows.length}`;
+   h.hidden=_shopOnlyUnchecked&&rows.length>0&&rows.every(c=>c.checked);});};
+ const _so=$('#shopOnly');if(_so)_so.onclick=()=>{_shopOnlyUnchecked=!_shopOnlyUnchecked;_so.setAttribute('aria-pressed',String(_shopOnlyUnchecked));_shopSync();};
  document.querySelectorAll('[data-shop-check]').forEach(c=>c.onchange=()=>{
   const key=c.dataset.shopCheck,list=shopChecked();
   lsSet('nutriscope-shop-checked-v1',JSON.stringify(c.checked?[...new Set([key,...list])].slice(0,100):list.filter(v=>v!==key)));
@@ -1800,7 +1846,7 @@ function renderWeekMenu(){
    const ok=document.execCommand&&document.execCommand('copy');ta.remove();
    toast(ok?'购物清单已复制，可粘贴分享':'复制失败，请长按清单手动复制')}};
 }
-$('#weekBtn').onclick=()=>{weekSeed++;weekPicks=null;lsSet('nutriscope-shop-checked-v1','[]');renderWeekMenu();}; // iter200-105 重新生成重置勾选
+$('#weekBtn').onclick=()=>{weekSeed++;weekPicks=null;lsSet('nutriscope-shop-checked-v1','[]');_shopOnlyUnchecked=false;renderWeekMenu();}; // iter200-105 重新生成重置勾选
 
 // ===== Reminders (while page open; no push server) =====
 let remindTimers=[];
@@ -1975,6 +2021,39 @@ document.addEventListener('click',e=>{
   setTimeout(()=>{toast.remove();deletedStack.length=0},6000);},50);},true);
 
 // ===== Avoid list, CSV export, install prompt, offline banner =====
+// iter200-158 设置搜索：只切换分组/行 hidden，不重建 DOM，输入焦点与控件状态不丢
+const _settingsFoldOpened=new Set(); // iter200-159 搜索命中折叠区自动展开，清空时还原
+function applySettingsSearch(){
+ const inp=$('#settingsSearch');if(!inp)return;
+ const q=inp.value.trim().toLowerCase();
+ let groups=0,rows=0;
+ document.querySelectorAll('#panel-settings .settings-group').forEach(g=>{
+  const kids=[...g.children];
+  if(!q){g.hidden=false;kids.forEach(k=>k.hidden=false);return}
+  const head=kids[0];
+  const titleHit=((g.dataset.label||'')+' '+(head?.textContent||'')).toLowerCase().includes(q);
+  if(titleHit){g.hidden=false;kids.forEach(k=>k.hidden=false);groups++;rows+=kids.length-1;return}
+  let vis=0;
+  kids.forEach((k,i)=>{
+   if(i===0){k.hidden=false;return} // 组标题保留作上下文
+   const hit=(k.textContent||'').toLowerCase().includes(q)||
+    [...k.querySelectorAll('input,textarea,select')].some(el=>((el.getAttribute('aria-label')||'')+' '+(el.placeholder||'')).toLowerCase().includes(q));
+   // 小标题：自身命中或紧随其后的内容命中时保留
+   const headCtx=k.classList.contains('panel-head')&&kids[i+1]&&(kids[i+1].textContent||'').toLowerCase().includes(q);
+   k.hidden=!(hit||headCtx);if(!k.hidden&&!k.classList.contains('panel-head'))vis++;});
+  g.hidden=vis===0;if(!g.hidden){groups++;rows+=vis;}});
+ document.querySelectorAll('#panel-settings details.fold').forEach(d=>{
+  if(q&&!d.hidden&&!d.closest('.settings-group')?.hidden){
+   if(!d.open){d.open=true;_settingsFoldOpened.add(d)}}
+  else if(!q&&_settingsFoldOpened.has(d)){d.open=false;_settingsFoldOpened.delete(d)}});
+ const c=$('#settingsSearchCount');
+ if(c)c.textContent=q?`找到 ${groups} 组 · ${rows} 项`:'';
+ const e=$('#settingsSearchEmpty');if(e)e.hidden=!q||groups>0;
+ const b=$('#settingsSearchClear');if(b)b.hidden=!inp.value;}
+$('#settingsSearch')?.addEventListener('input',applySettingsSearch);
+$('#settingsSearchClear')?.addEventListener('click',()=>{const i=$('#settingsSearch');i.value='';applySettingsSearch();i.focus();});
+$('#settingsSearch')?.addEventListener('keydown',e=>{ // iter200-159 Esc 只清搜索，不连带退出设置页
+ if(e.key==='Escape'&&e.target.value){e.preventDefault();e.stopPropagation();e.target.value='';applySettingsSearch();}});
 // iter200-91 饮水快捷量：整数 50-1000，非法不保存；恢复默认 250
 $('#waterCupBtn').onclick=()=>{const v=Number($('#waterCupInput').value);
  if(!Number.isInteger(v)||v<50||v>1000){toast('常用杯量填 50–1000 的整数 mL，未保存');$('#waterCupInput').value=cupMl();return}

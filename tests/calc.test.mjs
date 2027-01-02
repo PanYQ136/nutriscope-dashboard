@@ -470,6 +470,20 @@ test('iter200-102 copy entries unique ids, no demo/id carryover',()=>{
  assert.ok(added.every(e=>e.date==='2027-01-05'&&!e.demo&&e.id!=='old1'&&e.id!=='old2'));
  const again=C.copyEntriesToDate(src,'2027-01-05',124,()=>(++n)/100);
  assert.equal(new Set([...added,...again].map(e=>e.id)).size,4);});
+test('iter200-152 copy whole history day to today: non-demo only, new ids, history untouched',()=>{
+ const entries=[{id:'y1',foodId:'rice',grams:180,meal:'午餐',date:'2027-01-01'},
+  {id:'y2',foodId:'milk',grams:250,meal:'早餐',date:'2027-01-01'},
+  {id:'yd',foodId:'egg',grams:55,meal:'早餐',date:'2027-01-01',demo:true},
+  {id:'t1',foodId:'rice',grams:200,meal:'午餐',date:'2027-01-02'}];
+ let n=0;const added=C.copyDayToDate(entries,'2027-01-01','2027-01-02',777,()=>(++n)/100);
+ assert.equal(added.length,2); // 演示不复制、今日已有不重复带入
+ assert.ok(added.every(e=>e.date==='2027-01-02'&&!e.demo&&!['y1','y2','t1'].includes(e.id)));
+ assert.equal(new Set(added.map(e=>e.id)).size,2);
+ assert.deepEqual(added.map(e=>[e.foodId,e.grams,e.meal]),[['rice',180,'午餐'],['milk',250,'早餐']]);
+ assert.equal(entries.length,4);assert.equal(entries[0].id,'y1'); // 历史不改
+ assert.deepEqual(C.copyDayToDate(entries,'2026-12-31','2027-01-02'),[]); // 空日
+ assert.deepEqual(C.copyDayToDate([{id:'d',foodId:'rice',grams:1,meal:'午餐',date:'2026-12-30',demo:true}],'2026-12-30','2027-01-02'),[]); // 全演示
+ assert.deepEqual(C.copyDayToDate(null,'2027-01-01','2027-01-02'),[]);});
 test('iter200-102 export JSON/CSV same source row count',()=>{
  const entries=[{date:'2027-01-02',meal:'午餐',foodId:'rice',grams:200},
   {date:'2027-01-01',meal:'早餐',foodId:'egg',grams:55}];
