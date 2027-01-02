@@ -98,3 +98,19 @@
 - 轮60 build213：打印重绘 canvas。before 图表按深色令牌绘制、打印令牌回浅后画布仍浅字；after matchMedia('print') change 触发 render() 重绘。
 不足：打印实机 PDF 未验（无头环境仅 CSS/代码核对）；Dock 平板加宽后 339px 占 768 宽 44%；200% 缩放（640）与焦点可见性审计未发现真问题，未凑轮。
 200轮余量评估更新：已完成 60 轮。新审计面（平板/横屏/缩放/离线/打印/极端/焦点）本批挖出 10 个真问题，但密度明显下降（缩放/焦点无问题、打印占 2 轮）。估计界面/可读性真实余量约 20-40 轮（再扩：无障碍语义/键盘全流程、iOS Safari 特有、超大字体系统设置、慢网骨架），到 200 需扩功能/数据方向或接受边际微调。建议 Pan 在约 80-100 轮时定方向，不要硬做满 200。
+
+## 第7批（轮61-70，build214-223）无障碍/键盘/iOS/打印/对比
+审计证据 audit213-*.png（390/320/1280/844x390 深浅 + 对比扫描 + 输入框字号扫描）。每轮 390/1280 深浅四页截图 r{61-70}b{214-223}-*.png（160张）+ 专项证据，npm test 36/36，390/320 元素级溢出 n=0，无 pageerror。补丁合并现有规则。
+- 轮61 build214（豆包返修轮52）：打印令牌补全。before 深色 print 模拟 --green=#8fb493/--imb-3=#d92c1c 等浅色值印白纸；after @media print 补 --green/--gold/--gold-strong/--imb-1/2/3/--green-soft/--accent-soft/--gold-soft 浅色 !important + html.dark,html body 背景 #fff。证据 r61b214-print-dark.pdf（实际 PDF）+ print 媒体 computed 全浅色。
+- 轮62 build215：深色失衡标签文字对比。before lv2 #f04a30 对 card 4.35:1、lv3 #d92c1c 3.28:1（12-13px 需 4.5）；after 新增 --imb-2-text:#ff5a3c（5.15:1）/--imb-3-text:#ff7557（6.02:1）只用于标签/覆盖度文字，条/顶线保留原三档深红表程度。取舍：深色文字亮度序与程度序不一致，靠文案+条色区分。
+- 轮63 build216：浅色赭色小字对比。before kicker/h1 span --accent #b5502a 对 paper 4.42:1；after --accent-strong:#a84824（5.06:1，深色映射 --d-accent-strong 三路径），只用于小字。
+- 轮64 build217：iOS 聚焦缩放+标签。before #syncText 12px、日期输入 15px（<16 聚焦自动放大）、#gistToken 无 aria-label；after 均 16px，gistToken 补 aria-label+autocomplete=off。全站输入框扫描无 <16 残留。
+- 轮65 build218：指引弹窗焦点。before aria-modal 但打开后 active=BODY、Tab 可走出背景；after 打开聚焦确认钮、Tab 陷阱、关闭还原焦点（欢迎/长按两弹窗）。证据 r65b218-guide390.png，active=firstGuideOk。
+- 轮66 build219：forced-colors 高对比。before 无适配，条/热力图只靠颜色；after @media(forced-colors:active) 条边框 CanvasText、填充 Highlight（含失衡条特异性覆盖）、热力图/卡片边框、焦点 Highlight。证据 r66b219-forced390.png，模拟 match=true、填充 rgb(55,0,110)=Highlight。
+- 轮67 build220：iOS 横屏字号膨胀。before 无 text-size-adjust；after html -webkit-text-size-adjust:100%。无头环境无法复现 iOS 膨胀，仅 CSS 核对。
+- 轮68 build221：toast 读屏播报。before 撤销/离线 toast 无 aria-live；after undoToast aria-live=polite、offlineToast role=status（appToast 原已有 role=status）。
+- 轮69 build222：搜索读屏。before 结果数无播报、输入框无 expanded/controls；after sr-only aria-live 只播「找到 N 条，显示前 M 条」、aria-controls=foodResults、aria-expanded 随结果。
+- 轮70 build223：周能量图标签字号。before 轴刻度/柱顶/日期 11px（低于全站 12px 下限，轮32/33 漏此图）；after 12px、左距 L 40→44 防刻度裁切。js/app.js 无 11px 残留。
+不足：轮67 无 iOS 实机验证；轮62 深色文字亮度序取舍如上。
+剩余真实问题清单（未做）：1 长按拖动排序无键盘替代（需新增 UI，语义取舍待 Pan 定）；2 热力图选中格无 aria-pressed；3 宏量环图 canvas 固定 220px、CSS 190px，Retina 2x 下中心数字微糊；4 周柱点选详情仅鼠标/触摸，键盘无替代（sr-only 数据表有数值但无「查看当天记录」）；5 慢网食物库骨架无 aria-busy；6 极端百分比/克数（四位数）未实测；7 gram 步进间距、日期基线（原审计遗留小项）；8 iOS Safari 实机特有问题无设备验证；9 打印实机纸面未验。
+扩项选项（枯竭时请 Pan 定）：A 继续无障碍深挖（键盘全流程/读屏实测语义）；B 功能（键盘排序、离线队列、数据导入校验提示）；C 数据（中式菜估算校准、品牌库扩充）；D 停在约 70-80 轮，界面已够用。
