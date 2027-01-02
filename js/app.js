@@ -1,10 +1,10 @@
-import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js?v=379';
-import * as C from './calc.js?v=379';
-import {recognizeLocally,importTransformers} from './photo.js?v=379';
-import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=379';
-import {CN_STAPLE_CFC} from './cfc-data.js?v=379';
-import {initSettings} from './settings.js?v=379';
-import {animateNumber,tweenValue,peekValue,resetValue,isAnimating,formatNum,easeOutQuart,reducedMotion,peekMetric,resetMetric,animateMetricCard,bindCountups,resetCountups} from './countup.js?v=379';
+import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js?v=380';
+import * as C from './calc.js?v=380';
+import {recognizeLocally,importTransformers} from './photo.js?v=380';
+import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=380';
+import {CN_STAPLE_CFC} from './cfc-data.js?v=380';
+import {initSettings} from './settings.js?v=380';
+import {animateNumber,tweenValue,peekValue,resetValue,isAnimating,formatNum,easeOutQuart,reducedMotion,peekMetric,resetMetric,animateMetricCard,bindCountups,resetCountups} from './countup.js?v=380';
 const $=s=>document.querySelector(s);
 // canvas 图表字体与 CSS --font-display/--font-body 同一系统衬线栈（v114 字体统一）
 const FONT_STACK="Georgia,'Songti SC','STSong','Noto Serif SC',serif";
@@ -293,6 +293,20 @@ function drawMacro(x,pt,prog=1,displayKcal=null){pt=pt||x.totals;
  }
 }
 function recipeNutrition(r){return C.sumEntries(r.items.map(([id,g])=>C.scaleFood(foodById(id),g)))}
+// build380 食谱随机推荐：按缺口得分取前 12 道为候选池，用本轮种子随机抽 3 道。
+// 选定后缓存这批 id：加入/收藏/重绘都不跳；进入食谱页或点「随机换一批」才重新抽。
+let recipePickSeed=(Math.random()*1e9)>>>0, recipeBatchIds=null, recipeAvoidKey='';
+function recipePick3(sorted){
+ const n=Math.min(3,sorted.length);if(!n)return[];
+ if(Array.isArray(recipeBatchIds)&&recipeBatchIds.length===n){const cached=recipeBatchIds.map(id=>sorted.find(o=>o.r.id===id));if(cached.every(Boolean))return cached;}
+ const top=sorted.slice(0,Math.min(12,sorted.length)),pool=top.slice(),out=[];let seed=(recipePickSeed>>>0)||1;
+ for(let k=0;k<n;k++){seed=(Math.imul(seed,1664525)+1013904223)>>>0;out.push(pool.splice(seed%pool.length,1)[0]);}
+ let key=out.map(o=>o.r.id).join(',');
+ if(key===recipeAvoidKey&&top.length>n){const used=new Set(out.map(o=>o.r.id)),swap=top.find(o=>!used.has(o.r.id));if(swap){out[0]=swap;key=out.map(o=>o.r.id).join(',');}}
+ recipeBatchIds=out.map(o=>o.r.id);
+ return out;
+}
+function refreshRecipeBatch(){recipeAvoidKey=(recipeBatchIds||[]).join(',');recipeBatchIds=null;recipePickSeed=(Math.random()*1e9)>>>0;}
 // 食物名中文优先：有 zh 别名时主名用中文、英文作副名；纯英文数据保留原名，不编造翻译。
 function foodLabel(f){
  const en=String(f?.name||'').trim();
@@ -712,11 +726,14 @@ function render(){
    if(e.key==='Escape'&&_bulkMode&&!isText){
     _bulkMode=false;_bulkSel=[];render();$('#bulkToggle')?.focus();}});}
  document.querySelectorAll('[data-bulk-sel]').forEach(cb=>cb.onchange=()=>{_bulkSel=C.toggleBulkSelect(_bulkSel,cb.dataset.bulkSel);renderBulkBar()}); const _recipeAvoided=r=>r.items.some(([id])=>avoided(foodById(id)));
- const ranked=RECIPES.filter(r=>!_recipeAvoided(r)).map(r=>{const n=recipeNutrition(r);let s=0;
+ const _rankedAll=RECIPES.filter(r=>!_recipeAvoided(r)).map(r=>{const n=recipeNutrition(r);let s=0;
    const _kn=k=>C.nutrientMissingState(x.totals,k)==='known'; // iter212 缺失不驱动推荐加权
    if(_kn('protein')&&x.totals.protein<x.targets.proteinG)s+=Math.min(30,n.protein||0); if(_kn('fiber')&&x.totals.fiber<x.targets.fiber)s+=n.fiber*2; if(_kn('calcium')&&x.totals.calcium<x.targets.calcium)s+=(n.calcium||0)/20;
-   if(remain>0&&n.kcal>remain)s-=20; return {r,n,s}}).sort((a,b)=>b.s-a.s).slice(0,3);
+   if(remain>0&&n.kcal>remain)s-=20; return {r,n,s}}).sort((a,b)=>b.s-a.s);
+ const ranked=recipePick3(_rankedAll);
  $('#recipes').innerHTML=ranked.length?ranked.map(({r,n})=>recipeCardHtml(r,n,{prefix:'recipe'})).join(''):'<p class="empty-state" role="status">忌口把内置食谱都避开了——放宽忌口（设置里改），或用下方目标推荐手动搭配。</p>'; // iter200-191 原为空白无空态
+ const _rpn=$('#recipePoolNote');if(_rpn)_rpn.textContent=ranked.length?`共 ${_rankedAll.length} 道可选 · 随机 3 道`:'暂无可选食谱';
+ const _rrb=$('#recipeRandom');if(_rrb)_rrb.onclick=()=>{refreshRecipeBatch();render();toast('已随机换一批食谱');};
  bindRecipeActions($('#recipes'));renderRecipeFavRecent();
  const form=$('#profileForm');if(!form.contains(document.activeElement))Object.entries(x.p).forEach(([k,v])=>{if(form.elements[k])form.elements[k].value=v});
  renderMineSummary(x);renderFavPinManage();renderDataOverview();renderBackupReminder();renderStreaks();renderWeightGoalProgress();
@@ -895,7 +912,7 @@ const _syncBusy=()=>_setBusy(dbState==='loading'||_fullLoading);
 function loadIndexDB(){
  if(dbState!=='loading'){_syncBusy();return Promise.resolve();}
  _syncBusy();
- return fetch('data/foods-index.json?v=379').then(r=>r.json()).then(list=>{
+ return fetch('data/foods-index.json?v=380').then(r=>r.json()).then(list=>{
   if(dbState==='loading'){mergeFoods(_twMap(list).map(f=>({...f,source:'台湾食品营养成分资料库'})));
    dbState='index';showFoodResults($('#foodSearch').value.trim().toLowerCase());render();}
   _syncBusy();
@@ -1642,6 +1659,7 @@ function setTab(tab,opts={}){
   document.body.classList.remove('page-enter');void document.body.offsetWidth;document.body.classList.add('page-enter');
   setTimeout(()=>document.body.classList.remove('page-enter'),450);
   scrollTo({top:0,behavior:'instant'});
+  if(tab==='recipes')refreshRecipeBatch(); // build380 每次进入食谱页随机换一批
   render();if(tab==='log')loadFullDB();
   if(tab==='mine'){if(matchMedia('(prefers-reduced-motion: reduce)').matches)drawWeight();
   else{let elapsed=0,last=null;const step=t=>{if(last!=null)elapsed+=Math.min(50,t-last);last=t;const k=Math.min(1,elapsed/700);drawWeight(1-Math.pow(1-k,3));if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step);}} // iter200-189/190 帧间隔钳50ms：隐藏/卡顿回前台不跳帧，reduced 上面直达终帧
@@ -2036,9 +2054,12 @@ const shopChecked=()=>_localList('nutriscope-shop-checked-v1',100); // iter200-1
 function renderWeekMenu(){
  const pool=weekPool(),box=$('#weekMenu');if(!box)return;
  if(!pool.length){weekPicks=null;box.innerHTML='<p class="empty-state" role="status">忌口把内置食谱全避开了——放宽忌口或用上方目标推荐。</p>';return}
- if(!weekPicks||weekPicks.length!==7||weekPicks.some(id=>!pool.some(r=>r.id===id))){
-   const wk=Math.floor(Date.now()/(7*864e5))+weekSeed;
-   weekPicks=WEEK_DAYS.map((d,i)=>pool[(i+wk)%pool.length].id);
+ const _wn=Math.min(7,pool.length);
+ if(!weekPicks||weekPicks.length!==_wn||weekPicks.some(id=>!pool.some(r=>r.id===id))){
+   const wk=(Math.floor(Date.now()/(7*864e5))+weekSeed)>>>0;
+   const idx=pool.map((_,i)=>i);let seed=(Math.imul(wk+1,2654435761)>>>0)||7;
+   for(let i=idx.length-1;i>0;i--){seed=(Math.imul(seed,1664525)+1013904223)>>>0;const j=seed%(i+1);[idx[i],idx[j]]=[idx[j],idx[i]];}
+   weekPicks=idx.slice(0,_wn).map(i=>pool[i].id);
  }
  const picks=weekPicks.map(id=>pool.find(r=>r.id===id)||pool[0]);
  const shop={};picks.forEach(r=>r.items.forEach(([id,g])=>{shop[id]=(shop[id]||0)+g}));
@@ -2050,9 +2071,12 @@ function renderWeekMenu(){
  bindCountups($('#weekMenu'));
  document.querySelectorAll('#weekMenu [data-week-reroll]').forEach(btn=>btn.onclick=e=>{
   e.stopPropagation();const i=+btn.dataset.weekReroll,poolNow=weekPool();if(poolNow.length<2)return;
-  const cur=weekPicks[i],start=poolNow.findIndex(r=>r.id===cur);
-  for(let k=1;k<poolNow.length;k++){const cand=poolNow[(start+k)%poolNow.length];if(cand.id!==cur){weekPicks[i]=cand.id;break}}
-  lsSet('nutriscope-shop-checked-v1','[]');_shopOnlyUnchecked=false;renderWeekMenu();toast('已换一道：'+WEEK_DAYS[i]+' · '+poolNow.find(r=>r.id===weekPicks[i]).name);});
+  const cur=weekPicks[i],used=new Set(weekPicks);
+  const fresh=poolNow.filter(r=>r.id!==cur&&!used.has(r.id));
+  const cand=fresh.length?fresh[Math.floor(Math.random()*fresh.length)]:poolNow.find(r=>r.id!==cur)||poolNow[0];
+  if(cand.id===cur)return;
+  weekPicks[i]=cand.id;
+  lsSet('nutriscope-shop-checked-v1','[]');_shopOnlyUnchecked=false;renderWeekMenu();toast('已换一道：'+WEEK_DAYS[i]+' · '+cand.name);});
  bindRecipeActions($('#weekMenu'));
  const _shopSync=()=>{const all=[...document.querySelectorAll('[data-shop-check]')];
   const done=all.filter(c=>c.checked).length;

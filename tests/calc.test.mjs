@@ -808,7 +808,7 @@ test('iter200-193 backup roundtrip: export/sync strip local+token keys, keep tem
  assert.throws(()=>C.decodeSyncCode('!!!not-base64!!!'));});
 import {CN_STAPLES,BRAND_ITEMS} from '../js/brands.js';
 import {CN_STAPLE_CFC} from '../js/cfc-data.js';
-import {FOODS} from '../js/data.js';
+import {FOODS,RECIPES} from '../js/data.js';
 test('iter204/build376 CN staples: verified CFC values unified with FOODS where same food, no dup names',()=>{
  const byName=Object.fromEntries(CN_STAPLES.map(s=>[s[0],s]));
  const food=id=>FOODS.find(f=>f.id===id);
@@ -976,3 +976,21 @@ test('build375 js/ has no synthetic placeholder constants (photo etc)',async()=>
  const photo=readFileSync(new URL('photo.js',dir),'utf8');
  assert.ok(photo.includes("fiber:null,sodium:null,sugar:null,calcium:null,iron:null,vitC:null,potassium:null,gi:null"));
  assert.ok(photo.includes("source:'拍照估算（本地模型，仅热量/宏量，微量未提供）'"));});
+test('build380 recipes: 58 varied built-in recipes with valid FOODS ids and sane energy',()=>{
+ assert.equal(RECIPES.length,58);
+ assert.equal(new Set(RECIPES.map(r=>r.id)).size,58);
+ assert.equal(new Set(RECIPES.map(r=>r.name)).size,58);
+ const byId=new Map(FOODS.map(f=>[f.id,f]));
+ const stats=RECIPES.map(r=>{
+  assert.ok(r.items.length>=3&&r.items.length<=6,`${r.id} items`);
+  assert.ok(r.time>=5&&r.time<=40,`${r.id} time`);
+  assert.ok(r.tags.length>=2&&r.steps.length>=10,`${r.id} meta`);
+  let kcal=0,protein=0,fiber=0;
+  for(const [id,g] of r.items){const f=byId.get(id);assert.ok(f,`${r.id} missing ${id}`);assert.ok(g>0&&g<=300,`${r.id} grams`);kcal+=f.kcal*g/100;protein+=f.protein*g/100;fiber+=f.fiber*g/100;}
+  assert.ok(kcal>=250&&kcal<=650,`${r.id} kcal ${kcal}`);
+  return{kcal,protein,fiber};
+ });
+ assert.ok(stats.filter(s=>s.protein>=25).length>=25,'high protein recipes');
+ assert.ok(stats.filter(s=>s.fiber>=8).length>=8,'high fiber recipes');
+ assert.ok(new Set(RECIPES.flatMap(r=>r.tags)).size>=12,'varied tags');
+});
