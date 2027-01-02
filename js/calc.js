@@ -474,3 +474,28 @@ export function bulkChangeMeal(entries,selectedIds,meal,meals=['早餐','午餐'
  if(!meals.includes(meal))return entries||[];
  const sel=new Set(selectedIds||[]);
  return (entries||[]).map(e=>sel.has(e.id)&&(!onlyDate||e.date===onlyDate)?{...e,meal}:e);}
+
+// ===== iter200-123 单条编辑纯函数：改克数/餐次，非法 no-op 不改原对象 =====
+export function editEntry(entries,id,patch={},meals=['早餐','午餐','晚餐','加餐']){
+ const grams=+patch.grams;
+ if(!Number.isFinite(grams)||grams<1||grams>5000||!meals.includes(patch.meal))return entries||[];
+ let hit=false;
+ const out=(entries||[]).map(e=>{if(e.id!==id)return e;hit=true;return {...e,grams:Math.round(grams*10)/10,meal:patch.meal}});
+ return hit?out:(entries||[]);}
+
+// ===== iter200-125 常吃置顶纯函数：置顶项按置顶顺序排前，其余保序 =====
+export function pinFirst(list,pins){
+ const pin=[...new Set(pins||[])],byId=new Map((list||[]).map(f=>[f.id,f]));
+ const head=pin.map(id=>byId.get(id)).filter(Boolean);
+ const rest=(list||[]).filter(f=>!pin.includes(f.id));
+ return [...head,...rest];}
+export function togglePin(pins,id,cap=20){
+ const p=[...new Set(pins||[])];
+ return p.includes(id)?p.filter(v=>v!==id):[id,...p].slice(0,cap);}
+
+// ===== iter200-127 购物清单类别分组纯函数：固定组序，空组不出现，组内保序 =====
+export const SHOP_GROUP_ORDER=['vegetable','fruit','protein','dairy','grain','fat','drink','other'];
+export function groupShopping(items){
+ const groups=new Map(SHOP_GROUP_ORDER.map(k=>[k,[]]));
+ (items||[]).forEach(it=>{const k=groups.has(it.category)?it.category:'other';groups.get(k).push(it);});
+ return SHOP_GROUP_ORDER.filter(k=>groups.get(k).length).map(k=>({category:k,items:groups.get(k)}));}

@@ -532,3 +532,25 @@ test('iter200-121 mergeBackup keeps dup-id entries (no loss)',()=>{
  const m=C.mergeBackup({_updatedAt:1,entries:[mk(),mk()]},{_updatedAt:2,entries:[mk(),mk()]});
  assert.equal(m.entries.length,2);
  assert.equal(new Set(m.entries.map(e=>e.id)).size,2);});
+test('iter200-123 editEntry grams/meal, invalid noop',()=>{
+ const es=[{id:'1',grams:100,meal:'早餐'},{id:'2',grams:50,meal:'午餐'}];
+ const out=C.editEntry(es,'1',{grams:150,meal:'晚餐'});
+ assert.equal(out[0].grams,150);assert.equal(out[0].meal,'晚餐');assert.equal(out[1],es[1]);
+ assert.equal(es[0].grams,100);
+ assert.equal(C.editEntry(es,'1',{grams:0,meal:'晚餐'}),es);
+ assert.equal(C.editEntry(es,'1',{grams:100,meal:'夜宵'}),es);
+ assert.equal(C.editEntry(es,'nope',{grams:100,meal:'晚餐'}),es);});
+test('iter200-125 pinFirst/togglePin local pinning order',()=>{
+ const list=[{id:'a'},{id:'b'},{id:'c'}];
+ assert.deepEqual(C.pinFirst(list,['c','a']).map(f=>f.id),['c','a','b']);
+ assert.deepEqual(C.pinFirst(list,[]).map(f=>f.id),['a','b','c']);
+ assert.deepEqual(C.togglePin(['a'],'b'),['b','a']);
+ assert.deepEqual(C.togglePin(['b','a'],'b'),['a']);
+ assert.equal(C.togglePin(Array.from({length:20},(_,i)=>'p'+i),'new').length,20);});
+test('iter200-127 groupShopping fixed order, unknown->other, count kept',()=>{
+ const items=[{id:'a',category:'grain'},{id:'b',category:'vegetable'},{id:'c',category:'weird'},{id:'d',category:'vegetable'}];
+ const g=C.groupShopping(items);
+ assert.deepEqual(g.map(x=>x.category),['vegetable','grain','other']);
+ assert.deepEqual(g[0].items.map(i=>i.id),['b','d']);
+ assert.equal(g.reduce((a,x)=>a+x.items.length,0),4);
+ assert.deepEqual(C.groupShopping([]),[]);});

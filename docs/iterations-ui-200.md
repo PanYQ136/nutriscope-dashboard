@@ -204,3 +204,12 @@ Pan 审定清单后按序做5项，每项2轮；不改营养算法/数据口径/
 ## 第13批（轮121-130，build274-283）数据完整性修复+B功能
 - 轮121 build274 唯一ID：ensureEntryIds 输出全唯一（首个已有 id 保留、缺 id 稳定生成、重复 id 重新分配登记 seen）；长按复制/复制昨天显式 C.newEntryId()；批量删除/改餐次传 onlyDate=today 仅作用选中今日条目，改餐次 toast 按去重后实际条数。新增3单测（重复去重、选1删1撤销精确、跨日期同 id 只影响选中、mergeBackup 不丢条目），48/48。before ensureEntryIds([src,{...src}]) 输出 x,x 选1删2；after 三条 id 互异选1删1。截图 r121before-b273-390-log.png。
 - 轮122 build275 键盘/长按边界：Esc 在 checkbox/按钮/批量条 select 也退出并回焦 #bulkToggle（文本输入保留自身 Esc）；pointerdown 长按排除 input/select/.bulk-check。CDP 实测 390 长按 checkbox 1s 条目 5→5 不复制，聚焦 checkbox 按 Esc 批量条隐藏、复选框0、焦点回 bulkToggle；320/1280 scrollW=视口。截图 r122b274-390-log.png。
+- 轮123 build276 单条编辑：条目行「编辑」展开克数/餐次编辑器，纯函数 editEntry 入 calc.js（非法 no-op）+1单测；保存 toast 可撤销精确恢复原克数/餐次。
+- 轮124 build277 编辑键盘：Enter 保存、Esc 取消并回焦编辑钮。CDP 实测 50g→Enter 改 333g（动画中 320）→撤销回 50g、Esc 关编辑器焦点回编辑钮；320/1280 无溢出。截图 r124b276-390-log.png。
+- 轮125 build278 常吃置顶纯函数 pinFirst/togglePin（上限20）+1单测；置顶优先于收藏/最近进默认列表与搜索排序，📌 标记，仅本机 nutriscope-food-pin-v1，不改推荐。
+- 轮126 build279 置顶开关：食物行「置顶/📌 已置顶」aria-pressed，实测米饭由第4升第1、提示变「置顶与常吃」；320/1280 无溢出。截图 r126b278-390-log.png。
+- 轮127 build280 购物分组：groupShopping 纯函数（固定组序蔬果/蛋白/奶/谷薯/油脂/饮品/其他）+1单测；清单按类别分组头+组内进度。实测6组19项、勾1项蔬菜组1/3。
+- 轮128 build281 复制分组文本：购物复制文本带【类别】分组行与勾选状态；截图 r128b280-390-recipes.png，320/1280 无溢出。
+- 轮129 build282 餐次小计：餐头显示蛋白/碳水/脂肪小计（条目和，不重算口径）。实测早餐蛋白14/碳水39/脂肪12g；截图 r129b281-390-log.png。
+- 轮130 build283 终检：四页×390/320/1280深色 scrollW=视口、最小字12px、无 pageerror；npm test 51/51。截图 r130b282-390dark-{today,log,recipes,mine}.png。
+不足：置顶与收藏两套标记并存（语义接近，后续可合并评估）；购物分组头不可折叠。
