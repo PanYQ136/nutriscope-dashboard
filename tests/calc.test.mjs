@@ -976,21 +976,27 @@ test('build375 js/ has no synthetic placeholder constants (photo etc)',async()=>
  const photo=readFileSync(new URL('photo.js',dir),'utf8');
  assert.ok(photo.includes("fiber:null,sodium:null,sugar:null,calcium:null,iron:null,vitC:null,potassium:null,gi:null"));
  assert.ok(photo.includes("source:'拍照估算（本地模型，仅热量/宏量，微量未提供）'"));});
-test('build380 recipes: 58 varied built-in recipes with valid FOODS ids and sane energy',()=>{
- assert.equal(RECIPES.length,58);
- assert.equal(new Set(RECIPES.map(r=>r.id)).size,58);
- assert.equal(new Set(RECIPES.map(r=>r.name)).size,58);
+test('build380/381 recipes: 120 varied built-in recipes with valid FOODS/CN ids and sane energy',()=>{
+ assert.equal(RECIPES.length,120);
+ assert.equal(new Set(RECIPES.map(r=>r.id)).size,120);
+ assert.equal(new Set(RECIPES.map(r=>r.name)).size,120);
  const byId=new Map(FOODS.map(f=>[f.id,f]));
  const stats=RECIPES.map(r=>{
   assert.ok(r.items.length>=3&&r.items.length<=6,`${r.id} items`);
   assert.ok(r.time>=5&&r.time<=40,`${r.id} time`);
   assert.ok(r.tags.length>=2&&r.steps.length>=10,`${r.id} meta`);
   let kcal=0,protein=0,fiber=0;
-  for(const [id,g] of r.items){const f=byId.get(id);assert.ok(f,`${r.id} missing ${id}`);assert.ok(g>0&&g<=300,`${r.id} grams`);kcal+=f.kcal*g/100;protein+=f.protein*g/100;fiber+=f.fiber*g/100;}
+  for(const [id,g] of r.items){
+   assert.ok(g>0&&g<=300,`${r.id} grams`);
+   const m=id.match(/^cn-staple-(\d+)$/);
+   if(m){const s=CN_STAPLES[+m[1]];assert.ok(s,`${r.id} missing ${id}`);kcal+=s[2]*g/100;protein+=s[3]*g/100;fiber+=(s[6]||0)*g/100;}
+   else{const f=byId.get(id);assert.ok(f,`${r.id} missing ${id}`);kcal+=f.kcal*g/100;protein+=f.protein*g/100;fiber+=(f.fiber||0)*g/100;}
+  }
   assert.ok(kcal>=250&&kcal<=650,`${r.id} kcal ${kcal}`);
   return{kcal,protein,fiber};
  });
- assert.ok(stats.filter(s=>s.protein>=25).length>=25,'high protein recipes');
- assert.ok(stats.filter(s=>s.fiber>=8).length>=8,'high fiber recipes');
- assert.ok(new Set(RECIPES.flatMap(r=>r.tags)).size>=12,'varied tags');
+ assert.ok(stats.filter(s=>s.protein>=25).length>=55,'high protein recipes');
+ assert.ok(stats.filter(s=>s.fiber>=8).length>=10,'high fiber recipes');
+ assert.ok(new Set(RECIPES.flatMap(r=>r.tags)).size>=16,'varied tags');
+ assert.ok(RECIPES.filter(r=>r.items.some(([id])=>/^cn-staple-/.test(id))).length>=55,'CN staples used in recipes');
 });

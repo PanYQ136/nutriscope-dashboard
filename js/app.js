@@ -1,10 +1,10 @@
-import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js?v=380';
-import * as C from './calc.js?v=380';
-import {recognizeLocally,importTransformers} from './photo.js?v=380';
-import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=380';
-import {CN_STAPLE_CFC} from './cfc-data.js?v=380';
-import {initSettings} from './settings.js?v=380';
-import {animateNumber,tweenValue,peekValue,resetValue,isAnimating,formatNum,easeOutQuart,reducedMotion,peekMetric,resetMetric,animateMetricCard,bindCountups,resetCountups} from './countup.js?v=380';
+import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js?v=381';
+import * as C from './calc.js?v=381';
+import {recognizeLocally,importTransformers} from './photo.js?v=381';
+import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=381';
+import {CN_STAPLE_CFC} from './cfc-data.js?v=381';
+import {initSettings} from './settings.js?v=381';
+import {animateNumber,tweenValue,peekValue,resetValue,isAnimating,formatNum,easeOutQuart,reducedMotion,peekMetric,resetMetric,animateMetricCard,bindCountups,resetCountups} from './countup.js?v=381';
 const $=s=>document.querySelector(s);
 // canvas 图表字体与 CSS --font-display/--font-body 同一系统衬线栈（v114 字体统一）
 const FONT_STACK="Georgia,'Songti SC','STSong','Noto Serif SC',serif";
@@ -295,15 +295,18 @@ function drawMacro(x,pt,prog=1,displayKcal=null){pt=pt||x.totals;
 function recipeNutrition(r){return C.sumEntries(r.items.map(([id,g])=>C.scaleFood(foodById(id),g)))}
 // build380 食谱随机推荐：按缺口得分取前 12 道为候选池，用本轮种子随机抽 3 道。
 // 选定后缓存这批 id：加入/收藏/重绘都不跳；进入食谱页或点「随机换一批」才重新抽。
-let recipePickSeed=(Math.random()*1e9)>>>0, recipeBatchIds=null, recipeAvoidKey='';
+let recipePickSeed=(Math.random()*1e9)>>>0, recipeBatchIds=null, recipeAvoidKey='', recipeRecentIds=[];
 function recipePick3(sorted){
  const n=Math.min(3,sorted.length);if(!n)return[];
  if(Array.isArray(recipeBatchIds)&&recipeBatchIds.length===n){const cached=recipeBatchIds.map(id=>sorted.find(o=>o.r.id===id));if(cached.every(Boolean))return cached;}
- const top=sorted.slice(0,Math.min(12,sorted.length)),pool=top.slice(),out=[];let seed=(recipePickSeed>>>0)||1;
+ const top=sorted.slice(0,Math.min(24,sorted.length));
+ // 优先避开最近几批已展示的食谱（最多记12道）；候选不够时退回完整候选池
+ let pool=top.filter(o=>!recipeRecentIds.includes(o.r.id));if(pool.length<n)pool=top.slice();else pool=pool.slice();
+ const out=[];let seed=(recipePickSeed>>>0)||1;
  for(let k=0;k<n;k++){seed=(Math.imul(seed,1664525)+1013904223)>>>0;out.push(pool.splice(seed%pool.length,1)[0]);}
  let key=out.map(o=>o.r.id).join(',');
  if(key===recipeAvoidKey&&top.length>n){const used=new Set(out.map(o=>o.r.id)),swap=top.find(o=>!used.has(o.r.id));if(swap){out[0]=swap;key=out.map(o=>o.r.id).join(',');}}
- recipeBatchIds=out.map(o=>o.r.id);
+ recipeBatchIds=out.map(o=>o.r.id);recipeRecentIds=[...recipeBatchIds,...recipeRecentIds.filter(id=>!recipeBatchIds.includes(id))].slice(0,12);
  return out;
 }
 function refreshRecipeBatch(){recipeAvoidKey=(recipeBatchIds||[]).join(',');recipeBatchIds=null;recipePickSeed=(Math.random()*1e9)>>>0;}
@@ -912,7 +915,7 @@ const _syncBusy=()=>_setBusy(dbState==='loading'||_fullLoading);
 function loadIndexDB(){
  if(dbState!=='loading'){_syncBusy();return Promise.resolve();}
  _syncBusy();
- return fetch('data/foods-index.json?v=380').then(r=>r.json()).then(list=>{
+ return fetch('data/foods-index.json?v=381').then(r=>r.json()).then(list=>{
   if(dbState==='loading'){mergeFoods(_twMap(list).map(f=>({...f,source:'台湾食品营养成分资料库'})));
    dbState='index';showFoodResults($('#foodSearch').value.trim().toLowerCase());render();}
   _syncBusy();
