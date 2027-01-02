@@ -114,3 +114,20 @@
 不足：轮67 无 iOS 实机验证；轮62 深色文字亮度序取舍如上。
 剩余真实问题清单（未做）：1 长按拖动排序无键盘替代（需新增 UI，语义取舍待 Pan 定）；2 热力图选中格无 aria-pressed；3 宏量环图 canvas 固定 220px、CSS 190px，Retina 2x 下中心数字微糊；4 周柱点选详情仅鼠标/触摸，键盘无替代（sr-only 数据表有数值但无「查看当天记录」）；5 慢网食物库骨架无 aria-busy；6 极端百分比/克数（四位数）未实测；7 gram 步进间距、日期基线（原审计遗留小项）；8 iOS Safari 实机特有问题无设备验证；9 打印实机纸面未验。
 扩项选项（枯竭时请 Pan 定）：A 继续无障碍深挖（键盘全流程/读屏实测语义）；B 功能（键盘排序、离线队列、数据导入校验提示）；C 数据（中式菜估算校准、品牌库扩充）；D 停在约 70-80 轮，界面已够用。
+
+## 第8批（轮71-80，build224-233）方向A无障碍/可读性深挖
+证据截图 ~/workspace/nutriscope-shots/iter200/r{71-80}b{224-233}-{390,1280}{,dark}-{today,log,recipes,mine}.png（160张）。每轮 npm test 36/36、390/320 元素级溢出 n=0、无 pageerror。C 数据未动；B 键盘排序只列方案（见下）。
+- 轮71 build224（豆包返修打印令牌）：@media print 补 --accent-strong:#a84824、--imb-2-text:var(--imb-2)、--imb-3-text:var(--imb-3)。before 深色 print --accent-strong=#e08a5c（约2.7:1）、imb-text 亮色；after print 媒体模拟 computed 全部文字令牌浅色（paper/ink系/muted/accent/accent-strong/green/gold/gold-strong/imb-1/2/3/imb-2-text=#9e1b12/imb-3-text=#5f0f0a）。
+- 轮72 build225：热力图选中语义。before .heat-cell 无 aria-pressed、详情无播报；after aria-pressed 随选中同步（实测点击 true）、#heatDetail aria-live=polite。
+- 轮73 build226：慢网 aria-busy。before 食物库加载骨架无 busy 语义；after #foodResults 加载期 aria-busy=true、完成/失败 false，骨架 role=status。
+- 轮74 build227：宏量环图 Retina。before canvas 背板 220x220、CSS 190px（2x 屏需 380，中心数字微糊）；after 背板 440x440+ctx 2x 变换，CSS 仍 190。注：首版逗号表达式致 vals 未声明报错，批内已修并复测 errs=[]。
+- 轮75 build228：28天趋势图数据表。before canvas 无 aria-describedby、无数据表（其余三图均有）；after sr-only #trend28Table（日期/摄入/评分 28 行）+ describedby。
+- 轮76 build229：日期基线。before 390 h1 底47/日期底41 差6px；after ≤820 .top align-items:baseline（合并进生效规则，首版被后置 center 压过已修正），差 1px，桌面不变。
+- 轮77 build230：克数预设选中语义。before .on 仅视觉、无 aria-pressed；after syncGramPresets 同步 aria-pressed（实测 150g=true 其余 false）。gram 步进本体审计：按钮 44x52、输入 126x52、与餐次 select 同高同顶，无需改。
+- 轮78 build231：周柱键盘替代。before canvas tabIndex=-1、明细仅点按；after tabindex=0、←/→ 选日、Esc 清除、aria-label 说明、#weekDetail aria-live。实测 ArrowLeft 出明细、Esc 隐藏。
+- 轮79 build232：装饰图形隐藏。before 8 个 svg 仅 2 个 aria-hidden、宏量图例 ■ 无隐藏；after 全部 svg aria-hidden=true、■ aria-hidden。
+- 轮80 build233：收藏星号语义。before 食物名「★ 」读屏读作星号；after 星号 aria-hidden + sr-only「已收藏」。
+极端四位数实测（未占轮）：390/320 指标卡注入 12,345 kcal/1,234g/12,500mL，scrollWidth=clientWidth、溢出 n=0，无需改。
+不足：aria-busy 完成态依赖加载回调，极慢网下读屏仍等待；周柱键盘无视觉焦点柱高亮（明细文字承担反馈）。
+剩余真实问题：1 长按排序键盘替代（方案见下，待 Pan 定）；2 iOS Safari 实机；3 打印纸面实机；4 周柱键盘焦点视觉高亮。A 面已基本枯竭，再做多为微调。
+键盘排序方案（B，未实施）：方案一 模块标题栏加「上移/下移」小按钮（可见、触控亦可用，改动最小，但每模块多两按钮占位）；方案二 标题聚焦后 Alt+↑/↓ 移动+aria-live 播报新位置（零视觉占位，需提示文案教用户）；方案三 编辑模式开关（恢复按钮，与 v138 去按钮方向冲突）。建议方案二+首次提示补一句，待 Pan 定。

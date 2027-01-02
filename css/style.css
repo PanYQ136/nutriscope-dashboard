@@ -680,7 +680,7 @@ body.dark .bar i.over,#todayModules .bar i.over{background:repeating-linear-grad
 /* 40 打印美术：黑白友好，条纹保留、纹理去掉 */
 @media print{html.dark,html body{background:#fff!important}body{background-image:none}
  /* iter200-52/61 深色主题打印：全部令牌强制回浅色（含绿/金/失衡/柔和底），否则浅字印白纸不可读 */
- html.dark,body.dark,:root{--paper:#fff!important;--paper-2:#f4efe4!important;--ink:#20241f!important;--ink-1:#20241f!important;--ink-2:#3c423a!important;--ink-3:#5d6157!important;--muted:#5d6157!important;--card:#fff!important;--line:#d8d0bd!important;--line-strong:#b9ae92!important;--accent:#b5502a!important;--green:#4d6b4f!important;--gold:#b98a2f!important;--gold-strong:#96700f!important;--imb-1:#c62f1d!important;--imb-2:#9e1b12!important;--imb-3:#5f0f0a!important;--green-soft:rgba(77,107,79,.10)!important;--accent-soft:rgba(181,80,42,.09)!important;--gold-soft:rgba(185,138,47,.12)!important}
+ html.dark,body.dark,:root{--paper:#fff!important;--paper-2:#f4efe4!important;--ink:#20241f!important;--ink-1:#20241f!important;--ink-2:#3c423a!important;--ink-3:#5d6157!important;--muted:#5d6157!important;--card:#fff!important;--line:#d8d0bd!important;--line-strong:#b9ae92!important;--accent:#b5502a!important;--green:#4d6b4f!important;--gold:#b98a2f!important;--gold-strong:#96700f!important;--imb-1:#c62f1d!important;--imb-2:#9e1b12!important;--imb-3:#5f0f0a!important;--green-soft:rgba(77,107,79,.10)!important;--accent-soft:rgba(181,80,42,.09)!important;--gold-soft:rgba(185,138,47,.12)!important;--accent-strong:#a84824!important;--imb-2-text:var(--imb-2)!important;--imb-3-text:var(--imb-3)!important}
  .bar i{background:#555}.bar i.over,#todayModules .bar i.over{background:repeating-linear-gradient(45deg,#000 0 5px,#777 5px 10px)}}
 
 /* ===== Design iter 41-50: UI 系统 ===== */
@@ -1045,7 +1045,7 @@ label:has(input[type=checkbox]){display:flex;align-items:center;gap:10px;min-hei
 .search-wrap{flex:none;width:100%}
 /* 6/7 手机页眉压缩 + Dock 留白 */
 @media(max-width:820px){
- .top{padding:12px 16px 10px;flex-direction:row;align-items:center;gap:10px}
+ .top{padding:12px 16px 10px;flex-direction:row;align-items:baseline;gap:10px}/* iter200-76 日期与品牌名基线对齐 */
  .top .kicker{display:none}
  h1{font-size:24px}
  #todayLabel{font-size:12px;text-align:right;white-space:normal;line-height:1.4}
