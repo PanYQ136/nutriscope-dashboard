@@ -668,3 +668,90 @@ test('iter200-167 quickFoodIds pin>fav>recent dedupe/filter/cap6',()=>{
  assert.deepEqual(ids,['c','a','b','d','e','f']); // 置顶序、失效跳过、去重、上限6
  assert.deepEqual(C.quickFoodIds({}),[]);
  assert.deepEqual(C.quickFoodIds({pins:['x'],exists:()=>false}),[]);});
+
+test('iter200-171 backupReminder stale/never/dismiss boundaries',()=>{
+ const DAY=864e5,now=Date.UTC(2027,0,20,12);
+ // 超14天：恰14天不提醒，第15天提醒
+ assert.deepEqual(C.backupReminder({lastBackupAt:now-14*DAY,hasRecords:true,now}),
+  {show:false,reason:null,daysSince:14});
+ assert.deepEqual(C.backupReminder({lastBackupAt:now-15*DAY,hasRecords:true,now}),
+  {show:true,reason:'stale',daysSince:15});
+ assert.equal(C.backupReminder({lastBackupAt:now-14*DAY-23*36e5,hasRecords:true,now}).show,false);
+ // 从未备份：有记录才提醒，无记录不打扰
+ assert.deepEqual(C.backupReminder({hasRecords:true,now}),{show:true,reason:'never',daysSince:null});
+ assert.equal(C.backupReminder({hasRecords:false,now}).show,false);
+ assert.equal(C.backupReminder({lastBackupAt:'x',hasRecords:true,now}).reason,'never');
+ // 忽略后7天内不提醒，满7天再提醒
+ const stale={lastBackupAt:now-30*DAY,hasRecords:true,now};
+ assert.equal(C.backupReminder({...stale,dismissedAt:now-6*DAY}).show,false);
+ assert.equal(C.backupReminder({...stale,dismissedAt:now-7*DAY}).show,true);
+ assert.equal(C.backupReminder({hasRecords:true,now,dismissedAt:now-1*DAY}).show,false);
+ // 新备份重置：备份晚于忽略且在14天内不提醒；未来时间戳按0天
+ assert.equal(C.backupReminder({lastBackupAt:now-1*DAY,dismissedAt:now-2*DAY,hasRecords:true,now}).show,false);
+ assert.deepEqual(C.backupReminder({lastBackupAt:now+DAY,hasRecords:true,now}),
+  {show:false,reason:null,daysSince:0});
+ // 本机键登记：导入剥离备份/份数字段
+ const stripped=C.stripLocalOnlyKeys({entries:[],'nutriscope-last-backup-v1':1,
+  'nutriscope-backup-dismissed-v1':2,'nutriscope-servings':2,servings:2,lastBackupAt:3});
+ assert.deepEqual(Object.keys(stripped),['entries']);});
+
+test('iter200-173 recordStreaks current/longest/total, demo+future excluded',()=>{
+ const e=(date,extra={})=>({date,...extra});
+ // 跨月连续：1/30,1/31,2/1,2/2（今天），同日多条算一天
+ const es=[e('2027-01-30'),e('2027-01-31'),e('2027-02-01'),e('2027-02-02'),e('2027-02-02')];
+ assert.deepEqual(C.recordStreaks(es,'2027-02-02'),
+  {current:4,longest:4,totalDays:4,lastDate:'2027-02-02'});
+ // 今天未记：截至昨天仍算连续
+ assert.equal(C.recordStreaks(es.slice(0,3),'2027-02-02').current,3);
+ // 断档：前天最后记录当前为0，最长保留历史段
+ const gap=[e('2027-01-01'),e('2027-01-02'),e('2027-01-03'),e('2027-01-31')];
+ assert.deepEqual(C.recordStreaks(gap,'2027-02-02'),
+  {current:0,longest:3,totalDays:4,lastDate:'2027-01-31'});
+ // 演示排除：只有演示=空态；演示日不补连续
+ assert.deepEqual(C.recordStreaks([e('2027-02-02',{demo:true})],'2027-02-02'),
+  {current:0,longest:0,totalDays:0,lastDate:null});
+ assert.equal(C.recordStreaks([e('2027-02-01'),e('2027-02-02',{demo:true})],'2027-02-02').current,1);
+ // 未来条目不计、非法日期跳过、跨年连续
+ assert.equal(C.recordStreaks([e('2027-02-03'),e('x'),e('2026-12-31'),e('2027-01-01')],'2027-01-01').current,2);
+ assert.deepEqual(C.recordStreaks([], '2027-02-02'),
+  {current:0,longest:0,totalDays:0,lastDate:null});});
+
+test('iter200-175 weightGoalProgress lose/gain/reached/no-goal/no-record',()=>{
+ const w=(date,kg)=>({date,kg});
+ // 减重方向：起点80→目标70，当前75 进度50%，还差5
+ assert.deepEqual(C.weightGoalProgress({weights:[w('2027-01-01',80),w('2027-02-01',75)],goal:70}),
+  {state:'in-progress',goal:70,start:80,current:75,diff:5,absDiff:5,pct:50,direction:'lose'});
+ // 增重方向：起点60→目标66，当前63 进度50%
+ const gain=C.weightGoalProgress({weights:[w('2027-01-01',60),w('2027-02-01',63)],goal:66});
+ assert.equal(gain.direction,'gain');assert.equal(gain.pct,50);assert.equal(gain.diff,-3);
+ // 已达标（含越过目标）100%
+ assert.equal(C.weightGoalProgress({weights:[w('2027-01-01',80),w('2027-02-01',69.5)],goal:70}).state,'reached');
+ assert.equal(C.weightGoalProgress({weights:[w('2027-01-01',80),w('2027-02-01',70)],goal:70}).pct,100);
+ assert.equal(C.weightGoalProgress({weights:[w('2027-01-01',60),w('2027-02-01',67)],goal:66}).state,'reached');
+ // 反向偏离进度钳0；单条记录起点=当前进度0
+ assert.equal(C.weightGoalProgress({weights:[w('2027-01-01',80),w('2027-02-01',82)],goal:70}).pct,0);
+ assert.equal(C.weightGoalProgress({weights:[w('2027-01-01',80)],goal:70}).pct,0);
+ // 起点=目标、当前偏离：方向按当前→目标
+ const drift=C.weightGoalProgress({weights:[w('2027-01-01',70),w('2027-02-01',72)],goal:70});
+ assert.equal(drift.direction,'lose');assert.equal(drift.state,'in-progress');assert.equal(drift.pct,0);
+ // 无目标/非法目标、无记录
+ assert.equal(C.weightGoalProgress({weights:[w('2027-01-01',80)],goal:null}).state,'no-goal');
+ assert.equal(C.weightGoalProgress({weights:[w('2027-01-01',80)],goal:10}).state,'no-goal');
+ assert.deepEqual(C.weightGoalProgress({weights:[],goal:70}),
+  {state:'no-record',goal:70,start:null,current:null,diff:null,absDiff:null,pct:null,direction:null});
+ // 乱序输入按日期取首尾，非法 kg 跳过
+ const shuffled=C.weightGoalProgress({weights:[w('2027-02-01',75),w('2027-01-01',80),w('2027-01-15',999)],goal:70});
+ assert.equal(shuffled.start,80);assert.equal(shuffled.current,75);});
+
+test('iter200-179 clampServings range clamp + snap to options',()=>{
+ assert.equal(C.clampServings(0.5),0.5);
+ assert.equal(C.clampServings(1.5),1.5);
+ assert.equal(C.clampServings(3),3);
+ assert.equal(C.clampServings(99),3); // 越界钳上限
+ assert.equal(C.clampServings(0),0.5); // 越界钳下限
+ assert.equal(C.clampServings(-2),0.5);
+ assert.equal(C.clampServings('2'),2); // 本机存储是字符串
+ assert.equal(C.clampServings('x'),1);
+ assert.equal(C.clampServings(null),1);
+ assert.equal(C.clampServings(2.4),2); // 非选项值吸附最近选项
+ assert.equal(C.clampServings(2.6),3);});

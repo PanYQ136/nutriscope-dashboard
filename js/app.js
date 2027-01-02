@@ -1,9 +1,9 @@
-import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js?v=324';
-import * as C from './calc.js?v=324';
-import {recognizeLocally,importTransformers} from './photo.js?v=324';
-import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=324';
-import {initSettings} from './settings.js?v=324';
-import {animateNumber,tweenValue,peekValue,resetValue,isAnimating,formatNum,easeOutQuart,reducedMotion,peekMetric,resetMetric,animateMetricCard,bindCountups,resetCountups} from './countup.js?v=324';
+import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js?v=334';
+import * as C from './calc.js?v=334';
+import {recognizeLocally,importTransformers} from './photo.js?v=334';
+import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=334';
+import {initSettings} from './settings.js?v=334';
+import {animateNumber,tweenValue,peekValue,resetValue,isAnimating,formatNum,easeOutQuart,reducedMotion,peekMetric,resetMetric,animateMetricCard,bindCountups,resetCountups} from './countup.js?v=334';
 const $=s=>document.querySelector(s);
 // canvas 图表字体与 CSS --font-display/--font-body 同一系统衬线栈（v114 字体统一）
 const FONT_STACK="Georgia,'Songti SC','STSong','Noto Serif SC',serif";
@@ -359,6 +359,51 @@ function renderDataOverview(){ // iter200-144/145 本机数据概览：仅计数
  el.innerHTML=(o.entries?'':'<p class="muted small">还没有记录，去记录页记下第一餐后这里会统计。</p>')
   +`<div class="mine-summary-grid" role="list" aria-label="本机数据计数">${rows.map(([k,v,u],i)=>`<div class="mine-summary-item" role="listitem" aria-label="${k} ${v} ${u}"><span>${k}</span><b>${cu('dataOv-'+i,v,i===6?1:0)} <small>${u}</small></b></div>`).join('')}</div>`
   +'<p class="muted small">存储为本机 localStorage 估算（IndexedDB 另存一份），导出备份在设置里。</p>';}
+// iter200-172 备份提醒：导出 JSON/生成同步码/Gist 成功时记本机时间戳（CSV 报表不可恢复不算备份），
+// 超 14 天或从未备份且有真实记录时在「我的」数据概览与设置数据区轻提醒，可忽略 7 天。
+function markBackup(){lsSet('nutriscope-last-backup-v1',String(Date.now()));
+ lsSet('nutriscope-backup-dismissed-v1','');renderBackupReminder();}
+function renderBackupReminder(){
+ const last=+lsGet('nutriscope-last-backup-v1')||0;
+ const r=C.backupReminder({lastBackupAt:last,
+  dismissedAt:+lsGet('nutriscope-backup-dismissed-v1')||0,
+  hasRecords:(state.entries||[]).some(e=>e&&!e.demo)});
+ const text=r.reason==='never'?'还没有备份过本机记录，导出 JSON 或复制同步码留一份，换机/清缓存不丢。'
+  :`距上次备份已 ${r.daysSince} 天（${localDate(new Date(last))}），建议再导出一份。`;
+ [['#backupRemindMine',true],['#backupRemindSettings',false]].forEach(([sel,goBtn])=>{
+  const el=$(sel);if(!el)return;el.hidden=!r.show;if(!r.show){el.innerHTML='';return}
+  el.innerHTML=`<span class="demo-dot" aria-hidden="true"></span><span class="demo-text">${text}</span><span class="demo-actions">${goBtn?'<button type="button" class="ghost small-btn" data-backup-go>去备份</button>':''}<button type="button" class="ghost small-btn" data-backup-dismiss aria-label="忽略备份提醒，7 天后再提醒">忽略 7 天</button></span>`;
+  el.querySelector('[data-backup-go]')?.addEventListener('click',()=>setTab('settings'));
+  el.querySelector('[data-backup-dismiss]').addEventListener('click',()=>{
+   lsSet('nutriscope-backup-dismissed-v1',String(Date.now()));renderBackupReminder();
+   toast('备份提醒已忽略，7 天后再提醒');});});}
+// iter200-174 连续记录里程碑：纯展示（当前连续截至今天或昨天/最长/累计），空态引导首记
+function renderStreaks(){
+ const el=$('#streakBox');if(!el)return;
+ const s=C.recordStreaks(state.entries,today);
+ if(!s.totalDays){el.innerHTML='<p class="muted small">还没有真实记录（演示记录不计），去记录页记下第一餐，连续天数从今天开始算。</p>';return}
+ const rows=[['当前连续',s.current],['最长连续',s.longest],['累计记录',s.totalDays]];
+ const next=[7,14,30,60,100,180,365].find(m=>m>s.current);
+ const note=s.current>0
+  ?(next?`已连续 ${s.current} 天，离 ${next} 天里程碑还差 ${next-s.current} 天，今天记一餐别断。`:`已连续 ${s.current} 天，里程碑全达成，继续保持。`)
+  :`连续已中断（上次记录 ${s.lastDate}），今天记一餐重新开始。`;
+ el.innerHTML=`<div class="mine-summary-grid" role="list" aria-label="连续记录天数">${rows.map(([k,v],i)=>`<div class="mine-summary-item" role="listitem" aria-label="${k} ${v} 天"><span>${k}</span><b>${cu('streak-'+i,v)} <small>天</small></b></div>`).join('')}</div><p class="muted small">${note}</p>`;}
+// iter200-176 体重目标进度：距目标差值+进度条，起点=最早记录（未存目标设定时体重，文案明示）
+function renderWeightGoalProgress(){
+ const el=$('#weightGoalProgress');if(!el)return;
+ const p=C.weightGoalProgress({weights:state.weights,goal:state.weightGoal});
+ const kg=v=>formatNum(v,1)+' kg';
+ if(p.state==='no-goal'){
+  el.innerHTML='<p class="muted small">未设目标体重：在上方填「目标体重」并点「记录」后，这里显示距目标差值与进度。</p>';
+  return}
+ if(p.state==='no-record'){
+  el.innerHTML=`<p class="muted small">目标 ${kg(p.goal)}，还没有体重记录，先记一次今日体重再算进度。</p>`;return}
+ const head=p.state==='reached'
+  ?`已达标：当前 ${kg(p.current)}，目标 ${kg(p.goal)}`
+  :`${p.direction==='gain'?'增重':'减重'}中：距目标还差 ${kg(p.absDiff)}（当前 ${kg(p.current)} · 目标 ${kg(p.goal)}）`;
+ el.innerHTML=`<p class="small">${head} · 进度 ${p.pct}%</p>`
+  +`<div class="bar" role="progressbar" aria-label="体重目标进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${p.pct}"><i style="width:${p.pct}%"></i></div>`
+  +`<p class="muted small">进度以最早体重记录 ${kg(p.start)} 为起点（现有数据未存目标设定时体重）。</p>`;}
 function renderMineSummary(x){
  const el=$('#mineSummary');if(!el)return;
  const goalMap={lose:'减脂',maintain:'维持',gain:'增肌'},actMap={sedentary:'久坐',light:'轻体力',moderate:'中体力',heavy:'重体力'};
@@ -614,7 +659,7 @@ function render(){
  $('#recipes').innerHTML=ranked.map(({r,n})=>recipeCardHtml(r,n,{prefix:'recipe'})).join('');
  bindRecipeActions($('#recipes'));renderRecipeFavRecent();
  const form=$('#profileForm');if(!form.contains(document.activeElement))Object.entries(x.p).forEach(([k,v])=>{if(form.elements[k])form.elements[k].value=v});
- renderMineSummary(x);renderFavPinManage();renderDataOverview();
+ renderMineSummary(x);renderFavPinManage();renderDataOverview();renderBackupReminder();renderStreaks();renderWeightGoalProgress();
  renderCustom(x);
  $('#chartTitle').textContent=pd.label+'能量';
  const note=$('#periodNote');if(note)note.innerHTML=`${cu('periodDays',pd.days)} 天 · 有记录 ${cu('periodRecorded',pd.recorded)} 天（含演示记录，可在「我的」清除）`;
@@ -786,7 +831,7 @@ const _syncBusy=()=>_setBusy(dbState==='loading'||_fullLoading);
 function loadIndexDB(){
  if(dbState!=='loading'){_syncBusy();return Promise.resolve();}
  _syncBusy();
- return fetch('data/foods-index.json?v=324').then(r=>r.json()).then(list=>{
+ return fetch('data/foods-index.json?v=334').then(r=>r.json()).then(list=>{
   if(dbState==='loading'){mergeFoods(_twMap(list).map(f=>({...f,source:'台湾食品营养成分资料库'})));
    dbState='index';showFoodResults($('#foodSearch').value.trim().toLowerCase());render();}
   _syncBusy();
@@ -990,7 +1035,7 @@ function renderExportPreview(){const el=$('#exportPreview');if(!el)return;
  const n=(state.entries||[]).length,tpl=state.mealTemplates?.items?.length||0;
  const kb=Math.max(1,Math.round(new Blob([exportJSONText()]).size/1024));
  el.textContent=`导出预览：JSON 备份 ${n} 条记录（${exportRange()}，约 ${kb} KB）${tpl?` · 含 ${tpl} 个常用餐组合`:''}；CSV 报表 ${n} 行（不含表头），同日期范围。`}
-$('#exportBtn').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([exportJSONText()],{type:'application/json'}));a.download='nutriscope-data.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)};
+$('#exportBtn').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([exportJSONText()],{type:'application/json'}));a.download='nutriscope-data.json';a.click();markBackup();setTimeout(()=>URL.revokeObjectURL(a.href),4000)};
 $('#importFile').onchange=async e=>{try{const file=e.target.files[0];if(!file)return;
  if(file.size>5*1024*1024)throw new Error('备份文件超过 5MB');
  const d=sanitizeState(JSON.parse(await file.text()));
@@ -1135,8 +1180,13 @@ document.querySelectorAll('[data-preset]').forEach(b=>b.onclick=()=>{
   protein:{kcal:650,protein:55,fiber:8,calcium:300,iron:6,vitC:40},
   fiber:{kcal:550,protein:30,fiber:16,calcium:450,iron:6,vitC:80},
   light:{kcal:380,protein:28,fiber:9,calcium:250,iron:4,vitC:70}};
- state.customTargets=presets[b.dataset.preset];save();syncTargetInputs();
-{const sv=lsGet('nutriscope-servings');if(sv&&$('#servings'))$('#servings').value=sv;$('#servings')?.addEventListener('change',e=>lsSet('nutriscope-servings',e.target.value));}render();});
+ state.customTargets=presets[b.dataset.preset];save();syncTargetInputs();render();});
+// iter200-180 食谱份数记忆：加载时回填上次份数（旧代码误写在预设按钮 onclick 内从不执行），
+// 钳制到现有选项范围并回写规范值；仅本机 nutriscope-servings，不改营养算法。
+{const sel=$('#servings');
+ if(sel){const v=C.clampServings(lsGet('nutriscope-servings'));
+  sel.value=String(v);lsSet('nutriscope-servings',String(v));
+  sel.addEventListener('change',()=>lsSet('nutriscope-servings',String(C.clampServings(sel.value))));}}
 syncTargetInputs();
 
 
@@ -1181,6 +1231,24 @@ syncPeriodUI();syncDemoBanner();
 document.body.classList.add('first-load');
 setTimeout(()=>document.body.classList.remove('first-load'),1600);
 
+// iter200-177 模块全部展开/收起：折叠注册表（今日/记录有折叠模块的页），
+// 沿用各页现有折叠机制与本机记忆，不改模块顺序数据；食谱/我的模块无折叠机制不加。
+const _foldPages={today:[],log:[]};
+function updateFoldTools(page){
+ const list=_foldPages[page]||[],open=list.filter(m=>!m.isClosed()).length;
+ const c=document.querySelector(`[data-fold-count="${page}"]`);
+ if(c)c.textContent=list.length?`模块 ${open}/${list.length} 已展开`:'';
+ document.querySelectorAll(`[data-fold-all^="${page}:"]`).forEach(b=>{
+  b.disabled=b.dataset.foldAll.endsWith(':open')?open===list.length:open===0;});}
+function initFoldTools(page){
+ document.querySelectorAll(`[data-fold-all^="${page}:"]`).forEach(b=>{
+  b.addEventListener('click',()=>{
+   const closed=b.dataset.foldAll.endsWith(':close');
+   (_foldPages[page]||[]).forEach(m=>m.set(closed));
+   if(page==='log')document.querySelectorAll('#logModules details.fold')
+    .forEach(d=>{d.open=!closed}); // iter200-178 记录页快捷工具折叠区一并展开/收起（本身无记忆）
+   updateFoldTools(page);});});
+ updateFoldTools(page);}
 // --- Collapsible Today modules: header stays, body folds. State persisted. ---
 function initCollapse(){
  let saved={};try{saved=JSON.parse(lsGet('nutriscope-collapsed')||'{}')}catch{}
@@ -1201,9 +1269,10 @@ function initCollapse(){
      mod.insertBefore(row,body);}
    const closed=saved[mod.dataset.module] ?? (mod.dataset.module==='sub');
    mod.classList.toggle('closed',!!closed);btn.setAttribute('aria-expanded',!closed);
-   const toggle=()=>{
-     mod.classList.toggle('closed');
-     saved[mod.dataset.module]=mod.classList.contains('closed');btn.setAttribute('aria-expanded',!saved[mod.dataset.module]);
+   const setClosed=closed=>{
+     if(mod.classList.contains('closed')===closed)return;
+     mod.classList.toggle('closed',closed);
+     saved[mod.dataset.module]=closed;btn.setAttribute('aria-expanded',!closed);
      lsSet('nutriscope-collapsed',JSON.stringify(saved));
      if(!mod.classList.contains('closed')){
        mod.classList.remove('animating');void mod.offsetWidth;mod.classList.add('animating');
@@ -1221,12 +1290,15 @@ function initCollapse(){
         const _draw=()=>{drawWeek(x,pd,_prog);drawMacro(x,pt,_prog,_center);};
         _draw();
         tweenValue('ringKcal',pt.kcal,{duration:450,onUpdate:v=>{_center=v;_draw();}});
-        tweenValue('chartProg',1,{duration:600,ease:easeOutQuart,onUpdate:v=>{_prog=v;_draw();}});}}};
+        tweenValue('chartProg',1,{duration:600,ease:easeOutQuart,onUpdate:v=>{_prog=v;_draw();}});}}
+     updateFoldTools('today');};
+   const toggle=()=>setClosed(!mod.classList.contains('closed'));
+   _foldPages.today.push({isClosed:()=>mod.classList.contains('closed'),set:setClosed});
    btn.onclick=e=>{e.stopPropagation();toggle();};
    const head=mod.querySelector('.panel-head, .module-tagrow');
    if(head){head.style.cursor='pointer';head.onclick=toggle;}});
 }
-initCollapse();
+initCollapse();initFoldTools('today');
 // --- v139: 记录页所有模块可收纳（收起只留标题栏，状态分别持久化）。 ---
 function initLogCollapse(){
  const KEY='nutriscope-log-collapsed-v1';
@@ -1259,15 +1331,17 @@ function initLogCollapse(){
      }
    };
    setClosed(saved[id]??defaultClosed,false);
-   const toggle=()=>{
-     const closed=!mod.classList.contains('closed');
+   const set=closed=>{ // iter200-178 全部展开/收起沿用同一记忆键
+     if(mod.classList.contains('closed')===closed)return;
      saved[id]=closed;lsSet(KEY,JSON.stringify(saved));setClosed(closed,true);
-   };
+     updateFoldTools('log');};
+   const toggle=()=>set(!mod.classList.contains('closed'));
+   _foldPages.log.push({isClosed:()=>mod.classList.contains('closed'),set});
    btn.addEventListener('click',e=>{e.stopPropagation();toggle();});
    header.style.cursor='pointer';header.addEventListener('click',toggle);
  });
 }
-initLogCollapse();
+initLogCollapse();initFoldTools('log');
 // v119：所有 <details> 折叠区（快捷工具/拍照/设置内工具等）展开时，
 // 区内数据数字从 0 重滚；收起不倒滚，再展开重滚。
 document.querySelectorAll('details.fold,details.photo-fold').forEach(d=>{
@@ -1957,7 +2031,7 @@ $('#remindBtn').onclick=()=>startReminders(+$('#remindWater').value,+$('#remindL
 // ===== Sync code (copy/paste between devices, no cloud) =====
 $('#syncOut').onclick=async()=>{
  const code=btoa(unescape(encodeURIComponent(JSON.stringify(state))));
- $('#syncText').value=code;
+ $('#syncText').value=code;markBackup();
  try{await navigator.clipboard.writeText(code);$('#syncText').placeholder='同步码已复制';toast('同步码已复制，去另一台粘贴恢复');}catch{toast('同步码已生成，手动复制文本框内容')}};
 $('#syncIn').onclick=()=>{
  if($('#syncText').value.trim()&&!confirm('用同步码恢复会覆盖本机当前数据，继续？'))return;
@@ -2450,7 +2524,7 @@ async function gistUpload(auto=false){
    body:JSON.stringify({description:'NutriScope backup',public:false,files:{'nutriscope.json':{content:JSON.stringify(payload)}}})});
   if(!r.ok)throw new Error('GitHub 返回 '+r.status+(r.status===401?'（Token 无效或已撤销）':r.status===403?'（限流或权限不足）':''));
   const g=await r.json();if(g.id)lsSet('nutriscope-gist-id',g.id);
-  const now=Date.now();lsSet('nutriscope-gist-last',String(now));_gistRetry=0;
+  const now=Date.now();lsSet('nutriscope-gist-last',String(now));_gistRetry=0;markBackup();
   gistSetStatus('已备份到私有 Gist · '+new Date(now).toLocaleString()+' · 自动备份已开启');
   if(!auto)toast('已备份到私有 Gist');
   return true;

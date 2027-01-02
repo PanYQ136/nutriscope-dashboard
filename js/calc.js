@@ -456,7 +456,10 @@ export function buildExportCsv(entries,scaled){
 export const LOCAL_ONLY_KEYS=['searchHistory','nutriscope-search-history-v1',
  'recipeFavorites','recipeRecent','shoppingChecked','photoHistory',
  'nutriscope-recipe-fav-v1','nutriscope-recipe-recent-v1',
- 'nutriscope-shop-checked-v1','nutriscope-photo-history-v1','portionMemory','nutriscope-portion-memory-v1'];
+ 'nutriscope-shop-checked-v1','nutriscope-photo-history-v1','portionMemory','nutriscope-portion-memory-v1',
+ // iter200-171/179 备份时间/忽略时间/食谱份数仅本机，导入不覆盖
+ 'lastBackupAt','backupReminderDismissedAt','nutriscope-last-backup-v1',
+ 'nutriscope-backup-dismissed-v1','servings','nutriscope-servings'];
 export function stripLocalOnlyKeys(raw){
  if(!raw||typeof raw!=='object')return raw;
  const out={...raw};LOCAL_ONLY_KEYS.forEach(k=>delete out[k]);return out;}
@@ -618,3 +621,67 @@ export function rememberPortion(mem,id,grams,cap=200){
 export function lastPortion(mem,id,fallback=150){
  const v=+sanitizePortionMemory(mem)[id];
  return Number.isFinite(v)&&v>=1?v:fallback;}
+
+// ===== iter200-171 备份提醒纯函数：距上次备份超 14 天提醒，从未备份且有记录提醒 =====
+// 忽略后 7 天内不再提醒；有新备份（lastBackupAt 晚于忽略时间）后忽略失效、
+// 且天数重新起算。时间戳非法/未来按未备份/0 天处理，不抛错。
+export function backupReminder({lastBackupAt=0,dismissedAt=0,hasRecords=false,now=Date.now()}={}){
+ const DAY=864e5,last=+lastBackupAt||0,dis=+dismissedAt||0,t=+now||0;
+ const daysSince=last>0?Math.max(0,Math.floor((t-last)/DAY)):null;
+ const reason=!hasRecords?null:last<=0?'never':daysSince>14?'stale':null;
+ if(!reason)return {show:false,reason:null,daysSince};
+ if(dis>0&&dis>=last&&t-dis<7*DAY)return {show:false,reason,daysSince};
+ return {show:true,reason,daysSince};}
+
+// ===== iter200-173 连续记录里程碑纯函数：非演示记录的当前连续/最长连续/累计天数 =====
+// 当前连续截至今天或昨天（今天还没记不算断）；未来日期条目不计；同日多条算一天。
+export function recordStreaks(entries,today){
+ const dayNum=d=>{const t=Date.parse(d);return Number.isFinite(t)?Math.round(t/864e5):null};
+ const t=dayNum(today);
+ if(t==null)return {current:0,longest:0,totalDays:0,lastDate:null};
+ const days=new Set();
+ (entries||[]).forEach(e=>{if(!e||e.demo)return;const n=dayNum(e.date);
+  if(n!=null&&n<=t)days.add(n);});
+ if(!days.size)return {current:0,longest:0,totalDays:0,lastDate:null};
+ const sorted=[...days].sort((a,b)=>a-b);
+ let longest=1,run=1;
+ for(let i=1;i<sorted.length;i++){run=sorted[i]===sorted[i-1]+1?run+1:1;
+  if(run>longest)longest=run;}
+ let current=0;
+ for(let n=days.has(t)?t:t-1;days.has(n);n--)current++;
+ const last=sorted.at(-1);
+ return {current,longest,totalDays:sorted.length,
+  lastDate:new Date(last*864e5).toISOString().slice(0,10)};}
+
+// ===== iter200-175 体重目标进度纯算术：起点=最早体重记录，当前=最新一条 =====
+// 现有数据未存「目标设定时体重」，故以最早记录为起点（UI 明示口径）；
+// 方向由起点→目标定（起点=目标时按当前→目标），已达标进度 100%，
+// 反向偏离进度钳 0。无目标/无记录分别返回状态供 UI 引导，不编造数字。
+export function weightGoalProgress({weights=[],goal=null}={}){
+ const g=+goal;
+ const ws=[...(weights||[])].filter(w=>w&&w.date&&Number.isFinite(+w.kg)&&+w.kg>=30&&+w.kg<=250)
+  .sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+ const r1=v=>Math.round(v*10)/10;
+ if(!Number.isFinite(g)||g<30||g>250)
+  return {state:'no-goal',goal:null,start:ws.length?r1(+ws[0].kg):null,
+   current:ws.length?r1(+ws.at(-1).kg):null,diff:null,absDiff:null,pct:null,direction:null};
+ if(!ws.length)
+  return {state:'no-record',goal:r1(g),start:null,current:null,diff:null,absDiff:null,pct:null,direction:null};
+ const start=r1(+ws[0].kg),current=r1(+ws.at(-1).kg),diff=r1(current-g);
+ const direction=start>g?'lose':start<g?'gain':current>g?'lose':current<g?'gain':null;
+ const reached=direction==='lose'?current<=g:direction==='gain'?current>=g:true;
+ const span=start-g;
+ const pct=reached?100:span===0?0
+  :Math.min(100,Math.max(0,Math.round((start-current)/span*100)));
+ return {state:reached?'reached':'in-progress',goal:r1(g),start,current,
+  diff,absDiff:Math.abs(diff),pct,direction};}
+
+// ===== iter200-179 食谱份数记忆钳制：现有下拉选项 0.5–3 份 =====
+// 存量坏值（越界/非数字）钳到上下限并吸附到最近选项，下拉不空白；不改营养算法。
+export const SERVINGS_OPTIONS=[0.5,1,1.5,2,3];
+export function clampServings(v){
+ if(v==null||v==='')return 1;
+ const n=+v;
+ if(!Number.isFinite(n))return 1;
+ const c=Math.min(3,Math.max(0.5,n));
+ return SERVINGS_OPTIONS.reduce((best,o)=>Math.abs(o-c)<Math.abs(best-c)?o:best,1);}

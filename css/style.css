@@ -462,7 +462,10 @@ img,canvas,video{max-width:100%}
 .period-bar{display:flex;border:1px solid var(--line);border-radius:22px;padding:4px;gap:2px;background:var(--card)}
 .period-bar button{border:0;background:transparent;border-radius:18px;padding:9px 18px;min-height:44px;color:var(--muted)}
 .period-bar button.active{background:var(--ink);color:var(--paper)}
-.today-tools{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:var(--sp2)}
+.today-tools,.fold-tools{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:var(--sp2)} /* iter200-177 全部展开/收起工具条复用今日工具行布局 */
+.fold-tools{justify-content:flex-end;gap:6px}
+.today-tools .fold-tools{margin-bottom:0}
+.fold-tools .small-btn{min-height:40px}
 /* 22 hero 结论层级 */
 .hero h2{line-height:1.25}
 #verdictSub{line-height:1.7;margin-top:8px}
@@ -472,6 +475,7 @@ img,canvas,video{max-width:100%}
 /* 24 营养素条行距与数字对齐 */
 .bar-row{margin:14px 0;font-variant-numeric:tabular-nums}
 .bar{border-radius:5px;overflow:hidden}
+.weight-goal-progress .bar{margin:8px 0} /* iter200-176 体重进度条复用 .bar */
 .bar i{border-radius:5px}
 /* 25 模块间距统一 */
 #todayModules>*{margin-bottom:var(--sp2)}
