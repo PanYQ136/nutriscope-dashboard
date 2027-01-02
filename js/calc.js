@@ -40,28 +40,57 @@ export function scaleFood(food,grams){
   // null = 源数据缺失：保持 null，汇总时不计入（UI 显示「—」），不当作 0
   for(const k of ['kcal','protein','carbs','fat','fiber','sodium','sugar','calcium','iron','vitC','potassium'])
     out[k]=food[k]==null?null:food[k]*f;
-  out.gl=food.gi?food.gi*Math.max(0,(out.carbs||0)-(out.fiber||0))/100:0;
+  // iter211 GI 未提供（null）或碳水未知时 GL 为 null（未知），绝不按默认 GI 55 或 0 计算
+  out.gl=(food.gi==null||out.carbs==null)?null:food.gi*Math.max(0,out.carbs-(out.fiber||0))/100;
   out.category=food.category; out.name=food.name;
   return out;
 }
 export function sumEntries(entries){
-  const t={grams:0,kcal:0,protein:0,carbs:0,fat:0,fiber:0,sodium:0,sugar:0,calcium:0,iron:0,vitC:0,potassium:0,gl:0,missing:{}};
-  for(const e of entries)for(const k in t){if(k==='missing')continue;
-    if(e[k]==null)t.missing[k]=(t.missing[k]||0)+1;else t[k]+=e[k]||0;}
+  // iter212 缺值语义：missing[k]=该营养素未知条目数，known[k]=已知条目数，count=总条目。
+  // 合计只加已知值（下限）；全缺时 UI 显示「数据不足」，不把合计 0 当真实 0。
+  const keys=['grams','kcal','protein','carbs','fat','fiber','sodium','sugar','calcium','iron','vitC','potassium','gl'];
+  const t={missing:{},known:{},count:entries.length};
+  keys.forEach(k=>{t[k]=0;t.known[k]=0});
+  for(const e of entries)for(const k of keys){
+    if(e[k]==null)t.missing[k]=(t.missing[k]||0)+1;else{t[k]+=e[k]||0;t.known[k]++;}}
   return t;
 }
+// 某营养素是否全缺（有记录但无一已知）/ 部分缺失，供 UI 与推荐共用同一判定
+export function nutrientMissingState(totals,k){
+  const count=totals?.count??0,miss=totals?.missing?.[k]||0;
+  if(!count)return 'empty';
+  if(miss>=count)return 'all';
+  if(miss>0)return 'partial';
+  return 'known';
+}
 export function adequacy(intake,target){return target>0?clamp(intake/target,0,1):0}
-export function dietScore(totals,targets,categoryGrams){
-  // Transparent 0–100 planning score (NOT a validated clinical index like HEI).
-  // Components and weights are documented in docs/indicators.md.
-  const energy=targets.kcal>0?25*(1-clamp(Math.abs(totals.kcal-targets.kcal)/targets.kcal,0,1)):0;
-  const protein=20*adequacy(totals.protein,targets.proteinG);
-  const fiber=15*adequacy(totals.fiber,targets.fiber);
-  const vegFruit=15*adequacy((categoryGrams.vegetable||0)+(categoryGrams.fruit||0),500);
-  const sodium=10*(totals.sodium<=2000?1:clamp(1-(totals.sodium-2000)/2000,0,1));
-  const sugar=10*(totals.sugar<=25?1:clamp(1-(totals.sugar-25)/50,0,1));
-  const diversity=5*clamp(Object.keys(categoryGrams).filter(k=>categoryGrams[k]>0).length/6,0,1);
-  return Math.round(energy+protein+fiber+vegFruit+sodium+sugar+diversity);
+export function dietScoreDetail(totals,targets,categoryGrams,{count}={}){
+  // iter213 透明规划分（非 HEI 等验证指数）：原权重 25/20/15/15/10/10/5。
+  // 缺失项不可评估：不入分子也不入分母（钠/糖未知不白拿满分，下限不当真实值扣分），
+  // 按可评估权重归一化到 0–100；coverage=可评估权重/100。无记录 score=null。
+  const n=count??totals?.count??(totals?.kcal>0?1:0); // 旧调用无 count 时按有能量推断有记录
+  const miss=k=>(totals?.missing?.[k]||0)>0;
+  const comps=[
+   ['energy',25,'kcal',()=>25*(1-clamp(Math.abs(totals.kcal-targets.kcal)/targets.kcal,0,1))],
+   ['protein',20,'protein',()=>20*adequacy(totals.protein,targets.proteinG)],
+   ['fiber',15,'fiber',()=>15*adequacy(totals.fiber,targets.fiber)],
+   ['vegFruit',15,null,()=>15*adequacy((categoryGrams.vegetable||0)+(categoryGrams.fruit||0),500)],
+   ['sodium',10,'sodium',()=>10*(totals.sodium<=2000?1:clamp(1-(totals.sodium-2000)/2000,0,1))],
+   ['sugar',10,'sugar',()=>10*(totals.sugar<=25?1:clamp(1-(totals.sugar-25)/50,0,1))],
+   ['diversity',5,null,()=>5*clamp(Object.keys(categoryGrams).filter(k=>categoryGrams[k]>0).length/6,0,1)]];
+  if(!n)return{score:null,coverage:0,availableWeights:0,missingComponents:comps.map(c=>c[0])};
+  let got=0,avail=0;const missingComponents=[];
+  for(const [name,w,k,fn] of comps){
+    if(k&&miss(k)){missingComponents.push(name);continue}
+    if(name==='energy'&&!(targets.kcal>0)){missingComponents.push(name);continue}
+    got+=fn();avail+=w;}
+  return{score:avail?Math.round(got/avail*100):null,coverage:avail/100,
+   availableWeights:avail,missingComponents};
+}
+export function dietScore(totals,targets,categoryGrams,opts){
+  // 兼容包装：coverage<60% 或无记录返回 null，UI 显示「— 数据不足」
+  const d=dietScoreDetail(totals,targets,categoryGrams,opts);
+  return d.coverage>=0.6?d.score:null;
 }
 export function metCalories(met,weightKg,minutes){return met*3.5*weightKg/200*minutes}
 export function projectedWeightChangeKg(dailyDeltaKcal,days){return dailyDeltaKcal*days/7700}
@@ -410,13 +439,17 @@ export const CN_TIERS={
 // 主料（按标准食物成分表克数）+ 其他配料 + 烹调油/添加糖，全部按每 100g 成菜计。
 export function dishNutrition({main=null,mainG=0,other={},oilG=0,sugarG=0,sodium=0}={}){
  const m=main&&mainG>0?scaleFood(main,mainG):{};
+ const r1=v=>Math.round(v*10)/10;
  return {
-  kcal:Math.round(((m.kcal||0)+(other.kcal||0)+oilG*9+sugarG*4)*10)/10,
-  protein:Math.round(((m.protein||0)+(other.protein||0))*10)/10,
-  carbs:Math.round(((m.carbs||0)+(other.carbs||0)+sugarG)*10)/10,
-  fat:Math.round(((m.fat||0)+(other.fat||0)+oilG)*10)/10,
-  fiber:Math.round(((m.fiber||0)+(other.fiber||0))*10)/10,
-  sodium:Math.round(sodium||0)
+  kcal:r1((m.kcal||0)+(other.kcal||0)+oilG*9+sugarG*4),
+  protein:r1((m.protein||0)+(other.protein||0)),
+  carbs:r1((m.carbs||0)+(other.carbs||0)+sugarG),
+  fat:r1((m.fat||0)+(other.fat||0)+oilG),
+  fiber:r1((m.fiber||0)+(other.fiber||0)),
+  sodium:Math.round(sodium||0),
+  // iter211 糖只计主料已知糖+用户添加糖；微量与 GI 无依据，一律 null（未知），不占位
+  sugar:r1((m.sugar||0)+sugarG),
+  calcium:null,iron:null,vitC:null,potassium:null,gi:null,gl:null
  };
 }
 
@@ -446,9 +479,10 @@ export function buildExportCsv(entries,scaled){
  const rows=[['日期','餐次','食物','克数','热量kcal','蛋白质g','碳水g','脂肪g','纤维g','钠mg']];
  [...(entries||[])].sort((a,b)=>a.date.localeCompare(b.date)).forEach(e=>{
   const s=scaled(e);
-  rows.push([e.date,e.meal,s.name,e.grams,Math.round(s.kcal||0),
-   (+(s.protein||0)).toFixed(1),(+(s.carbs||0)).toFixed(1),(+(s.fat||0)).toFixed(1),
-   (+(s.fiber||0)).toFixed(1),Math.round(s.sodium||0)]);});
+  const _f=(v,d=1)=>v==null?'—':(+v).toFixed(d);
+  rows.push([e.date,e.meal,s.name,e.grams,s.kcal==null?'—':Math.round(s.kcal),
+   _f(s.protein),_f(s.carbs),_f(s.fat),
+   s.fiber==null?'—':(+s.fiber).toFixed(1),s.sodium==null?'—':Math.round(s.sodium)]);}); // iter212 缺值不写 0
  return '\ufeff'+rows.map(r=>r.map(v=>{let t=String(v);if(/^[=+\-@\t\r]/.test(t))t="'"+t;
   return `"${t.replace(/"/g,'""')}"`}).join(',')).join('\n');}
 // 仅本机数据（搜索历史/食谱收藏最近/购物勾选/照片历史）不进 state：
@@ -673,7 +707,9 @@ export function formatDaySummary({date='',entries=[],totals={},waterMl=null}={})
   if(!items.length)return;any=true;
   lines.push(`${m}：${items.map(e=>`${e.name} ${g(e.grams)}g`).join('、')}`);});
  if(!any)lines.push('暂无记录');
- lines.push(`总计：${Math.round(+totals.kcal||0)} kcal · 蛋白 ${g(totals.protein)}g · 碳水 ${g(totals.carbs)}g · 脂肪 ${g(totals.fat)}g`);
+ const _mv=(k,v,u)=>{const st=nutrientMissingState(totals,k);
+  return st==='all'?`—${u}（数据不足）`:(st==='partial'?'≥':'')+(k==='kcal'?Math.round(+v||0):g(v))+u}; // iter212 摘要同缺值语义
+ lines.push(`总计：${_mv('kcal',totals.kcal,' kcal')} · 蛋白 ${_mv('protein',totals.protein,'g')} · 碳水 ${_mv('carbs',totals.carbs,'g')} · 脂肪 ${_mv('fat',totals.fat,'g')}`);
  if(waterMl!=null&&Number.isFinite(+waterMl))lines.push(`饮水：${Math.round(+waterMl)} mL`);
  return lines.join('\n');}
 

@@ -818,3 +818,47 @@ test('iter204 CN staples unified with FOODS standard values, no dup names',()=>{
  for(const s of CN_STAPLES)assert.ok(s[2]>0&&s[3]>=0&&s[4]>=0&&s[5]>=0&&s[6]>=0,s[0]);
  assert.ok(BRAND_ITEMS.some(b=>b[1].includes('（官方）'))); // 官方/估算标注分流前提
 });
+test('iter211 GI null -> GL null, sumEntries gl missing/known/count',()=>{
+ const e=C.scaleFood({name:'x',category:'grain',kcal:100,protein:5,carbs:20,fat:1,fiber:2,sodium:null,sugar:null,calcium:null,iron:null,vitC:null,potassium:null,gi:null},100);
+ assert.equal(e.gl,null);
+ const t=C.sumEntries([e]);assert.equal(t.count,1);assert.equal(t.missing.gl,1);assert.equal(t.known.gl,0);
+ assert.equal(C.nutrientMissingState(t,'calcium'),'all');
+ assert.equal(C.nutrientMissingState(C.sumEntries([]),'calcium'),'empty');});
+test('iter212 partial missing state and summary/CSV never write 0 for missing',()=>{
+ const a=C.scaleFood({name:'a',category:'grain',kcal:100,protein:5,carbs:20,fat:1,fiber:2,sodium:100,sugar:1,calcium:50,iron:1,vitC:5,potassium:200,gi:50},100);
+ const b=C.scaleFood({name:'b',category:'grain',kcal:100,protein:5,carbs:20,fat:1,fiber:null,sodium:null,sugar:null,calcium:null,iron:null,vitC:null,potassium:null,gi:null},100);
+ const t=C.sumEntries([a,b]);assert.equal(C.nutrientMissingState(t,'sodium'),'partial');
+ assert.equal(t.known.sodium,1);assert.equal(t.missing.sodium,1);
+ const csv=C.buildExportCsv([{date:'2027-01-02',meal:'午餐',grams:100}],()=>b);
+ assert.ok(csv.includes('—'));assert.ok(!csv.includes('"0"'));
+ const sum=C.formatDaySummary({date:'2027-01-02',entries:[{meal:'午餐',name:'b',grams:100}],
+  totals:C.sumEntries([b])});
+ assert.ok(sum.includes('蛋白 5g'));});
+test('iter213 dietScoreDetail empty null, missing components excluded not free points',()=>{
+ const tg={kcal:2000,proteinG:90,fiber:28};
+ const empty=C.dietScoreDetail(C.sumEntries([]),tg,{},{count:0});
+ assert.equal(empty.score,null);assert.equal(empty.coverage,0);
+ assert.equal(C.dietScore(C.sumEntries([]),tg,{}),null); // 不再 20 分
+ // 钠/糖全缺：不白拿 20 分权重，coverage=80%
+ const e=C.scaleFood({name:'x',category:'vegetable',kcal:2000,protein:90,carbs:250,fat:60,fiber:28,sodium:null,sugar:null,calcium:null,iron:null,vitC:null,potassium:null,gi:null},100);
+ const t=C.sumEntries([e]);
+ const d=C.dietScoreDetail(t,tg,{vegetable:500,grain:300,protein:150,dairy:300,fat:30,fruit:100},{count:1});
+ assert.equal(d.coverage,0.8);assert.deepEqual(d.missingComponents,['sodium','sugar']);
+ assert.ok(d.score>=85);
+ // coverage<60：蛋白+纤维+钠+糖缺失且无蔬果多样性权重不足时 dietScore 返回 null
+ const e2=C.scaleFood({name:'y',category:'other',kcal:2000,protein:null,carbs:250,fat:60,fiber:null,sodium:null,sugar:null,calcium:null,iron:null,vitC:null,potassium:null,gi:null},100);
+ const d2=C.dietScoreDetail(C.sumEntries([e2]),tg,{},{count:1});
+ assert.ok(d2.coverage<0.6);assert.equal(C.dietScore(C.sumEntries([e2]),tg,{}),null);});
+test('iter211 dishNutrition micros/GI null, sugar from added+main only',()=>{
+ const main={name:'豆腐',category:'protein',kcal:80,protein:8,carbs:4,fat:4,fiber:1,sodium:10,sugar:1,calcium:100,iron:2,vitC:0,potassium:200,gi:15};
+ const v=C.dishNutrition({main,mainG:100,other:{kcal:20,protein:2,carbs:30,fat:1,fiber:1},oilG:5,sugarG:3,sodium:600});
+ assert.equal(v.calcium,null);assert.equal(v.iron,null);assert.equal(v.vitC,null);
+ assert.equal(v.potassium,null);assert.equal(v.gi,null);assert.equal(v.gl,null);
+ assert.equal(v.sugar,4);assert.equal(v.sodium,600);});
+test('iter211 app CN/BRAND construction has no placeholder defaults',async()=>{
+ const {readFileSync}=await import('node:fs');
+ const src=readFileSync(new URL('../js/app.js',import.meta.url),'utf8');
+ for(const bad of ['sodium:100,sugar:2,calcium:50','fiber:0,sodium:60,calcium:40','calcium:60,iron:1.8','gi:55','gi:60','??55','||55'])
+  assert.ok(!src.includes(bad),bad);
+ assert.ok(src.includes('sodium:null,sugar:null,calcium:null,iron:null,vitC:null,potassium:null,gi:null'));
+ assert.ok(src.includes('fiber:null,sodium:null,calcium:null'));});

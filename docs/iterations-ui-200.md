@@ -340,3 +340,15 @@ Pan 审定清单后按序做5项，每项2轮；不改营养算法/数据口径/
 - 轮209 build363 单测+1：CN 与 FOODS 五组统一值一致、无重名、数值非负、官方条目存在，69/69。
 - 轮210 build364 docs/README 更新+终检发布。
 不足：微量占位未改 null（口径决定待用户）；红薯生熟未标注；72条 CN 多数仍整值估算待逐条校准（需成分表原文来源）；品牌116条未逐条审计。
+
+## 第22批（轮211-220，build365-374）科学算法与数据处理改造
+用户确认全部开工。目标：不伪造、缺失不误算、评分可解释。BMR/PAL/DRIs 数值未擅改，ZHIPU 未改。
+- 轮211 build365 去占位：CN_FOODS 钠100/糖2/钙50/铁1/维C5/钾200/GI55→null；BRAND_FOODS 纤维0/钠60/钙40/铁0.5/维C2/钾120/GI60→null（糖为实际字段保留）；中式菜钙60/铁1.8/维C6/钾250/GI55→null，糖=主料已知+添加糖（删 other.carbs×0.08 假估算）；AI 菜候选/在线源/条码/奶茶/放纵餐合成估算微量与 GI→null；sanitize GI 不再默认55，旧中式菜自定义食物精确占位迁移 null；scaleFood GI null→GL null。
+- 轮212 build366 缺值语义：sumEntries 加 count/known，gl 计 missing；nutrientMissingState 全缺/部分/已知；营养条全缺「— 数据不足」不0%不进度不失衡、部分缺 ≥下限只高侧失衡；指标卡蛋白/纤维/能量同口径；优先补与食谱缺口不把缺失当0；钠/糖/GL 缺显示未提供/GI未提供；周期均值按全已知天平均、缺值日排除；CSV/摘要缺值写 —/≥；已删除食物数值 null。
+- 轮213 build367 评分科学化：dietScoreDetail 返回 score/coverage/availableWeights/missingComponents；无记录 score=null 显示「— 今日暂无记录」（原20分）；缺失项不入分子分母、按可评估权重归一化，UI 显示数据覆盖率，coverage<60% 显示「— 数据不足」；热力图数据不足与无记录区分。
+- 轮214 build368 GI/GL：GL 仅 GI 已知条目计算、汇总标缺失下限，单测 gi null→gl null。
+- 轮215-216 build369-370 docs/nutrition-methods.md 新建（Mifflin 1990/PAL/TDEE/delta规划假设/蛋白非处方/DRIs2023/AMDR/UL/BMI中国/腰高比/GL局限/拍照±25%/评分/特殊人群边界）；indicators/data-sources/cn-food-audit/README 同步。
+- 轮217-218 build371-372 数据补齐审计：台湾库按名检索 CN 72 条，命中均为品种/取样/状态不同（如冬瓜 tw-E6200101、生核桃 tw-C0405101、鸭皮蛋 tw-K0213101），名称+生熟不能明确对应，不映射保持 null 待校准；品牌116无公开表不造微量。清单与原因落 cn-food-audit。
+- 轮219 build373 单测 +5（GL null/缺值状态/CSV摘要/评分覆盖/去占位断言/dishNutrition），74/74。
+- 轮220 build374 终检：空记录评分—不失衡；CN 单条微量全「数据不足」非0%、钠糖GL未提供、覆盖率80%；基础食物覆盖率100%正常；五页×390/320/1280×浅深+高对比×特大无溢出无 pageerror；截图 r220b374-*。
+不足：CN 72条与品牌116条微量仍待校准（需可核实成分表原文逐条映射）；周期均值全已知天口径下覆盖天数少时波动大，已标数据不足/下限。
