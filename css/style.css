@@ -2265,6 +2265,18 @@ p.empty-state,li.empty-state{list-style:none}
 
 /* build386: 长按饮水卡 → 常喝快捷弹窗 */
 .water-card{touch-action:manipulation;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+/* build387: 弹窗入场/退场动效：遮罩渐显、卡片回弹上浮、列表逐项错峰进场 */
+.water-quick-modal{transition:opacity .22s ease}
+.water-quick-modal.show{transition:opacity .28s ease}
+.water-quick-modal .water-quick-card{opacity:0;transform:translateY(26px) scale(.92);transform-origin:50% 68%;transition:transform .22s cubic-bezier(.4,0,.6,.5),opacity .18s ease}
+.water-quick-modal.show .water-quick-card{opacity:1;transform:translateY(0) scale(1);transition:transform .46s cubic-bezier(.18,1.24,.36,1),opacity .26s var(--ease)}
+.water-quick-modal.show .water-quick-item{animation:wqItemIn .36s var(--ease) backwards}
+.water-quick-modal.show .water-quick-item:nth-child(2){animation-delay:.035s}
+.water-quick-modal.show .water-quick-item:nth-child(3){animation-delay:.07s}
+.water-quick-modal.show .water-quick-item:nth-child(4){animation-delay:.105s}
+.water-quick-modal.show .water-quick-item:nth-child(5){animation-delay:.14s}
+.water-quick-modal.show .water-quick-item:nth-child(6){animation-delay:.175s}
+@keyframes wqItemIn{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
 .water-quick-card{width:min(420px,100%);max-height:calc(100dvh - 28px);overflow:auto;text-align:left;padding:20px 18px 16px}
 .water-quick-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:4px}
 .water-quick-head .kicker{margin:0 0 2px;font-size:11px}

@@ -1,12 +1,12 @@
-import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js?v=386';
-import * as C from './calc.js?v=386';
-import {recognizeLocally,importTransformers} from './photo.js?v=386';
-import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=386';
-import {CN_STAPLE_CFC} from './cfc-data.js?v=386';
-import {DRINK_ITEMS,DRINK_TYPES,drinkWaterMl,bottleNutrition,drinkTypeLabel,waterRanking} from './drinks.js?v=386';
-import {initSettings} from './settings.js?v=386';
-import * as F from './fitness.js?v=386';
-import {animateNumber,tweenValue,peekValue,resetValue,isAnimating,formatNum,easeOutQuart,reducedMotion,peekMetric,resetMetric,animateMetricCard,bindCountups,resetCountups} from './countup.js?v=386';
+import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js?v=387';
+import * as C from './calc.js?v=387';
+import {recognizeLocally,importTransformers} from './photo.js?v=387';
+import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=387';
+import {CN_STAPLE_CFC} from './cfc-data.js?v=387';
+import {DRINK_ITEMS,DRINK_TYPES,drinkWaterMl,bottleNutrition,drinkTypeLabel,waterRanking} from './drinks.js?v=387';
+import {initSettings} from './settings.js?v=387';
+import * as F from './fitness.js?v=387';
+import {animateNumber,tweenValue,peekValue,resetValue,isAnimating,formatNum,easeOutQuart,reducedMotion,peekMetric,resetMetric,animateMetricCard,bindCountups,resetCountups} from './countup.js?v=387';
 const $=s=>document.querySelector(s);
 // canvas 图表字体与 CSS --font-display/--font-body 同一系统衬线栈（v114 字体统一）
 const FONT_STACK="Georgia,'Songti SC','STSong','Noto Serif SC',serif";
@@ -1174,13 +1174,16 @@ function openWaterQuick(){
  renderWaterQuickList();
  const cup=cupMl(),cm=$('#waterQuickCupMl');if(cm)cm.textContent=String(cup);
  updateWaterQuickStatus();
+ const card=dlg.querySelector('.water-quick-card');if(card)card.scrollTop=0;
  dlg.hidden=false;
+ if(card)void card.offsetWidth;
  requestAnimationFrame(()=>{dlg.classList.add('show');const first=dlg.querySelector('.water-quick-item')||$('#waterQuickClose');first?.focus?.()});
 }
 function closeWaterQuick(){
  const dlg=$('#waterQuick');if(!dlg||dlg.hidden)return;
  dlg.classList.remove('show');clearTimeout(_waterQuickHideT);
- _waterQuickHideT=setTimeout(()=>{dlg.hidden=true;_waterQuickHideT=null},220);
+ const reduce=!!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+ _waterQuickHideT=setTimeout(()=>{dlg.hidden=true;_waterQuickHideT=null},reduce?30:280);
  if(_waterQuickPrevFocus&&_waterQuickPrevFocus.isConnected)_waterQuickPrevFocus.focus?.();
 }
 function addWaterQuickFood(id){
@@ -1337,7 +1340,7 @@ const _syncBusy=()=>_setBusy(dbState==='loading'||_fullLoading);
 function loadIndexDB(){
  if(dbState!=='loading'){_syncBusy();return Promise.resolve();}
  _syncBusy();
- return fetch('data/foods-index.json?v=386').then(r=>r.json()).then(list=>{
+ return fetch('data/foods-index.json?v=387').then(r=>r.json()).then(list=>{
   if(dbState==='loading'){mergeFoods(_twMap(list).map(f=>({...f,source:'台湾食品营养成分资料库'})));
    dbState='index';showFoodResults($('#foodSearch').value.trim().toLowerCase());render();}
   _syncBusy();
