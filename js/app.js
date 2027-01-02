@@ -1,9 +1,9 @@
-import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js?v=263';
-import * as C from './calc.js?v=263';
-import {recognizeLocally,importTransformers} from './photo.js?v=263';
-import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=263';
-import {initSettings} from './settings.js?v=263';
-import {animateNumber,tweenValue,peekValue,resetValue,isAnimating,formatNum,easeOutQuart,reducedMotion,peekMetric,resetMetric,animateMetricCard,bindCountups,resetCountups} from './countup.js?v=263';
+import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js?v=273';
+import * as C from './calc.js?v=273';
+import {recognizeLocally,importTransformers} from './photo.js?v=273';
+import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=273';
+import {initSettings} from './settings.js?v=273';
+import {animateNumber,tweenValue,peekValue,resetValue,isAnimating,formatNum,easeOutQuart,reducedMotion,peekMetric,resetMetric,animateMetricCard,bindCountups,resetCountups} from './countup.js?v=273';
 const $=s=>document.querySelector(s);
 // canvas 图表字体与 CSS --font-display/--font-body 同一系统衬线栈（v114 字体统一）
 const FONT_STACK="Georgia,'Songti SC','STSong','Noto Serif SC',serif";
@@ -127,6 +127,7 @@ function rememberCustom(food){if(!food||!food.id)return;
  state.customFoods.push(food);
  if(state.customFoods.length>CUSTOM_CAP)state.customFoods.splice(0,state.customFoods.length-CUSTOM_CAP);}
 let dbState='loading';
+let _bulkMode=false,_bulkSel=[],_bulkEscBound=false; // iter200-112 批量编辑选择态（不持久化）
 function mergeFoods(extra){const seen=new Map();
  [...FOODS,...BRAND_FOODS,...CN_FOODS,...extra,..._onlineFound,...state.customFoods].forEach(f=>seen.set(f.id,f));
  ALL_FOODS=[...seen.values()];
@@ -142,7 +143,7 @@ function computed(){
  // v133 目标按年龄/性别/特殊阶段细分（中国 DRIs），并同步宏量目标
  const targets=C.buildTargets(p,{kcal,proteinG:protein});
  kcal=targets.kcal; // v134 使用取整后的能量目标，页面/进度条/失衡判定同一口径
- const scaled=state.entries.filter(e=>e.date===today).map(e=>({...C.scaleFood(foodById(e.foodId),e.grams),meal:e.meal,foodId:e.foodId}));
+ const scaled=state.entries.filter(e=>e.date===today).map(e=>({...C.scaleFood(foodById(e.foodId),e.grams),meal:e.meal,foodId:e.foodId,id:e.id}));
  const totals=C.sumEntries(scaled),cat={};
  scaled.forEach(e=>cat[e.category]=(cat[e.category]||0)+e.grams);
  const val={p,b,bmr,tdee,kcal,targets,scaled,totals,cat,score:C.dietScore(totals,targets,cat)};
@@ -374,6 +375,34 @@ function addWater(ml=cupMl()){
  state.profile.waterDate=today;
  state.profile.waterMl=Math.min(6000,(+state.profile.waterMl||0)+ml);
 }
+function renderBulkBar(){ // iter200-112 批量条（113 全选/清空，114 删除）
+ const bar=$('#bulkBar');if(!bar)return;bar.hidden=!_bulkMode;
+ if(!_bulkMode)return;
+ const total=state.entries.filter(e=>e.date===today).length;
+ _bulkSel=_bulkSel.filter(id=>state.entries.some(e=>e.date===today&&e.id===id)); // 单条删除后修剪失效选择
+ bar.innerHTML=`<span class="small" aria-live="polite">已选 ${_bulkSel.length} / ${total} 条</span>
+  <button type="button" class="ghost small-btn" id="bulkAll">全选</button>
+  <button type="button" class="ghost small-btn" id="bulkNone" ${_bulkSel.length?'':'disabled'}>清空选择</button>
+  <button type="button" class="ghost small-btn" id="bulkDel" ${_bulkSel.length?'':'disabled'}>批量删除</button>
+  <label class="small">改到<select id="bulkMeal" aria-label="批量改到餐次"><option>早餐</option><option>午餐</option><option>晚餐</option><option>加餐</option></select></label>
+  <button type="button" class="ghost small-btn" id="bulkMealBtn" ${_bulkSel.length?'':'disabled'}>改餐次</button>
+  <button type="button" class="ghost small-btn" id="bulkCopy" ${_bulkSel.length?'':'disabled'}>复制所选</button>`;
+ $('#bulkAll').onclick=()=>{_bulkSel=state.entries.filter(e=>e.date===today).map(e=>e.id);render()};
+ $('#bulkNone').onclick=()=>{_bulkSel=[];render()};
+ $('#bulkDel').onclick=()=>{if(!_bulkSel.length)return;
+  const {entries,removed}=C.bulkDeleteEntries(state.entries,_bulkSel);
+  state.entries=entries;_bulkSel=[];save();render();
+  document.querySelector('#undoToast')?.remove();
+  const t=document.createElement('div');t.id='undoToast';t.setAttribute('aria-live','polite');
+  const label=document.createElement('span');label.textContent=`已批量删除 ${removed.length} 条`;
+  const undo=document.createElement('button');undo.textContent='撤销';
+  undo.onclick=()=>{state.entries=C.restoreBulkEntries(state.entries,removed);save();render();t.remove();toast('已撤销批量删除')};
+  t.append(label,undo);document.body.appendChild(t);setTimeout(()=>t.remove(),8000)};
+ $('#bulkMealBtn').onclick=()=>{if(!_bulkSel.length)return;const meal=$('#bulkMeal').value;
+  state.entries=C.bulkChangeMeal(state.entries,_bulkSel,meal);
+  const n=_bulkSel.length;_bulkSel=[];save();render();toast(`已把 ${n} 条改到${meal}`)};
+ $('#bulkCopy').onclick=()=>{const items=state.entries.filter(e=>e.date===today&&_bulkSel.includes(e.id));
+  if(items.length)openCopyBar(items,`复制所选 ${items.length} 条`)};}
 function render(){
  const x=computed(),remain=x.kcal-x.totals.kcal;document.title=`食衡 · 还可摄入 ${Math.max(0,Math.round(remain))} kcal`;
  const pd=periodData(x),pt=state.period.type==='today'?x.totals:pd.avg;
@@ -424,7 +453,7 @@ function render(){
     pt.kcal<1?null:C.imbalanceRange(_pc[k]||0,lo,hi),`${lo}–${hi}`]),{},'pagoda');
  const _nn=$('#nutrientNote');if(_nn)_nn.textContent=pd.label+suf+' / 目标 · 糖为总糖近似';
  const _dn=$('#driNote');if(_dn)_dn.textContent=`当前目标：能量 ${formatNum(x.kcal,0,true)} kcal · 蛋白 ${Math.round(x.targets.proteinG)} g · 钙 ${x.targets.calcium} mg · 铁 ${x.targets.iron} mg · 饮水 ${formatNum(x.targets.water,0,true)} mL。依据：${x.targets.dri?.source||'中国居民膳食营养素参考摄入量（2023版）'}；个体差异请以医生/营养师建议为准。`;
- renderExportPreview();renderTemplates();renderPhotoHistory();
+ renderExportPreview();renderTemplates();renderPhotoHistory();renderBulkBar();
  const _wci=$('#waterCupInput');if(_wci&&document.activeElement!==_wci)_wci.value=cupMl();
  const _fgw=$('#firstGuideWater');if(_fgw)_fgw.textContent=`点饮水卡 +${cupMl()} mL`;
  const _pn=$('#pagodaNote');if(_pn)_pn.textContent=pd.label+suf+'食物类别克数';
@@ -435,12 +464,18 @@ function render(){
    return `<li class="meal-head"><span>${m}</span><span>${cu('meal-sub-'+m,sub)} <span class="unit">kcal</span> <button data-copy-meal="${m}" class="ghost" aria-label="复制${m}到其他日期">复制整餐</button></span></li>`+
      items.map(({e,i})=>{const occ=x.scaled.slice(0,i).filter(o=>o.foodId===e.foodId&&o.meal===e.meal).length;
       const ek=`entry-${e.meal}-${e.foodId}-${occ}`,_gd=Number.isInteger(e.grams)?0:1;
-      return `<li data-entry-idx="${i}" data-food-id="${esc(e.foodId)}"><span class="en-name">${esc(e.name)} <span class="en-grams">${cu(ek+'-g',e.grams,_gd)}g</span></span><span class="en-kcal">${cu(ek+'-kcal',e.kcal)} <span class="unit">kcal</span> <button data-copy="${i}" class="ghost" aria-label="复制 ${esc(e.name)} 到其他日期">复制</button> <button data-del="${i}" class="ghost" aria-label="删除 ${esc(e.name)}" title="删除（可撤销）">删除</button></span></li>`}).join('')}).join('')||'<li class="muted">今日暂无记录——上方搜食物加入，或用快速估量一键记。</li>';
+      return `<li data-entry-idx="${i}" data-food-id="${esc(e.foodId)}">${_bulkMode?`<label class="bulk-check"><input type="checkbox" data-bulk-sel="${esc(e.id||'')}" ${_bulkSel.includes(e.id)?'checked':''} aria-label="选择 ${esc(e.name)}"></label>`:''}<span class="en-name">${esc(e.name)} <span class="en-grams">${cu(ek+'-g',e.grams,_gd)}g</span></span><span class="en-kcal">${cu(ek+'-kcal',e.kcal)} <span class="unit">kcal</span> <button data-copy="${i}" class="ghost" aria-label="复制 ${esc(e.name)} 到其他日期">复制</button> <button data-del="${i}" class="ghost" aria-label="删除 ${esc(e.name)}" title="删除（可撤销）">删除</button></span></li>`}).join('')}).join('')||'<li class="muted">今日暂无记录——上方搜食物加入，或用快速估量一键记。</li>';
  const _es=$('#entrySummary');if(_es)_es.innerHTML=x.scaled.length?`· ${cu('entryCount',x.scaled.length)} 项 · 共 ${cu('entryTotalKcal',x.totals.kcal,0,0,true)} kcal`:'';
  document.querySelectorAll('[data-del]').forEach(btn=>btn.onclick=()=>{const todays=state.entries.filter(e=>e.date===today);const target=todays[+btn.dataset.del];state.entries.splice(state.entries.indexOf(target),1);save();render()});
  document.querySelectorAll('[data-copy]').forEach(btn=>btn.onclick=()=>{const todays=state.entries.filter(e=>e.date===today);const t=todays[+btn.dataset.copy];if(t)openCopyBar([t],`复制「${foodById(t.foodId).name}」`)});
  document.querySelectorAll('[data-copy-meal]').forEach(btn=>btn.onclick=()=>{const items=state.entries.filter(e=>e.date===today&&e.meal===btn.dataset.copyMeal);if(items.length)openCopyBar(items,`复制${btn.dataset.copyMeal}整餐 ${items.length} 条`)});
- const _recipeAvoided=r=>r.items.some(([id])=>avoided(foodById(id)));
+
+ const _bt=$('#bulkToggle');if(_bt){_bt.textContent=_bulkMode?'退出批量':'批量编辑';_bt.setAttribute('aria-pressed',String(_bulkMode));
+  _bt.onclick=e=>{e.stopPropagation();_bulkMode=!_bulkMode;if(!_bulkMode)_bulkSel=[];render()};}
+ if(_bulkMode&&!_bulkEscBound){_bulkEscBound=1;document.addEventListener('keydown',e=>{
+   if(e.key==='Escape'&&_bulkMode&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName||'')){
+    _bulkMode=false;_bulkSel=[];render();$('#bulkToggle')?.focus();}});}
+ document.querySelectorAll('[data-bulk-sel]').forEach(cb=>cb.onchange=()=>{_bulkSel=C.toggleBulkSelect(_bulkSel,cb.dataset.bulkSel);renderBulkBar()}); const _recipeAvoided=r=>r.items.some(([id])=>avoided(foodById(id)));
  const ranked=RECIPES.filter(r=>!_recipeAvoided(r)).map(r=>{const n=recipeNutrition(r);let s=0;
    if(x.totals.protein<x.targets.proteinG)s+=Math.min(30,n.protein); if(x.totals.fiber<x.targets.fiber)s+=n.fiber*2; if(x.totals.calcium<x.targets.calcium)s+=n.calcium/20;
    if(remain>0&&n.kcal>remain)s-=20; return {r,n,s}}).sort((a,b)=>b.s-a.s).slice(0,3);
@@ -557,7 +592,7 @@ const _syncBusy=()=>_setBusy(dbState==='loading'||_fullLoading);
 function loadIndexDB(){
  if(dbState!=='loading'){_syncBusy();return Promise.resolve();}
  _syncBusy();
- return fetch('data/foods-index.json?v=263').then(r=>r.json()).then(list=>{
+ return fetch('data/foods-index.json?v=273').then(r=>r.json()).then(list=>{
   if(dbState==='loading'){mergeFoods(_twMap(list).map(f=>({...f,source:'台湾食品营养成分资料库'})));
    dbState='index';showFoodResults($('#foodSearch').value.trim().toLowerCase());render();}
   _syncBusy();
@@ -607,9 +642,13 @@ function renderPhotoHistory(){
   :'<p class="muted small">还没有识别历史，识别一次后候选会出现在这里（只存本机）。</p>');
  box.querySelectorAll('[data-photo-hist]').forEach(b=>b.onclick=()=>{
   const v=photoHistory()[+b.dataset.photoHist];if(!v)return;
-  const cands=v.items.map(x=>({name:x.name,food:foodById(x.foodId),grams:x.grams,
-   confidence:x.confidence,note:x.note,ai:x.ai,minG:1,maxG:2000})).filter(c=>c.food);
+  // iter200-116 foodById 有 fallback 不能判存在：显式查 ALL_FOODS/customFoods
+  const _exists=id=>ALL_FOODS.some(f=>f.id===id)||state.customFoods.some(f=>f.id===id);
+  const cands=v.items.filter(x=>_exists(x.foodId)).map(x=>({name:x.name,food:foodById(x.foodId),grams:x.grams,
+   confidence:x.confidence,note:x.note,ai:x.ai,minG:1,maxG:2000}));
+  const _gone=v.items.length-cands.length;
   if(!cands.length){toast('历史里的食物已不在食物库');return}
+  if(_gone)toast(`有 ${_gone} 项已不在食物库，已跳过`);
   renderPhotoCandidates(cands,false);
   $('#photoResult').textContent='已重新打开识别历史候选，核对配料与份量后入账。';});
  box.querySelectorAll('[data-photo-hist-del]').forEach(b=>b.onclick=()=>{
@@ -1405,7 +1444,8 @@ $('#weightBtn').onclick=()=>{ // iter200-109 补录：选日期、同日替换�
  label.textContent=`体重已${exist?'替换':'记录'} ${date} ${formatNum(kg,1)} kg`;
  const undo=document.createElement('button');undo.textContent='撤销';
  undo.onclick=()=>{state.weights=prevWeights;state.profile.weightKg=prevProfileKg;
-  save();render();drawWeight();t.remove();toast('已撤销体重记录')};
+  save();render();drawWeight();$('#weightInput').value=state.profile.weightKg; // iter200-117 撤销后输入框同步恢复值
+  t.remove();toast('已撤销体重记录')};
  t.append(label,undo);document.body.appendChild(t);setTimeout(()=>t.remove(),8000);};
 if(state.weightGoal)$('#weightGoal').value=state.weightGoal;
 $('#weightInput').value=state.profile.weightKg;

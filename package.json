@@ -1,6 +1,6 @@
 {
   "name": "nutriscope-dashboard",
-  "version": "0.263",
+  "version": "0.273",
   "private": true,
   "type": "module",
   "scripts": {

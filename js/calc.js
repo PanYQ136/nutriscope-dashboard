@@ -449,3 +449,22 @@ export const LOCAL_ONLY_KEYS=['searchHistory','nutriscope-search-history-v1',
 export function stripLocalOnlyKeys(raw){
  if(!raw||typeof raw!=='object')return raw;
  const out={...raw};LOCAL_ONLY_KEYS.forEach(k=>delete out[k]);return out;}
+
+// ===== iter200-111 批量编辑纯函数：选择集/批量删除恢复/批量改餐次 =====
+// 选择集为 entry id 数组（去重保序）；删除返回剩余与被删（含原下标）供撤销精确恢复
+export function toggleBulkSelect(selected,id){
+ const s=[...new Set(selected||[])];
+ return s.includes(id)?s.filter(x=>x!==id):[...s,id];}
+export function bulkDeleteEntries(entries,selectedIds){
+ const sel=new Set(selectedIds||[]),kept=[],removed=[];
+ (entries||[]).forEach((e,i)=>{if(sel.has(e.id))removed.push({entry:e,index:i});else kept.push(e)});
+ return {entries:kept,removed};}
+export function restoreBulkEntries(entries,removed){
+ const out=[...(entries||[])];
+ [...(removed||[])].sort((a,b)=>a.index-b.index)
+  .forEach(({entry,index})=>out.splice(Math.min(index,out.length),0,entry));
+ return out;}
+export function bulkChangeMeal(entries,selectedIds,meal,meals=['早餐','午餐','晚餐','加餐']){
+ if(!meals.includes(meal))return entries||[];
+ const sel=new Set(selectedIds||[]);
+ return (entries||[]).map(e=>sel.has(e.id)?{...e,meal}:e);}

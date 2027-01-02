@@ -489,3 +489,20 @@ test('iter200-102 local-only keys stripped from import/export state',()=>{
  assert.ok(!JSON.stringify(out).includes('米饭'));
  assert.ok(raw.searchHistory); // 不改原对象，本机历史不受导入影响
  assert.equal(C.stripLocalOnlyKeys(null),null);});
+test('iter200-111 bulk select toggle dedupe',()=>{
+ assert.deepEqual(C.toggleBulkSelect([],'a'),['a']);
+ assert.deepEqual(C.toggleBulkSelect(['a','b'],'a'),['b']);
+ assert.deepEqual(C.toggleBulkSelect(['a','a'],'b'),['a','b']);});
+test('iter200-111 bulk delete + restore exact order',()=>{
+ const es=[{id:'1'},{id:'2'},{id:'3'},{id:'4'}];
+ const {entries,removed}=C.bulkDeleteEntries(es,['2','4','nope']);
+ assert.deepEqual(entries.map(e=>e.id),['1','3']);
+ assert.deepEqual(removed.map(r=>r.index),[1,3]);
+ assert.deepEqual(C.restoreBulkEntries(entries,removed).map(e=>e.id),['1','2','3','4']);
+ assert.deepEqual(C.bulkDeleteEntries(es,[]).entries,es);});
+test('iter200-111 bulk change meal only selected, invalid meal noop',()=>{
+ const es=[{id:'1',meal:'早餐'},{id:'2',meal:'午餐'}];
+ const out=C.bulkChangeMeal(es,['1'],'晚餐');
+ assert.equal(out[0].meal,'晚餐');assert.equal(out[1].meal,'午餐');
+ assert.equal(es[0].meal,'早餐'); // 不改原对象
+ assert.equal(C.bulkChangeMeal(es,['1'],'夜宵'),es);});
