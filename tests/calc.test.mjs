@@ -864,7 +864,7 @@ test('build376 official brand data: BWCJ API + McDonald’s China nutrition calc
  assert.deepEqual(mcd['薯条 中份'].slice(2,8),[114,289,4,38,12,0]);
  assert.deepEqual(mcd['麦旋风 奥利奥'].slice(2,8),[170,267,5,40,9,42]);
  assert.deepEqual(mcd['玉米杯'].slice(2,8),[110,53,2,7,1,6]);
- assert.equal(BRAND_ITEMS.length,225); // id 依赖下标：新增只追加，不改既有顺序
+ assert.equal(BRAND_ITEMS.length,268); // id 依赖下标：新增只追加，不改既有顺序
  const luckin=BRAND_ITEMS.find(b=>b[0]==='瑞幸'&&b[1]=='生椰拿铁 大杯');
  assert.equal(luckin[3],179);assert.match(luckin[8].source,/瑞幸官网热量/);
  const newLuckin=BRAND_ITEMS.find(b=>b[0]==='瑞幸'&&b[1]=='羽衣轻体果蔬茶 大杯');
@@ -880,6 +880,11 @@ test('build376 official brand data: BWCJ API + McDonald’s China nutrition calc
  assert.equal(BRAND_ITEMS.find(b=>b[0]==='CoCo'&&b[1]==='羽衣甘蓝轻体杯')[3],115.6);
  assert.equal(BRAND_ITEMS.find(b=>b[0]==='奈雪'&&b[1]==='瘦瘦小绿瓶')[3],183);
  assert.equal(BRAND_ITEMS.find(b=>b[0]==='沪上阿姨'&&b[1]==='羽衣甘蓝纤体瓶')[3],94);
+ const nckTea=BRAND_ITEMS.find(b=>b[0]==='蜜雪冰城'&&b[1]==='蜜桃四季春');
+ assert.deepEqual(nckTea.slice(2,8),[660,169,null,null,null,null]);assert.match(nckTea[8].source,/nckfhsm\.com菜单热量/);assert.equal(nckTea[8].slug,'mi-tao-si-ji-chun');
+ assert.equal(BRAND_ITEMS.find(b=>b[0]==='古茗'&&b[1]==='黑糖珍珠牛乳')[3],570);
+ assert.equal(BRAND_ITEMS.find(b=>b[0]==='益禾堂'&&b[1]==='薄荷气泡柠')[3],60);
+ assert.equal(BRAND_ITEMS.find(b=>b[0]==='书亦烧仙草'&&b[1]==='一桶大爆有料烧仙草')[3],500);
 });
 test('iter211 GI null -> GL null, sumEntries gl missing/known/count',()=>{
  const e=C.scaleFood({name:'x',category:'grain',kcal:100,protein:5,carbs:20,fat:1,fiber:2,sodium:null,sugar:null,calcium:null,iron:null,vitC:null,potassium:null,gi:null},100);
