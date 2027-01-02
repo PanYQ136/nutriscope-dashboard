@@ -241,3 +241,9 @@ Pan 审定清单后按序做5项，每项2轮；不改营养算法/数据口径/
 - 轮149 build301-302 帮助接线与回焦修：? 打开（输入框内不触发）、Esc 关闭回焦、Tab 焦点陷阱、点遮罩关闭；修同为 document 监听的设置页 Esc 连带返回（stopImmediatePropagation）与 Safari 点按钮不聚焦（先 focus 入口），实测 Esc 后焦点回 shortcutHelpBtn 且停留在设置页。
 - 轮150 build303 终检：四页×390/320/1280×深浅 scrollW=视口、最小字12、无异常，docs 更新。
 不足：份量记忆只接搜索选中入口（条码/中式菜/拍照加入不更新记忆）；数据概览存储为 localStorage 估算不含 IndexedDB 实际占用；快捷键 ? 依赖 Shift+/ 布局，中文输入法下可能不触发（设置入口可达）。
+
+## 轮151（build304）小修：份量提示/快捷键帮助/筛选性能
+- 份量记忆：selectFood 无论 opts.grams 都按当前 selectedFoodId 刷新提示/恢复按钮（快选 100/150/200g 不再残留上一个食物）；syncPortionHint 仅当 #foodGrams 等于记忆值才写「（已回填）」，否则只报「上次份量 Xg」；手动输入/步进/预设改克数同步文案。实测米饭记忆260：选中回填260「已回填」→快选100只报上次260→手改260恢复「已回填」→手改200去掉；换无记忆食物提示清空、恢复按钮隐藏。
+- 快捷键帮助：1–4 文案如实改为「输入框、按钮、链接与折叠标题外」；closeShortcutHelp 的 220ms 隐藏定时器存 _shortcutHideT 可清理，open 先清旧定时器，关闭动画期（show 已移除）按 ? 可重开且不被旧定时器隐藏（实测关后60ms按?，400ms后仍打开）。
+- 条目筛选性能：input 不再整页 render，rAF 合并后 applyEntryFilterLocal 只切换条目行/餐头 hidden+计数+空态（折叠餐次匹配行仍收起，小计/总热量/焦点不动）；render 时筛选行保留 DOM 只 hidden，本地清空可恢复。实测筛「米饭」显示1/共5、总787kcal不变、焦点不丢，空态与清空恢复5条。
+验收：390/320/1280 scrollW=视口、无 pageerror、npm test 56/56。截图 ~/workspace/nutriscope-shots/iter200/r151b303-{390,320,1280}-log.png。营养算法/数据口径未动，ZHIPU 未改。
