@@ -1,12 +1,12 @@
-import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js?v=387';
-import * as C from './calc.js?v=387';
-import {recognizeLocally,importTransformers} from './photo.js?v=387';
-import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=387';
-import {CN_STAPLE_CFC} from './cfc-data.js?v=387';
-import {DRINK_ITEMS,DRINK_TYPES,drinkWaterMl,bottleNutrition,drinkTypeLabel,waterRanking} from './drinks.js?v=387';
-import {initSettings} from './settings.js?v=387';
-import * as F from './fitness.js?v=387';
-import {animateNumber,tweenValue,peekValue,resetValue,isAnimating,formatNum,easeOutQuart,reducedMotion,peekMetric,resetMetric,animateMetricCard,bindCountups,resetCountups} from './countup.js?v=387';
+import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js?v=388';
+import * as C from './calc.js?v=388';
+import {recognizeLocally,importTransformers} from './photo.js?v=388';
+import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=388';
+import {CN_STAPLE_CFC} from './cfc-data.js?v=388';
+import {DRINK_ITEMS,DRINK_TYPES,drinkWaterMl,bottleNutrition,drinkTypeLabel,waterRanking} from './drinks.js?v=388';
+import {initSettings} from './settings.js?v=388';
+import * as F from './fitness.js?v=388';
+import {animateNumber,tweenValue,peekValue,resetValue,isAnimating,formatNum,easeOutQuart,reducedMotion,peekMetric,resetMetric,animateMetricCard,bindCountups,resetCountups} from './countup.js?v=388';
 const $=s=>document.querySelector(s);
 // canvas 图表字体与 CSS --font-display/--font-body 同一系统衬线栈（v114 字体统一）
 const FONT_STACK="Georgia,'Songti SC','STSong','Noto Serif SC',serif";
@@ -872,6 +872,8 @@ function render(){
   _wp.textContent=`+${_cup}`;_wp.title=`增加 ${_cup} mL`;_wp.setAttribute('aria-label',`饮水增加 ${_cup} 毫升`);
   _wp.onclick=e=>{e.stopPropagation();_addWater();};
   _wa.append(_wm,_wp);_wc.appendChild(_wa);}
+ bindNutrientQuickCard($('#metricMain .metric[data-metric="metricProtein"]'),'protein',pt.protein,x.targets.proteinG);
+ bindNutrientQuickCard($('#metricMain .metric[data-metric="metricFiber"]'),'fiber',pt.fiber,x.targets.fiber);
  $('#metricSub').innerHTML=[_cards[0],_cards[1],_cards[2],_cards[7]].join('');runMetricTweens($('#metricSub'));
  const _pE=pt.kcal>0&&pt.protein!=null&&pt.carbs!=null&&pt.fat!=null?{protein:pt.protein*4/pt.kcal*100,carbs:pt.carbs*4/pt.kcal*100,fat:pt.fat*9/pt.kcal*100}:null;
  $('#nutrientBars').innerHTML=bars([
@@ -1219,6 +1221,154 @@ document.addEventListener('keydown',e=>{
   else if(!e.shiftKey&&(document.activeElement===last||!dlg.contains(document.activeElement))){e.preventDefault();first.focus();}
  }
 },true);
+// build388：点按 / 长按今日页「蛋白质」「膳食纤维」指标卡 → 快捷记录弹窗
+// 按历史记录次数挑选常吃的高蛋白 / 高纤维食物（每次入账贡献须达到阈值，避免米饭等低贡献食物挤占）；
+// 历史不足用常备食物补足；点一下按常用份量记入今日加餐并即时累计营养素。
+const NUTRIENT_QUICK={
+ protein:{key:'protein',title:'蛋白快捷',kicker:'PROTEIN QUICK',nutrientName:'蛋白质',shortName:'蛋白',
+  sub:'最常吃的高蛋白食物 · 点一下记一份，蛋白质同步增加',
+  note:'按历史记录次数排序（每份至少含 6 g 蛋白质才计入）；没吃过的显示常备推荐。点卡片按常用份量记入今日加餐，可到记录页改餐次或删除；点按或长按蛋白质卡可再次打开。',
+  minPerServing:6,
+  fallback:[['egg',50],['chicken',100],['milk',250],['tofu',100],['beef',100],['yogurt',150]]},
+ fiber:{key:'fiber',title:'纤维快捷',kicker:'FIBER QUICK',nutrientName:'膳食纤维',shortName:'纤维',
+  sub:'最常吃的高纤维食物 · 点一下记一份，膳食纤维同步增加',
+  note:'按历史记录次数排序（每份至少含 2 g 膳食纤维才计入）；没吃过的显示常备推荐。点卡片按常用份量记入今日加餐，可到记录页改餐次或删除；点按或长按膳食纤维卡可再次打开。',
+  minPerServing:2,
+  fallback:[['oats',40],['bread',60],['broccoli',150],['apple',200],['sweetpotato',150],['almonds',20]]}
+};
+let _nqMode=null,_nqPrevFocus=null,_nqHideT=null;
+function fmtQuickQty(v){const n=Math.round((+v||0)*10)/10;return Number.isInteger(n)?String(n):n.toFixed(1)}
+function nutrientQuickItems(mode){
+ const cfg=NUTRIENT_QUICK[mode];if(!cfg)return [];
+ const pool=ALL_FOODS.filter(f=>!avoided(f));
+ const ranked=C.nutrientRanking(state.entries,pool,cfg.key,{limit:6,minPerServing:cfg.minPerServing});
+ const out=ranked.map(r=>{const g=Math.max(1,Math.min(2000,Math.round(+r.lastGrams*10)/10||100));return{id:r.id,count:r.count,grams:g}});
+ for(const [id,serving] of cfg.fallback){
+  if(out.length>=6)break;
+  if(out.some(x=>x.id===id))continue;
+  const f=pool.find(x=>x.id===id);if(!f)continue;
+  const per=+f[cfg.key];if(!Number.isFinite(per)||per<=0||per*serving/100<cfg.minPerServing)continue;
+  out.push({id,count:0,grams:serving});
+ }
+ return out;
+}
+function renderNutrientQuickList(mode){
+ const cfg=NUTRIENT_QUICK[mode],box=$('#nutrientQuickList');if(!cfg||!box)return;
+ const items=nutrientQuickItems(mode);
+ box.innerHTML=items.map(it=>{
+  const f=foodById(it.id),per=+f[cfg.key],inc=per*it.grams/100;
+  const cat=CATEGORY_LABEL[f.category]||'食物';
+  const gTxt=fmtQuickQty(it.grams),incTxt=fmtQuickQty(inc);
+  return `<button type="button" class="water-quick-item" data-nutrient-quick-add="${esc(f.id)}" data-nutrient-quick-grams="${it.grams}" aria-label="记录一份 ${esc(f.name)} ${gTxt}克，${cfg.nutrientName}加 ${incTxt}克">
+   <span class="wq-main"><span class="wq-brand">${esc(cat)}</span><b class="wq-name">${esc(f.name)}</b></span>
+   <span class="wq-meta">${it.count>0?`已记 ${it.count} 次 · `:'常备 · '}一份 ${gTxt} g · ${cfg.shortName} ${incTxt} g</span>
+   <span class="wq-add">＋${gTxt} g</span>
+  </button>`;
+ }).join('');
+}
+function updateNutrientQuickStatus(msg,mode){
+ const el=$('#nutrientQuickStatus'),cfg=NUTRIENT_QUICK[mode||_nqMode];if(!el||!cfg)return;
+ if(msg){el.textContent=msg;return}
+ const x=computed();
+ const cur=cfg.key==='protein'?x.totals.protein:x.totals.fiber;
+ const tgt=cfg.key==='protein'?x.targets.proteinG:x.targets.fiber;
+ const miss=C.nutrientMissingState(x.totals,cfg.key);
+ const curTxt=miss==='all'?'—':(miss==='partial'?'≥':'')+fmtQuickQty(Math.max(0,+cur||0));
+ el.textContent=`今日${cfg.nutrientName} ${curTxt} g · 目标 ${fmtQuickQty(tgt)} g`;
+}
+function openNutrientQuick(mode){
+ const cfg=NUTRIENT_QUICK[mode],dlg=$('#nutrientQuick');if(!cfg||!dlg)return;
+ const wasOpen=!dlg.hidden&&dlg.classList.contains('show');
+ if(wasOpen&&_nqMode===mode)return;
+ if(!wasOpen)_nqPrevFocus=document.activeElement;
+ _nqMode=mode;
+ clearTimeout(_nqHideT);_nqHideT=null;
+ const setTxt=(sel,v)=>{const el=$(sel);if(el)el.textContent=v};
+ setTxt('#nutrientQuickKicker',cfg.kicker);setTxt('#nutrientQuickTitle',cfg.title);setTxt('#nutrientQuickSub',cfg.sub);setTxt('#nutrientQuickNote',cfg.note);
+ const list=$('#nutrientQuickList');if(list)list.setAttribute('aria-label',`${cfg.title}食物列表`);
+ renderNutrientQuickList(mode);updateNutrientQuickStatus(null,mode);
+ const card=dlg.querySelector('.water-quick-card');if(card)card.scrollTop=0;
+ dlg.hidden=false;
+ if(card)void card.offsetWidth;
+ requestAnimationFrame(()=>{dlg.classList.add('show');const first=dlg.querySelector('.water-quick-item')||$('#nutrientQuickClose');first?.focus?.()});
+}
+function closeNutrientQuick(){
+ const dlg=$('#nutrientQuick');if(!dlg||dlg.hidden)return;
+ dlg.classList.remove('show');clearTimeout(_nqHideT);
+ const reduce=!!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+ _nqHideT=setTimeout(()=>{dlg.hidden=true;_nqHideT=null},reduce?30:280);
+ if(_nqPrevFocus&&_nqPrevFocus.isConnected)_nqPrevFocus.focus?.();
+}
+function addNutrientQuickFood(id,grams){
+ const mode=_nqMode,cfg=NUTRIENT_QUICK[mode];if(!cfg)return;
+ const f=foodById(id),per=f?+f[cfg.key]:NaN;
+ if(!f||!Number.isFinite(per)||per<=0){toast('未找到该食物');return}
+ if(avoided(f)){toast('「'+f.name+'」在你的忌口里，未加入');return}
+ const g=Math.max(1,Math.min(2000,Math.round((+grams||100)*10)/10));
+ const inc=per*g/100;
+ state.entries.push({id:C.newEntryId(),foodId:id,grams:g,meal:'加餐',date:today});
+ expandMeal('加餐');save();render();
+ updateNutrientQuickStatus(`已记 ${f.name} ${fmtQuickQty(g)} g · ${cfg.nutrientName} +${fmtQuickQty(inc)} g`,mode);
+ toast(`已记 ${f.name} ${fmtQuickQty(g)} g · ${cfg.nutrientName} +${fmtQuickQty(inc)} g`);
+ try{navigator.vibrate?.(12)}catch{}
+}
+function bindNutrientQuickCard(el,mode,curVal,targetVal){
+ const cfg=NUTRIENT_QUICK[mode];if(!el||!cfg)return;
+ el.classList.add('nutrient-card');
+ el.title=`点按或长按打开${cfg.title}：按常用份量快速记一份${cfg.nutrientName}`;
+ const curTxt=curVal==null||!Number.isFinite(+curVal)?'暂无记录':fmtQuickQty(curVal)+' 克';
+ const tgtTxt=targetVal==null||!Number.isFinite(+targetVal)?'':`，目标 ${fmtQuickQty(targetVal)} 克`;
+ el.setAttribute('aria-label',`${cfg.nutrientName} ${curTxt}${tgtTxt}；点按或长按打开${cfg.title}`);
+ let timer=null,start=null,longFired=false;
+ const clear=()=>{if(timer){clearTimeout(timer);timer=null}start=null};
+ el.addEventListener('pointerdown',e=>{
+  if(e.pointerType==='mouse'&&e.button!==0)return;
+  if(e.target.closest(SUBSELECTOR_IGNORE_PRESS))return;
+  clear();longFired=false;start=[e.clientX,e.clientY];
+  timer=setTimeout(()=>{
+   timer=null;start=null;longFired=true;
+   document.addEventListener('pointerup',()=>{setTimeout(()=>{longFired=false},350)},{once:true,capture:true});
+   try{navigator.vibrate?.(15)}catch{}
+   openNutrientQuick(mode);
+  },520);
+ });
+ el.addEventListener('pointermove',e=>{
+  if(!timer||!start)return;
+  if(Math.hypot(e.clientX-start[0],e.clientY-start[1])>10)clear();
+ });
+ ['pointerup','pointercancel','pointerleave'].forEach(ev=>el.addEventListener(ev,clear));
+ el.addEventListener('contextmenu',e=>e.preventDefault());
+ el.addEventListener('click',e=>{
+  if(e.target.closest('button,a'))return;
+  if(longFired){longFired=false;return}
+  openNutrientQuick(mode);
+ });
+}
+const SUBSELECTOR_IGNORE_PRESS='button,a,input,textarea,select,label,.water-actions';
+$('#nutrientQuickClose')?.addEventListener('click',closeNutrientQuick);
+$('#nutrientQuick')?.addEventListener('click',e=>{
+ if(e.target.id==='nutrientQuick'){closeNutrientQuick();return}
+ const item=e.target.closest('[data-nutrient-quick-add]');
+ if(item){e.preventDefault();addNutrientQuickFood(item.dataset.nutrientQuickAdd,+item.dataset.nutrientQuickGrams||100);return}
+ if(e.target.closest('#nutrientQuickGoLog')){
+  closeNutrientQuick();setTab('log');
+  setTimeout(()=>{const p=document.querySelector('[data-log-module="log"]');
+   if(p){document.documentElement.style.scrollBehavior='auto';window.scrollTo(0,Math.max(0,p.getBoundingClientRect().top+scrollY-12))}
+   const s=$('#foodSearch');try{s?.focus({preventScroll:true})}catch{}}
+  ,140);
+ }
+});
+document.addEventListener('keydown',e=>{
+ const dlg=$('#nutrientQuick');if(!dlg||dlg.hidden||!dlg.classList.contains('show'))return;
+ if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();closeNutrientQuick();return}
+ if(e.key==='Tab'){
+  const focusables=[...dlg.querySelectorAll('button,[href],input,select,textarea,[tabindex]:not([tabindex="-1"])')].filter(el=>!el.disabled&&el.getClientRects().length);
+  if(!focusables.length)return;
+  const first=focusables[0],last=focusables[focusables.length-1];
+  if(e.shiftKey&&(document.activeElement===first||!dlg.contains(document.activeElement))){e.preventDefault();last.focus();}
+  else if(!e.shiftKey&&(document.activeElement===last||!dlg.contains(document.activeElement))){e.preventDefault();first.focus();}
+ }
+},true);
 function foodDetailHtml(f){ // iter200-156 每100g已有字段完整展示，不新增营养计算；缺失字段不显示；build385 饮品按每100mL并展示电解质/微量元素
  const isDrink=!!f.volumeMl;
  const baseRows=[['能量',f.kcal,'kcal',0],['蛋白质',f.protein,'g',1],['碳水',f.carbs,'g',1],['脂肪',f.fat,'g',1],
@@ -1340,7 +1490,7 @@ const _syncBusy=()=>_setBusy(dbState==='loading'||_fullLoading);
 function loadIndexDB(){
  if(dbState!=='loading'){_syncBusy();return Promise.resolve();}
  _syncBusy();
- return fetch('data/foods-index.json?v=387').then(r=>r.json()).then(list=>{
+ return fetch('data/foods-index.json?v=388').then(r=>r.json()).then(list=>{
   if(dbState==='loading'){mergeFoods(_twMap(list).map(f=>({...f,source:'台湾食品营养成分资料库'})));
    dbState='index';showFoodResults($('#foodSearch').value.trim().toLowerCase());render();}
   _syncBusy();
@@ -1961,7 +2111,7 @@ const SORTABLE_CONTAINERS=[
  {sel:'#mineModules',key:'nutriscope-mine-order-v1'},
  {sel:'#panel-settings',key:'nutriscope-settings-order-v1'}
 ];
-const SORT_IGNORE='button,a,input,textarea,select,option,label,video,audio,[contenteditable="true"],.collapse-btn,.water-card';
+const SORT_IGNORE='button,a,input,textarea,select,option,label,video,audio,[contenteditable="true"],.collapse-btn,.water-card,.nutrient-card';
 function initSortable(container,storageKey,legacyKey){
  const items=()=>[...container.children].filter(el=>el.matches('[data-sort-id]'));
  function restore(){

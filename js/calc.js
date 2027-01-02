@@ -910,3 +910,22 @@ export function parseRecipeText(text){
  const steps=stepLines.map(l=>l.replace(/^\s*[-*•·]\s*/,'').replace(/^\d+[.、)）]\s*/,'').trim()).filter(Boolean).join('\n').slice(0,2000);
  return {name:name.slice(0,80),time:time||20,tags,ingredients,steps};
 }
+
+// build388：按历史记录次数为「蛋白质 / 膳食纤维」快捷弹窗挑选常吃食物。
+// 只统计非演示记录；每次入账实际提供的目标营养素 >= minPerServing 才计入，
+// 避免米饭、蔬菜等低贡献食物挤占高蛋白/高纤维名单；按出现次数降序、同次数最近优先。
+export function nutrientRanking(entries, foods, key, {limit=6,minPerServing=2}={}){
+ const byId=new Map((foods||[]).map(f=>[f&&f.id,f]));
+ const stats=new Map();
+ (entries||[]).forEach((e,i)=>{
+  if(!e||e.demo||!e.foodId)return;
+  const f=byId.get(e.foodId);if(!f)return;
+  const per100=+f[key];if(!Number.isFinite(per100)||per100<=0)return;
+  const g=+e.grams;if(!Number.isFinite(g)||g<=0)return;
+  if(per100*g/100<minPerServing)return;
+  const cur=stats.get(e.foodId)||{id:e.foodId,count:0,last:-1,lastGrams:g};
+  cur.count++;cur.last=i;cur.lastGrams=g;stats.set(e.foodId,cur);
+ });
+ const n=Math.max(0,Math.floor(+limit||0));
+ return [...stats.values()].sort((a,b)=>b.count-a.count||b.last-a.last).slice(0,n);
+}

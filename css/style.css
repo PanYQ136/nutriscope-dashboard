@@ -2265,6 +2265,9 @@ p.empty-state,li.empty-state{list-style:none}
 
 /* build386: 长按饮水卡 → 常喝快捷弹窗 */
 .water-card{touch-action:manipulation;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+/* build388: 蛋白质 / 膳食纤维卡快捷记录弹窗 */
+.nutrient-card{touch-action:manipulation;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;cursor:pointer}
+.nutrient-quick-modal .water-quick-foot .water-go-log{flex:1 1 100%;min-height:44px;border-radius:10px}
 /* build387: 弹窗入场/退场动效：遮罩渐显、卡片回弹上浮、列表逐项错峰进场 */
 .water-quick-modal{transition:opacity .22s ease}
 .water-quick-modal.show{transition:opacity .28s ease}

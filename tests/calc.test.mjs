@@ -1042,3 +1042,20 @@ test('build384 mergeBackup unions healthDays by date and merges fields',()=>{
  assert.equal(m.healthDays.find(d=>d.date==='2027-01-02').sleepH,7.2);
  assert.equal(m.healthDays.find(d=>d.date==='2026-12-31').steps,3000);
 });
+
+test('build388 nutrientRanking: per-serving eligibility, demo/invalid excluded, count+recency sort',()=>{
+ const foods=[{id:'chicken',protein:31,fiber:0},{id:'milk',protein:3,fiber:0},{id:'rice',protein:2.6,fiber:.3},{id:'oats',protein:13,fiber:10},{id:'broccoli',protein:4.1,fiber:1.6},{id:'spinach',protein:2.6,fiber:1.7},{id:'apple',protein:.2,fiber:1.7}];
+ const entries=[{foodId:'chicken',grams:100},{foodId:'chicken',grams:120},{foodId:'chicken',grams:100,demo:true},{foodId:'milk',grams:100},{foodId:'rice',grams:200},{foodId:'oats',grams:40},{foodId:'broccoli',grams:150},{foodId:'oats',grams:40},{foodId:'spinach',grams:150},{foodId:'apple',grams:100},{foodId:'unknown',grams:100},{foodId:'chicken',grams:0}];
+ assert.deepEqual(C.nutrientRanking(entries,foods,'protein',{minPerServing:6}).map(x=>[x.id,x.count,x.lastGrams]),[['chicken',2,120],['broccoli',1,150]]);
+ assert.deepEqual(C.nutrientRanking(entries,foods,'fiber',{minPerServing:2}).map(x=>[x.id,x.count,x.lastGrams]),[['oats',2,40],['spinach',1,150],['broccoli',1,150]]);
+ assert.deepEqual(C.nutrientRanking(entries,foods,'fiber',{minPerServing:2,limit:1}).map(x=>x.id),['oats']);
+});
+test('build388 nutrientRanking: tiny serving below threshold ignored; tie-break by most recent',()=>{
+ const foods=[{id:'a',protein:20},{id:'b',protein:20},{id:'c',protein:10}];
+ const entries=[{foodId:'a',grams:100},{foodId:'b',grams:100},{foodId:'b',grams:100},{foodId:'c',grams:20}];
+ // a/b each 20g protein; b has 2 qualifying entries; c 20%*10=2g <6 ignored
+ assert.deepEqual(C.nutrientRanking(entries,foods,'protein',{minPerServing:6}).map(x=>[x.id,x.count]),[['b',2],['a',1]]);
+ assert.deepEqual(C.nutrientRanking([{foodId:'a',grams:100},{foodId:'b',grams:100}],foods,'protein',{minPerServing:6}).map(x=>x.id),['b','a']);
+ assert.deepEqual(C.nutrientRanking([],foods,'protein'),[]);
+});
+
