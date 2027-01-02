@@ -66,3 +66,20 @@
 - 轮39 build190：评分金色对比。before 浅色 --gold #b98a2f 对 paper 2.72:1（大字需≥3）；after 新增 --gold-strong #96700f 对 paper 3.96:1、深色 #d3a94f 不变，图表金色不动。
 - 轮40 build191：hero 结论数值单位不拆。before 「钠 316 mg」等可在数值/单位间断行（320 verdictSub 196x72 三行）；after 钠/糖/GL 各包 .nowrap，断点只落在标点处。
 不足：320 hero 结论仍三行（宽度所限）；演示条320两行文本；图例320行高微增。第5批方向：失衡同色重复强调（34）、食谱覆盖度贴Dock（22）、目标摘要卡断点（23）、桌面营养素数值列右距（44）、食谱卡片桌面列宽（46）、记录页桌面双列断点（47）、设置页桌面最大宽（48）、首次指引小屏高度（50）、长按/欢迎一致性（51）、周期按钮高度（13）。
+
+## 第5批（轮41-50，build194-203）+ 第4批返修（build192-193）
+证据截图 ~/workspace/nutriscope-shots/iter200/r{40f,40g,41-50}b{192-203}-{390,1280}{,dark}-{today,log,recipes,mine}.png（192张）。每轮 npm test 36/36、390/320 元素级溢出断言 n=0、无 pageerror。补丁合并现有规则。
+- 返修 build192：--gold-strong 深色单一来源。新增 --d-gold-strong:#d3a94f，html.dark/body.dark 与 prefers-color-scheme:dark 三处映射。before media 深色（JS首屏失败路径）computed #96700f（浅色回落）；after 三条路径均 #d3a94f。
+- 返修 build193：.nowrap 从 @media(max-width:820px) 提全局。before 1280 computed normal；after 390/1280 均 nowrap。
+- 轮41 build194：失衡同色重复强调。before 百分比与标签同为 rgb(95,15,10)（顶线/条亦同色，四重）；after 百分比中性 ink-2 rgb(60,66,58)，失衡色只留标签/条/顶线。
+- 轮42 build195：食谱覆盖度贴 Dock。before .rc-metrics.cov scroll-margin-bottom 0；after 112px，锚点/聚焦避让 Dock。
+- 轮43 build196：目标摘要卡桌面封顶。before 1280 项宽260px；after repeat(4,minmax(0,200px)) 项宽200px，641px 项宽138px 不变。
+- 轮44 build197：桌面营养素数值列 200→150px。before 数值列200/条808px；after 150/858px（条+50）。
+- 轮45 build198：食谱覆盖度桌面封顶720px。before 宽890/列293px；after 720/列236px。
+- 轮46 build199：记录页桌面收窄。before 模块宽1100px；after #panel-log 封顶920px。取舍：双列会打乱长按顺序的视觉语义，不采用，改收窄行长。
+- 轮47 build200：设置页桌面封顶860px居中。before 1100px；after 860px。
+- 轮48 build201：首次指引矮屏压缩。before 320x480 卡高402px；after @media(max-height:560px) 收 padding/gap，卡高365px。
+- 轮49 build202：长按/欢迎一致性。欢迎卡宽 min(380px)->min(360px) 与长按卡同宽，h3 同为20px，主按钮同宽100%/min-height46px（实测48px，含内边距）。
+- 轮50 build203：周期按钮高48->44px（实测45px含边框），条高60->57px，仍达44px触控下限。
+不足：记录/设置桌面收窄后两侧留白增大；摘要网格封顶后右侧留白。第6批方向：平板768-1024断点、横屏矮高、200%缩放、离线/错误空状态、打印样式、长食物名/大数值极端内容、焦点顺序可见性。
+200轮余量评估：原55项审计候选已基本清完（余 gram步进间距、日期基线等少数）；按现有页面真实问题密度，后续每批需新审计面（平板/横屏/缩放/极端内容/状态）才能凑出有价值轮次，估计真实可做约60-100轮，200轮大概率需扩到功能/数据或接受微调边际递减，不建议凑数。
