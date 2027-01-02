@@ -1,9 +1,9 @@
-import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js?v=203';
-import * as C from './calc.js?v=203';
-import {recognizeLocally,importTransformers} from './photo.js?v=203';
-import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=203';
-import {initSettings} from './settings.js?v=203';
-import {animateNumber,tweenValue,peekValue,resetValue,isAnimating,formatNum,easeOutQuart,reducedMotion,peekMetric,resetMetric,animateMetricCard,bindCountups,resetCountups} from './countup.js?v=203';
+import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js?v=213';
+import * as C from './calc.js?v=213';
+import {recognizeLocally,importTransformers} from './photo.js?v=213';
+import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=213';
+import {initSettings} from './settings.js?v=213';
+import {animateNumber,tweenValue,peekValue,resetValue,isAnimating,formatNum,easeOutQuart,reducedMotion,peekMetric,resetMetric,animateMetricCard,bindCountups,resetCountups} from './countup.js?v=213';
 const $=s=>document.querySelector(s);
 // canvas 图表字体与 CSS --font-display/--font-body 同一系统衬线栈（v114 字体统一）
 const FONT_STACK="Georgia,'Songti SC','STSong','Noto Serif SC',serif";
@@ -508,7 +508,7 @@ let _fullLoading=false;
 // 搜索框聚焦/输入或进入记录页时再加载，首屏更快可搜。
 function loadIndexDB(){
  if(dbState!=='loading')return Promise.resolve();
- return fetch('data/foods-index.json?v=203').then(r=>r.json()).then(list=>{
+ return fetch('data/foods-index.json?v=213').then(r=>r.json()).then(list=>{
   if(dbState==='loading'){mergeFoods(_twMap(list).map(f=>({...f,source:'台湾食品营养成分资料库'})));
    dbState='index';showFoodResults($('#foodSearch').value.trim().toLowerCase());render();}
  }).catch(()=>{if(dbState==='loading'){dbState='failed';showFoodResults();render();}});
@@ -675,6 +675,7 @@ $('#importFile').onchange=async e=>{try{const file=e.target.files[0];if(!file)re
  if(!confirm(`导入将覆盖本机数据（备份含 ${d.entries.length} 条记录），继续？`))return;
  d.demoSeeded=true;state=d;save();location.reload()}catch(err){alert('导入失败：'+err.message)}};
 let _rzT,_rzW=window.innerWidth;addEventListener('resize',()=>{if(window.innerWidth===_rzW)return;_rzW=window.innerWidth;clearTimeout(_rzT);_rzT=setTimeout(()=>render(),180)});
+matchMedia('print').addEventListener?.('change',()=>render()); /* iter200-60 打印令牌回浅色后重绘canvas，否则深色图表浅字印白纸 */
 // v142 PWA 更新提示：紧凑单行胶囊，动态读取版本号，按 Dock 实际位置避让
 if('serviceWorker' in navigator){
  let _swReg=null;
