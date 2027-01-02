@@ -38,3 +38,17 @@
 - 返修轮6 build170：评分列 min-width 64→88px。before 390/320 span scrollWidth78>clientWidth55「100」被裁；after scroll79=client79、右缘376/306<视口，完整「膳食评分 / 100」。
 - 返修轮10 build171：食材胶囊 flex:1 1 100%→0 1 auto fit-content 流式，超长名 max-width100% 占满行。before 390 胶囊 298x46 整行（豆包实测4胶囊容器高202）；after 172x46/127x46 fit-content（本机演示2胶囊容器高98→98，宽度收敛，多胶囊时纵向占用下降）。取舍：不再声称不撑高，fit-content 减少整行浪费。
 不足：演示条增高；热力图纵向变长；第3批方向：食物长别名行高、来源标签层级、摘要卡小字对比、链接区分、焦点环深色、桌面指标卡留白、空状态间距、自定义日期390布局。
+
+## 第3批（轮21-30，build172-181）
+证据截图 ~/workspace/nutriscope-shots/iter200/r{21-30}b{172-181}-{390,1280}{,dark}-{today,log,recipes,mine}.png（160张；轮21/28/30空状态、22/23搜索milk、29自定义日期展开态拍摄）。每轮 npm test 36/36、390/320 元素级溢出断言（scrollWidth<=clientWidth、右缘<=视口）、无 pageerror。补丁全部合并现有规则，未堆文件末尾。遗留 +2px：折叠按钮所在 panel-head/module-tagrow scrollWidth=clientWidth+2（390/320 均有，右缘不超视口），第4批处理。
+- 轮21 build172（豆包回归）：hero 行动条孤行。根因 .hero{gap:8px} 被 section.hero.module{gap:18px} specificity 压过。before 390 .next-action 宽256、.na-text 158.7px/2行「一餐」孤行，320 宽186/88.7px/3行；after gap8+padding 11→9，390 宽266、.na-text 172.7px/1行、高62.3→42.3，320 宽196/102.7px/2行。评分 span 390/320 scroll79=client79、右缘376/306 不裁（轮6返修不回退）。
+- 轮22 build173：食物长别名降阶。before 别名 16px/600 与主名同级（Milk, sheep, fluid 牛奶 奶）；after .fh-name .muted 13px/400，主名行高22px不变、别名不再抢行。
+- 轮23 build174：来源标签层级。before meta 内「· USDA SR Legacy」纯文本 muted 13px、已选 .src muted/透明底/浅边；after meta 来源包 .fh-src 胶囊（ink-2/paper-2 底/line-strong 边，12px，对比5.97→8.16:1），.src 同步同层级。
+- 轮24 build175：我的摘要卡标签层级。before 标签与小字同为 muted 12px/400（浅对比5.01:1、深9.17:1）；after 标签 ink-2/600/字距.04em（浅8.16:1、深9.87:1），小字保持 muted。
+- 轮25 build176：链接区分+品牌链接溢出。before 下划线色=字色绿、粗细 auto，品牌「官网」父 span scroll42>client38；after 下划线 1.5px 赭色60%，品牌 a 去横向负边距，log 页溢出项 4→1（余折叠+2px）。
+- 轮26 build177：深色焦点环。before 输入焦点晕 green-soft 深色 alpha .14/浅 .10；after color-mix(green 42%)，computed 深 rgba(143,180,147,.42)、浅 .42，边框绿不变。
+- 轮27 build178：桌面指标卡纵向节奏。before 标题-数值间隙14px、数值-目标2px、卡高126；after 8px/6px、卡高124，底留白20px不变。取舍：只动桌面（选择器压过后置 margin-top:14），390 卡高不变。
+- 轮28 build179：空状态间距。before 今日空记录 li 高84/lh28.5/pad13、周菜单空文案高25/pad0；after li lh24.75/pad16 高83（行距收紧、高度基本不变，不声称压缩），周菜单高36、pad10/0/4、lh22.4。
+- 轮29 build180：自定义日期390布局。before 起止输入各131px、右缘306、右侧死区70px；after flex均分各166px、右缘376（桌面 max-width220 防拉满），320 仍各131px（日期控件 min-content 下限）右缘306不溢。
+- 轮30 build181：热力图 none 格对比（审计36）。before opacity:.75 浅色日期字有效对比3.44:1（深5.68）；after 去该 opacity（基类.92 仍在）浅4.97:1、深7.78:1，空缺感由虚线框+透明底承担。
+不足：折叠+2px 溢出未修；320 自定义日期输入仍131px、说明文字两行；空记录 li 高度未降。第4批方向：折叠按钮+2px、演示条省略信息（30）、目标摘要断点（23）、食谱覆盖度贴Dock（22）、日期行基线（29）、失衡同色重复（34）、条形图基线（53）、宏量图例换行（54）、体重趋势空状态（55）、hero mg断行（17）。

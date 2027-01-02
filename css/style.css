@@ -164,7 +164,7 @@ section.hero.module{display:flex;justify-content:space-between;align-items:cente
 .custom-period{display:flex;gap:8px;align-items:center;margin:6px 0 14px;font-size:14px}
 .custom-period input{width:70px;padding:6px 8px}
 .custom-period select{padding:6px 8px}
-.custom-period input[type="date"]{width:auto;padding:8px 10px;font-size:15px}
+.custom-period input[type="date"]{flex:1 1 0;min-width:0;max-width:220px;width:auto;padding:8px 10px;font-size:15px} /* iter200-29 起止日期均分整行，390 不再右侧留 70px 死区 */
 [hidden]{display:none!important}
 .custom-period{flex-wrap:wrap}
 #periodNote{flex-basis:100%}
@@ -255,7 +255,7 @@ section[data-page="log"] .food-results{max-height:300px;overflow:auto}
 .brand-card img{width:32px;height:32px;object-fit:contain;border-radius:6px}
 .brand-card b{font-size:15px}
 .brand-card span{font-size:13px;color:var(--muted)}
-.brand-card a{color:var(--ink);display:inline-flex;align-items:center;min-height:40px;padding:6px 10px;margin:-6px -4px}
+.brand-card a{color:var(--ink);display:inline-flex;align-items:center;min-height:40px;padding:6px 10px;margin:-6px 0} /* iter200-25 去横向负边距，父 span 不再 scrollWidth>clientWidth */
 .brand-card button{background:none;border:0;color:var(--ink);cursor:pointer;font-size:13px;padding:0;text-decoration:underline}
 .brand-letter{width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;
  background:var(--ink);color:var(--paper);font-weight:700;border-radius:6px;font-size:14px;overflow:hidden}
@@ -498,7 +498,8 @@ h3{letter-spacing:.01em}
 /* 36 页脚与 Dock 不重叠 */
 footer{padding-bottom:110px;text-align:center;font-size:13px}
 /* 37 链接样式 */
-a{color:var(--green);text-underline-offset:3px}
+a{color:var(--green);text-underline-offset:3px;text-decoration-thickness:1.5px;
+ text-decoration-color:color-mix(in srgb,var(--accent) 60%,transparent)} /* iter200-25 链接靠赭色下划线与正文区分，不只靠字色 */
 a:hover{color:var(--accent)}
 /* 38 选中文本色 */
 ::selection{background:rgba(185,138,47,.35)}
@@ -529,7 +530,8 @@ main{padding-bottom:120px}
 }
 /* 44 空状态文案样式 */
 .entries:empty::after{content:"今天还没记录，搜一个食物加入吧";color:var(--muted);font-size:14px;display:block;padding:16px 0}
-#weekMenu:empty::after{content:"点「生成一周」得到菜单和购物清单";color:var(--muted);font-size:14px}
+.entries li.muted{line-height:1.65;padding:16px 2px} /* iter200-28 空状态行不再继承列表 1.9 行高撑到 84px */
+#weekMenu:empty::after{content:"点「生成一周」得到菜单和购物清单";color:var(--muted);font-size:14px;display:block;padding:10px 0 4px;line-height:1.6} /* iter200-28 空状态与上方标题拉开间距 */
 #photoCandidates:empty{display:none}
 /* 45 toast 位置避 Dock */
 .toast{bottom:104px!important}
@@ -767,7 +769,7 @@ label{font-size:var(--fs-sm);color:var(--ink-2);letter-spacing:.02em}
 /* 62 焦点双环：纸色内环 + 赭外环，深浅底都可见 */
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px;
  box-shadow:0 0 0 4px var(--paper)}
-input:focus-visible,select:focus-visible,textarea:focus-visible{box-shadow:0 0 0 3px var(--green-soft)}
+input:focus-visible,select:focus-visible,textarea:focus-visible{box-shadow:0 0 0 3px color-mix(in srgb,var(--green) 42%,transparent)} /* iter200-26 深色下 green-soft 仅 .14 alpha 几乎不可见，提高焦点晕强度 */
 /* 63 按压态：Dock/周期/预设各有回弹 */
 .tabbar button:active{transform:scale(.94)}
 [data-preset]:active{transform:scale(.96)}
@@ -826,8 +828,8 @@ button.done{background:var(--green)!important;color:#fbf8f0!important;border-col
 /* 77 搜索结果键盘导航高亮（JS 加 .kbd-focus） */
 .food-hit.kbd-focus{border-color:var(--accent);background:var(--accent-soft);transform:translateX(2px)}
 /* 78 已选食物来源标签化 */
-#selectedFood .src{color:var(--muted);font-size:var(--fs-xs);border:1px solid var(--line);
- border-radius:var(--r-pill);padding:1px 8px;margin-left:6px;white-space:nowrap}
+#selectedFood .src{color:var(--ink-2);background:var(--paper-2);font-size:var(--fs-xs);border:1px solid var(--line-strong);
+ border-radius:var(--r-pill);padding:1px 8px;margin-left:6px;white-space:nowrap} /* iter200-23 与搜索结果来源标签同层级 */
 /* 79 同步码复制成功反馈走 toast（JS），文本域聚焦全选感 */
 #syncText:focus{border-color:var(--green)}
 /* 80 触摸优化：去点击高亮、manipulation 防双击缩放延迟 */
@@ -1557,7 +1559,7 @@ h1 .brand-name{font-size:1.1em;letter-spacing:.08em;color:var(--ink)}
  /* 指标卡：四列均衡、间距一致、内边距与标签偏移同值对齐 */
  #todayModules .metrics{gap:16px}
  #todayModules .metric{padding:var(--metric-pad)}
- #todayModules .metric b{font-size:28px;margin-top:12px}
+ #todayModules .metrics .metric b{font-size:28px;margin-top:8px;margin-bottom:6px} /* iter200-27 桌面纵向节奏：标题-数值14→10、数值-目标2→6，卡高不变（选择器压过后置 margin-top:14） */
  #todayModules .metric .imb-corner{line-height:1.2}
  #todayModules .metric .imb-corner .imb-line{line-height:1.2}
  /* 营养素/宝塔行：名称/进度条/数值列对齐，标签行内右对齐不换行 */
@@ -1654,7 +1656,7 @@ h1 .brand-name{font-size:1.1em;letter-spacing:.08em;color:var(--ink)}
 .heat-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;max-width:440px;margin:4px 0 6px}
 .heat-cell{appearance:none;-webkit-appearance:none;display:flex;align-items:center;justify-content:center;height:44px;padding:0;border:1px solid transparent;border-radius:7px;font-family:var(--font-body);font-size:12px;line-height:1;font-variant-numeric:tabular-nums lining-nums;background:var(--line,#d8d0bd);color:var(--ink,#20241f);opacity:.92;cursor:pointer}
 .heat-blank{height:44px}
-.heat-cell.none{background:transparent;border:1px dashed var(--line,#d8d0bd);color:var(--muted,#6b6f66);opacity:.75}
+.heat-cell.none{background:transparent;border:1px dashed var(--line,#d8d0bd);color:var(--muted,#6b6f66)} /* iter200-30 去 opacity:.75，浅色日期字有效对比 3.44→4.97:1（基类 opacity:.92 仍在），空缺感由虚线框+透明底承担 */
 .heat-cell.lo{background:#b5502a;color:#fff}.heat-cell.mid{background:#8a6516;color:#fff}.heat-cell.hi{background:#4d6b4f;color:#fff}
 .heat-cell.selected{outline:2px solid var(--ink,#20241f);outline-offset:1px}
 .heat-cell:focus-visible{outline:2px solid var(--accent,#b5502a);outline-offset:1px}
@@ -1737,7 +1739,7 @@ body.reorder-active{user-select:none;-webkit-user-select:none;touch-action:none}
 .score strong{color:var(--score-color,var(--green))!important}
 .score strong::after{background:var(--score-color,var(--accent))!important}
 @media(max-width:820px){
- .hero{gap:8px;align-items:center}
+ section.hero.module{gap:8px;align-items:center} /* iter200-21 选择器须压过 section.hero.module 的 gap:18px，否则行动条被评分列挤出孤行 */
  .hero h2{font-size:clamp(19px,5.2vw,24px);line-height:1.3;white-space:normal;letter-spacing:0;margin:4px 0}
  .hero h2 .nowrap{white-space:nowrap}
  .score{min-width:88px;padding-left:8px;border-left:1px solid var(--line)}
@@ -1787,7 +1789,9 @@ body.reorder-active{user-select:none;-webkit-user-select:none;touch-action:none}
 #foodResults:not(.picked){max-height:none;overflow:visible}
 .food-hit{overflow:visible}
 .food-hit .fh-name{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;line-height:1.4}
+.food-hit .fh-name .muted{font-size:13px;font-weight:400} /* iter200-22 长别名降一阶，不与主名同字号同字重挤行高 */
 .food-hit .fh-meta{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;line-height:1.45}
+.food-hit .fh-src{display:inline-block;padding:0 7px;border:1px solid var(--line-strong);border-radius:999px;background:var(--paper-2);color:var(--ink-2);font-size:12px;line-height:1.55;white-space:nowrap;vertical-align:1px} /* iter200-23 来源从 meta 纯文本升为可扫读标签 */
 .step-label{color:var(--ink-2);font-weight:600;letter-spacing:.08em}
 .food-hit .fh-en{display:block;font-size:12px;font-weight:400;color:var(--muted);line-height:1.35}
 /* 6 食谱页：次要目标折叠、推荐结果卡片化 */
@@ -1834,7 +1838,7 @@ body.reorder-active{user-select:none;-webkit-user-select:none;touch-action:none}
 .mine-summary-top .tag{white-space:nowrap;flex:none}
 .mine-summary-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
 .mine-summary-item{display:flex;flex-direction:column;gap:2px;padding:9px 10px;border-radius:9px;background:var(--paper-2);min-width:0}
-.mine-summary-item>span{font-size:12px;color:var(--muted);line-height:1.35}
+.mine-summary-item>span{font-size:12px;color:var(--ink-2);font-weight:600;letter-spacing:.04em;line-height:1.35} /* iter200-24 标签与下方小字拉开层级/对比 */
 .mine-summary-item>b{font-size:18px;line-height:1.25;white-space:nowrap;font-variant-numeric:tabular-nums}
 .mine-summary-item>b small{font-size:12px;font-weight:400;color:var(--muted)}
 .mine-summary-item>small{font-size:12px;line-height:1.35;color:var(--muted);overflow-wrap:anywhere}
@@ -1912,7 +1916,7 @@ body.reorder-active{user-select:none;-webkit-user-select:none;touch-action:none}
 #panel-settings .settings-group p.muted.small{margin:5px 0;line-height:1.5}
 #panel-settings .settings-group p{margin-top:6px;margin-bottom:6px}
 /* 5 今日页：结论下方「现在该做什么」行动建议 */
-.next-action{display:flex;align-items:center;gap:8px;width:100%;max-width:100%;margin:8px 0 0;padding:8px 11px;border:1px solid color-mix(in srgb,var(--accent) 36%,var(--line));border-radius:12px;background:color-mix(in srgb,var(--accent) 7%,var(--card));color:var(--ink);font:inherit;font-size:13px;text-align:left;cursor:pointer;line-height:1.45;min-height:40px}
+.next-action{display:flex;align-items:center;gap:8px;width:100%;max-width:100%;margin:8px 0 0;padding:8px 9px /* iter200-21 左右内边距让给文案，390 单行 */;border:1px solid color-mix(in srgb,var(--accent) 36%,var(--line));border-radius:12px;background:color-mix(in srgb,var(--accent) 7%,var(--card));color:var(--ink);font:inherit;font-size:13px;text-align:left;cursor:pointer;line-height:1.45;min-height:40px}
 .next-action[hidden]{display:none!important}
 .next-action .na-dot{flex:none;color:var(--accent);font-weight:700;font-size:14px}
 .next-action .na-text{flex:1;min-width:0;overflow-wrap:anywhere}
