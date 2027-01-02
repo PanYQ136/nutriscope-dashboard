@@ -1,6 +1,6 @@
 // 中国食物成分表（标准版第6版）核对条目（每100g可食部）— 来源与校验见 docs/cn-food-audit.md
 // 数值来源：Sanotsu/china-food-composition-data（fixed 版，foodCode 对应原书条目；原书页面截图存于该仓库 营养素截图/）
-// 缺值规则：原表「—」=未提供 -> null；「Tr」=痕量 -> 0（低于检出限，非未提供）；GI 取自同仓库 GI 表，无对应项为 null
+// build377：新增14条预包装官方标签核对 → 共68条（54条CFC + 14条预包装）；缺值规则：原表「—」=未提供 -> null；「Tr」=痕量 -> 0（低于检出限，非未提供）；GI 取自同仓库 GI 表，无对应项为 null
 export const CN_STAPLE_CFC={
  0:{code:'011404x',foodName:'馒头（代表值）',category:'谷类及其制品-小麦',file:'merged_谷类及其制品-小麦.json',edible:100,kcal:223,protein:7,carbs:47,fat:1.1,fiber:1.3,sodium:165.1,calcium:38,iron:1.8,vitC:0,potassium:138,gi:85},
  1:{code:'011401',foodName:'花卷',category:'谷类及其制品-小麦',file:'merged_谷类及其制品-小麦.json',edible:100,kcal:214,protein:6.4,carbs:45.6,fat:1,fiber:1.5,sodium:95,calcium:19,iron:0.4,vitC:0,potassium:83,gi:null},
@@ -55,5 +55,20 @@ export const CN_STAPLE_CFC={
  62:{code:'071004',foodName:'核桃（干）［胡桃］',category:'坚果种子类-树坚果',file:'merged_坚果种子类-树坚果.json',edible:43,kcal:646,protein:14.9,carbs:19.1,fat:58.8,fiber:9.5,sodium:6.4,calcium:56,iron:2.7,vitC:1,potassium:385,gi:null},
  63:{code:'072007',foodName:'葵花子（炒，咸）',category:'坚果种子类-种子',file:'merged_坚果种子类-种子.json',edible:52,kcal:625,protein:22.6,carbs:17.3,fat:52.8,fiber:4.8,sodium:1322,calcium:72,iron:6.1,vitC:0,potassium:491,gi:null},
  64:{code:'071039',foodName:'开心果（熟）',category:'坚果种子类-树坚果',file:'merged_坚果种子类-树坚果.json',edible:82,kcal:631,protein:20.6,carbs:21.9,fat:53,fiber:8.2,sodium:756.4,calcium:108,iron:4.4,vitC:null,potassium:735,gi:null},
- 65:{code:'071036',foodName:'腰果（熟）',category:'坚果种子类-树坚果',file:'merged_坚果种子类-树坚果.json',edible:100,kcal:615,protein:24,carbs:20.4,fat:50.9,fiber:10.4,sodium:35.7,calcium:19,iron:7.4,vitC:null,potassium:680,gi:25},
+ 65:{code:'071036',foodName:'腰果（熟）',category:'坚果种子类-树坚果',file:'merged_坚果种子类-树坚果.json',edible:100,kcal:615,protein:24,carbs:20.4,fat:50.9,fiber:10.4,sodium:35.7,calcium:19,iron:7.4,vitC:null,potassium:680,gi:25}, // build377: 预包装官方标签核对 (FoodTalks/包装标签) + CFC甘薯红心
+ 2:{"code":"pack:正大酱肉包","foodName":"正大酱肉包","category":"预包装标签","file":"预包装标签","edible":100,"kcal":239,"protein":9.8,"carbs":33.9,"fat":6.9,"fiber":null,"sodium":318,"calcium":null,"iron":null,"vitC":null,"potassium":null,"gi":null,"source":"预包装标签：正大酱肉包（FoodTalks）"},
+ 4:{"code":"pack:周村烧饼","foodName":"周村烧饼（芝麻）","category":"预包装标签","file":"预包装标签","edible":100,"kcal":482,"protein":16.8,"carbs":47,"fat":27.6,"fiber":null,"sodium":null,"calcium":null,"iron":null,"vitC":null,"potassium":null,"gi":null,"source":"预包装标签：周村烧饼（芝麻）"},
+ 6:{"code":"pack:广州酒家虾仁肠粉","foodName":"广州酒家虾仁肠粉（含酱汁）","category":"预包装标签","file":"预包装标签","edible":100,"kcal":145,"protein":3.4,"carbs":24.5,"fat":3.6,"fiber":null,"sodium":120,"calcium":null,"iron":null,"vitC":null,"potassium":null,"gi":null,"source":"预包装标签：广州酒家虾仁肠粉（含酱汁）"},
+ 10:{"code":"pack:康师傅红烧牛肉面","foodName":"康师傅红烧牛肉面（105g袋装）","category":"预包装标签","file":"预包装标签","edible":100,"kcal":491,"protein":7.8,"carbs":57.7,"fat":25.4,"fiber":null,"sodium":2312,"calcium":null,"iron":null,"vitC":null,"potassium":null,"gi":null,"source":"预包装标签：康师傅红烧牛肉面（105g袋装）"},
+ 11:{"code":"pack:良芯匠人年糕","foodName":"良芯匠人宁波风味水磨年糕条","category":"预包装标签","file":"预包装标签","edible":100,"kcal":238,"protein":4.1,"carbs":54.5,"fat":0,"fiber":null,"sodium":0,"calcium":null,"iron":null,"vitC":null,"potassium":null,"gi":null,"source":"预包装标签：良芯匠人宁波风味水磨年糕条"},
+ 12:{"code":"pack:三全凌黑芝麻汤圆","foodName":"三全凌黑芝麻汤圆","category":"预包装标签","file":"预包装标签","edible":100,"kcal":307,"protein":4.1,"carbs":43.2,"fat":13,"fiber":null,"sodium":13,"calcium":null,"iron":null,"vitC":null,"potassium":null,"gi":null,"source":"预包装标签：三全凌黑芝麻汤圆"},
+ 13:{"code":"pack:五芳斋五芳大肉粽","foodName":"五芳斋五芳大肉粽","category":"预包装标签","file":"预包装标签","edible":100,"kcal":202,"protein":7.5,"carbs":36.4,"fat":2.7,"fiber":null,"sodium":378,"calcium":null,"iron":null,"vitC":null,"potassium":null,"gi":null,"source":"预包装标签：五芳斋五芳大肉粽"},
+ 14:{"code":"pack:美心双黄白莲蓉月饼","foodName":"美心双黄白莲蓉月饼（香港）","category":"预包装标签","file":"预包装标签","edible":100,"kcal":414,"protein":7,"carbs":46,"fat":22,"fiber":null,"sugar":32,"sodium":112,"calcium":null,"iron":null,"vitC":null,"potassium":null,"gi":null,"source":"预包装标签：美心双黄白莲蓉月饼（香港）"},
+ 66:{"code":"pack:王致和纯芝麻酱","foodName":"王致和传统纯芝麻酱","category":"预包装标签","file":"预包装标签","edible":100,"kcal":643,"protein":19,"carbs":9,"fat":59.8,"fiber":null,"sodium":20,"calcium":null,"iron":null,"vitC":null,"potassium":null,"gi":null,"source":"预包装标签：王致和传统纯芝麻酱"},
+ 67:{"code":"pack:四季宝颗粒花生酱","foodName":"四季宝颗粒花生酱","category":"预包装标签","file":"预包装标签","edible":100,"kcal":611,"protein":25.2,"carbs":16,"fat":48.9,"fiber":6.1,"sodium":492,"calcium":null,"iron":null,"vitC":null,"potassium":null,"gi":null,"source":"预包装标签：四季宝颗粒花生酱"},
+ 68:{"code":"pack:老干妈风味豆豉","foodName":"老干妈风味豆豉油制辣椒","category":"预包装标签","file":"预包装标签","edible":100,"kcal":680,"protein":9.2,"carbs":null,"fat":70.1,"fiber":5.6,"sodium":2665,"calcium":null,"iron":null,"vitC":null,"potassium":null,"gi":null,"source":"预包装标签：老干妈风味豆豉油制辣椒"},
+ 69:{"code":"pack:鹃城郫县豆瓣","foodName":"鹃城牌郫县豆瓣酱","category":"预包装标签","file":"预包装标签","edible":100,"kcal":110,"protein":7.5,"carbs":14.2,"fat":1.1,"fiber":6.4,"sodium":8802,"calcium":null,"iron":null,"vitC":null,"potassium":null,"gi":null,"source":"预包装标签：鹃城牌郫县豆瓣酱"},
+ 70:{"code":"pack:海天上等蚝油","foodName":"海天上等蚝油（15g/份折算）","category":"预包装标签","file":"预包装标签","edible":100,"kcal":75,"protein":3.3,"carbs":15.3,"fat":0,"fiber":null,"sodium":4300,"calcium":null,"iron":null,"vitC":null,"potassium":null,"gi":null,"source":"预包装标签：海天上等蚝油（15g/份折算）"},
+ 71:{"code":"pack:海天特级金标生抽","foodName":"海天特级金标生抽（15mL/份折算）","category":"预包装标签","file":"预包装标签","edible":100,"kcal":76,"protein":12.7,"carbs":5.3,"fat":0,"fiber":null,"sodium":7433,"calcium":null,"iron":null,"vitC":null,"potassium":null,"gi":null,"source":"预包装标签：海天特级金标生抽（15mL/份折算）"},
+
 };

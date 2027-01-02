@@ -812,7 +812,7 @@ import {FOODS} from '../js/data.js';
 test('iter204/build376 CN staples: verified CFC values unified with FOODS where same food, no dup names',()=>{
  const byName=Object.fromEntries(CN_STAPLES.map(s=>[s[0],s]));
  const food=id=>FOODS.find(f=>f.id===id);
- // build376: 猪里脊/草鱼升级为第6版核对值；河粉/花生酱保留原统一估算（CFC 河粉为干制品、花生酱无条目）
+ // build376: 猪里脊/草鱼升级为第6版核对值；build377: 花生酱升级为预包装标签，河粉保留原统一估算
  for(const [cn,id] of [['猪里脊','porkloin'],['草鱼','fish'],['河粉','riceNoodles'],['花生酱','peanutbutter']]){
   const s=byName[cn],f=food(id);
   assert.deepEqual([s[2],s[3],s[4],s[5],s[6]],[f.kcal,f.protein,f.carbs,f.fat,f.fiber],cn)}
@@ -820,9 +820,9 @@ test('iter204/build376 CN staples: verified CFC values unified with FOODS where 
  for(const s of CN_STAPLES)assert.ok(s[2]>0&&s[3]>=0&&s[4]>=0&&s[5]>=0&&(s[6]===null||s[6]>=0),s[0]);
  assert.ok(BRAND_ITEMS.some(b=>b[1].includes('（官方）'))); // 官方/估算标注分流前提
 });
-test('build376 CFC verified map: 54 entries, matches tuples, no placeholders, spot-check values',()=>{
+test('build377 CFC verified map: 68 entries (54 CFC + 14 packaged labels), matches tuples, no placeholders, spot-check values',()=>{
  const keys=Object.keys(CN_STAPLE_CFC).map(Number);
- assert.equal(keys.length,54);
+ assert.equal(keys.length,68);
  for(const i of keys){
   const c=CN_STAPLE_CFC[i],s=CN_STAPLES[i];
   assert.ok(c.code&&c.foodName&&c.file&&c.category,i);
@@ -841,9 +841,17 @@ test('build376 CFC verified map: 54 entries, matches tuples, no placeholders, sp
  assert.equal(m['油麦菜'].fiber,null);assert.equal(m['冬瓜'].fiber,null); // 原表 — 保持未提供，不写 0
  assert.equal(m['开心果'].vitC,null); // 原表 — 保持 null
  assert.equal(m['咸鸭蛋'].code,'112203');assert.equal(m['咸鸭蛋'].sodium,1131); // 熟咸鸭蛋
- assert.equal(m['烧饼'],undefined); // 原表只有“烧饼（加糖）”，不硬套
+ assert.equal(m['烧饼'].code,'pack:周村烧饼'); // build377: 预包装周村烧饼标签核对
+ assert.equal(m['烧饼'].category,'预包装标签');assert.equal(m['烧饼'].kcal,482);
+ assert.deepEqual([m['方便面'].kcal,m['方便面'].protein,m['方便面'].carbs,m['方便面'].fat,m['方便面'].sodium],[491,7.8,57.7,25.4,2312]);
+ assert.deepEqual([m['芝麻酱'].kcal,m['芝麻酱'].protein,m['芝麻酱'].fat],[643,19,59.8]);
+ assert.deepEqual([m['花生酱'].kcal,m['花生酱'].protein,m['花生酱'].fat,m['花生酱'].fiber],[611,25.2,48.9,6.1]);
+ assert.equal(m['辣椒酱'].carbs,null);assert.equal(m['辣椒酱'].fat,70.1);assert.equal(m['辣椒酱'].sodium,2665);
+ assert.deepEqual([m['生抽'].kcal,m['生抽'].protein,m['生抽'].sodium],[76,12.7,7433]);
+ assert.equal(m['月饼'].sugar,32); // 标签糖 32g/100g
  assert.equal(m['河粉'],undefined); // 原表河粉为干制品(359kcal)，与熟河粉110不是同一状态
  assert.equal(m['红薯'],undefined); // 原表红心甘薯61kcal与现有熟红薯口径冲突，留待核对
+ assert.equal(m['煎饼果子'],undefined);assert.equal(m['紫薯'],undefined); // 无合适预包装标签，保留估算
 });
 test('build376 official brand data: BWCJ API + McDonald’s China nutrition calculator',()=>{
  assert.deepEqual(BRAND_ITEMS[0].slice(2,8),[470,130,2.8,6.7,10.3,5]);assert.equal(BRAND_ITEMS[0][8].gi,14);
@@ -856,7 +864,22 @@ test('build376 official brand data: BWCJ API + McDonald’s China nutrition calc
  assert.deepEqual(mcd['薯条 中份'].slice(2,8),[114,289,4,38,12,0]);
  assert.deepEqual(mcd['麦旋风 奥利奥'].slice(2,8),[170,267,5,40,9,42]);
  assert.deepEqual(mcd['玉米杯'].slice(2,8),[110,53,2,7,1,6]);
- assert.equal(BRAND_ITEMS.length,116); // id 依赖下标，条目顺序/数量不可变
+ assert.equal(BRAND_ITEMS.length,225); // id 依赖下标：新增只追加，不改既有顺序
+ const luckin=BRAND_ITEMS.find(b=>b[0]==='瑞幸'&&b[1]=='生椰拿铁 大杯');
+ assert.equal(luckin[3],179);assert.match(luckin[8].source,/瑞幸官网热量/);
+ const newLuckin=BRAND_ITEMS.find(b=>b[0]==='瑞幸'&&b[1]=='羽衣轻体果蔬茶 大杯');
+ assert.equal(newLuckin[3],94);assert.equal(newLuckin[4],null);assert.match(newLuckin[8].source,/仅热量/);
+ const mcdNew=BRAND_ITEMS.find(b=>b[0]==='麦当劳'&&b[1]=='不素之霸双层牛堡');
+ assert.equal(mcdNew[2],177);assert.equal(mcdNew[3],493);assert.equal(mcdNew[7],null); // 糖未公布保持 null
+ assert.equal(mcdNew[8].sodium,1012);assert.match(mcdNew[8].source,/麦当劳官网营养计算器/);
+ const mcdAngus=BRAND_ITEMS.find(b=>b[0]==='麦当劳'&&b[1]==='培根安格斯厚牛堡');
+ assert.deepEqual(mcdAngus.slice(2,7),[216,707,34,43,44]);
+ const heyteaFiber=BRAND_ITEMS.find(b=>b[0]==='喜茶'&&b[1]==='羽衣纤体瓶');
+ assert.deepEqual(heyteaFiber.slice(2,8),[500,115,null,25.5,0,null]);assert.match(heyteaFiber[8].source,/媒体核对/);
+ assert.equal(BRAND_ITEMS.find(b=>b[0]==='茶百道'&&b[1]==='轻畅羽衣甘蓝')[3],250);
+ assert.equal(BRAND_ITEMS.find(b=>b[0]==='CoCo'&&b[1]==='羽衣甘蓝轻体杯')[3],115.6);
+ assert.equal(BRAND_ITEMS.find(b=>b[0]==='奈雪'&&b[1]==='瘦瘦小绿瓶')[3],183);
+ assert.equal(BRAND_ITEMS.find(b=>b[0]==='沪上阿姨'&&b[1]==='羽衣甘蓝纤体瓶')[3],94);
 });
 test('iter211 GI null -> GL null, sumEntries gl missing/known/count',()=>{
  const e=C.scaleFood({name:'x',category:'grain',kcal:100,protein:5,carbs:20,fat:1,fiber:2,sodium:null,sugar:null,calcium:null,iron:null,vitC:null,potassium:null,gi:null},100);

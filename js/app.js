@@ -1,10 +1,10 @@
-import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js?v=376';
-import * as C from './calc.js?v=376';
-import {recognizeLocally,importTransformers} from './photo.js?v=376';
-import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=376';
-import {CN_STAPLE_CFC} from './cfc-data.js?v=376';
-import {initSettings} from './settings.js?v=376';
-import {animateNumber,tweenValue,peekValue,resetValue,isAnimating,formatNum,easeOutQuart,reducedMotion,peekMetric,resetMetric,animateMetricCard,bindCountups,resetCountups} from './countup.js?v=376';
+import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js?v=377';
+import * as C from './calc.js?v=377';
+import {recognizeLocally,importTransformers} from './photo.js?v=377';
+import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=377';
+import {CN_STAPLE_CFC} from './cfc-data.js?v=377';
+import {initSettings} from './settings.js?v=377';
+import {animateNumber,tweenValue,peekValue,resetValue,isAnimating,formatNum,easeOutQuart,reducedMotion,peekMetric,resetMetric,animateMetricCard,bindCountups,resetCountups} from './countup.js?v=377';
 const $=s=>document.querySelector(s);
 // canvas 图表字体与 CSS --font-display/--font-body 同一系统衬线栈（v114 字体统一）
 const FONT_STACK="Georgia,'Songti SC','STSong','Noto Serif SC',serif";
@@ -125,17 +125,18 @@ if(_fresh&&!state.demoSeeded){ // demo history so week/month views have shape; c
   pat.forEach(([foodId,g],i)=>{if((d+i)%5!==0)state.entries.push({foodId,grams:Math.round(g*f),meal:'演示',date,demo:true})});}
  state.demoSeeded=true;save();}else if(!state.demoSeeded){state.demoSeeded=true;save();}
 const brandMetaPer100=(meta,g,k)=>meta?.[k]==null?null:meta[k]/g*100; // 官方 meta 为每份值，转每100g
+const per100=(v,g)=>v==null?null:v/g*100; // build377 官方只公布部分营养素时保持缺失，不按0计
 const BRAND_FOODS=BRAND_ITEMS.map(([brand,name,g,kcal,protein,carbs,fat,sugar,meta],i)=>({
  id:'brand-'+i,name:`${brand} ${name}`,zh:name,category:'drink',
  source:meta?.source||(name.includes('（官方）')?'品牌官方公布值':'品牌菜单估算（非官方）'), // build376 meta.source 记录官方来源/糖是否估算
- kcal:kcal/g*100,protein:protein/g*100,carbs:carbs/g*100,fat:fat/g*100,sugar:sugar/g*100,
+ kcal:per100(kcal,g),protein:per100(protein,g),carbs:per100(carbs,g),fat:per100(fat,g),sugar:per100(sugar,g),
  fiber:null,sodium:brandMetaPer100(meta,g,'sodium'),calcium:brandMetaPer100(meta,g,'calcium'),iron:brandMetaPer100(meta,g,'iron'),vitC:brandMetaPer100(meta,g,'vitC'),potassium:brandMetaPer100(meta,g,'potassium'),gi:meta?.gi??null,serving:g})); // build376 仅写入官方公布微量/GI，其余保持 null
 const CN_FOODS=CN_STAPLES.map(([name,category,kcal,protein,carbs,fat,fiber],i)=>{ // build376 优先使用中国食物成分表第6版核对条目（每100g可食部），无核对项保留估算
  const c=CN_STAPLE_CFC[i];
  if(c)return {id:'cn-staple-'+i,name,zh:name,category,
   kcal:c.kcal,protein:c.protein,carbs:c.carbs,fat:c.fat,fiber:c.fiber,
-  sodium:c.sodium,sugar:null,calcium:c.calcium,iron:c.iron,vitC:c.vitC,potassium:c.potassium,gi:c.gi??null,
-  source:'中国食物成分表第6版'};
+  sodium:c.sodium,sugar:c.sugar??null,calcium:c.calcium,iron:c.iron,vitC:c.vitC,potassium:c.potassium,gi:c.gi??null,
+  source:c.source||'中国食物成分表第6版'};
  return {id:'cn-staple-'+i,name,zh:name,category,source:'中式常见食物（参考值·估算）',
   kcal,protein,carbs,fat,fiber,sodium:null,sugar:null,calcium:null,iron:null,vitC:null,potassium:null,gi:null};});
 let ALL_FOODS=[...FOODS,...BRAND_FOODS,...CN_FOODS,...state.customFoods];let selectedFoodId='rice';
@@ -796,8 +797,9 @@ function foodDetailHtml(f){ // iter200-156 每100g已有字段完整展示，不
  const extra=[f.category?`类别 ${CATEGORY_LABEL[f.category]||f.category}`:'',
   f.serving?`一份约 ${f.serving}g`:'',f.zh?`别名 ${f.zh}`:'',
   f.source?`来源 ${f.source}`:'',f.fdcId?`USDA FDC ${f.fdcId}`:''].filter(Boolean).join(' · ');
- const _off=/官方|官网/.test(f.source||'');const _est=/估算|参考值/.test(f.source||'');const _miss=['fiber','sugar','sodium','calcium','iron','vitC','potassium','gi'].filter(k=>f[k]==null);
- const _note=(_off?`<p class="muted small fd-extra">${/糖估算|糖为估算/.test(f.source||'')?'能量/宏量等来自品牌官方；糖为估算，门店配方可能调整。':'品牌官方公布值，门店配方可能调整。'}</p>`:(_est?`<p class="muted small fd-extra">规划参考、非官方检测值；品种/做法/油盐差异大。</p>`:''))+(_miss.length?`<p class="muted small fd-extra">未提供/未知（不按 0 计算）：${_miss.map(k=>({fiber:'纤维',sugar:'糖',sodium:'钠',calcium:'钙',iron:'铁',vitC:'维C',potassium:'钾',gi:'GI'}[k])).join('、')}。</p>`:''); // iter212 缺值明示
+ const _src=f.source||'';const _off=/官方|官网/.test(_src);const _est=/估算|参考值/.test(_src);const _onlyKcal=/仅热量|仅能量|其余估算/.test(_src);const _sugarEst=/糖估算|糖为估算/.test(_src);const _miss=['fiber','sugar','sodium','calcium','iron','vitC','potassium','gi'].filter(k=>f[k]==null);
+ const _base=_onlyKcal?`<p class="muted small fd-extra">热量来自${/媒体/.test(_src)?'媒体引用的品牌小程序/官方小红书公示':'品牌官网公示'}${/其余估算/.test(_src)?'，其余宏量为估算':'，其他营养素未公布'}。</p>`:(_off?`<p class="muted small fd-extra">${_sugarEst?'能量/宏量等来自品牌官方；糖为估算，门店配方可能调整。':'品牌官方公布值，门店配方可能调整。'}</p>`:(_est?`<p class="muted small fd-extra">规划参考、非官方检测值；品种/做法/油盐差异大。</p>`:''));
+ const _missNote=_miss.length?`<p class="muted small fd-extra">未提供/未知（不按 0 计算）：${_miss.map(k=>({fiber:'纤维',sugar:'糖',sodium:'钠',calcium:'钙',iron:'铁',vitC:'维C',potassium:'钾',gi:'GI'}[k])).join('、')}。</p>`:'';const _note=_base+_missNote; // iter212 缺值明示
  return `<p class="fd-title">每 100g</p><div class="fd-grid">${rows}</div>${extra?`<p class="muted small fd-extra">${esc(extra)}</p>`:''}${_note}`;}
 function showFoodResults(q=''){
  const _t0=performance.now(),_fav=new Set(state.favorites);
@@ -892,7 +894,7 @@ const _syncBusy=()=>_setBusy(dbState==='loading'||_fullLoading);
 function loadIndexDB(){
  if(dbState!=='loading'){_syncBusy();return Promise.resolve();}
  _syncBusy();
- return fetch('data/foods-index.json?v=376').then(r=>r.json()).then(list=>{
+ return fetch('data/foods-index.json?v=377').then(r=>r.json()).then(list=>{
   if(dbState==='loading'){mergeFoods(_twMap(list).map(f=>({...f,source:'台湾食品营养成分资料库'})));
    dbState='index';showFoodResults($('#foodSearch').value.trim().toLowerCase());render();}
   _syncBusy();

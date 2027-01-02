@@ -23,7 +23,7 @@ export const FOODS=[
 {id:'apple',name:'苹果',category:'fruit',kcal:53,protein:.2,carbs:13.5,fat:.2,fiber:1.7,sodium:1,sugar:10,calcium:4,iron:.1,vitC:4,potassium:83,gi:36},
 {id:'banana',name:'香蕉',category:'fruit',kcal:93,protein:1.1,carbs:22,fat:.2,fiber:1.2,sodium:1,sugar:12,calcium:7,iron:.4,vitC:8,potassium:256,gi:51},
 {id:'almonds',name:'杏仁',category:'fat',kcal:578,protein:21,carbs:20,fat:50,fiber:12,sodium:1,sugar:4,calcium:269,iron:3.7,vitC:0,potassium:733},
-{id:'peanutbutter',name:'花生酱',category:'fat',kcal:588,protein:25,carbs:20,fat:50,fiber:6,sodium:5,sugar:4,calcium:50,iron:2,vitC:0,potassium:650},
+{id:'peanutbutter',name:'花生酱',category:'fat',kcal:611,protein:25.2,carbs:16,fat:48.9,fiber:6.1,sodium:492,sugar:null,calcium:null,iron:null,vitC:null,potassium:null}, // build377 四季宝颗粒花生酱预包装标签，未公布项保持 null
 {id:'oil',name:'烹调油',category:'fat',kcal:899,protein:0,carbs:0,fat:99.9,fiber:0,sodium:0,sugar:0,calcium:0,iron:0,vitC:0,potassium:0},
 // v133 中式菜配料重算用的标准食物（参考中国食物成分表第6版常见值，每100g可食部估算）
 {id:'porkbelly',name:'猪肉（肥瘦）',category:'protein',kcal:395,protein:13.2,carbs:2.4,fat:37,fiber:0,sodium:59,sugar:0,calcium:6,iron:1.6,vitC:0,potassium:204},
