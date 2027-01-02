@@ -131,3 +131,18 @@
 不足：aria-busy 完成态依赖加载回调，极慢网下读屏仍等待；周柱键盘无视觉焦点柱高亮（明细文字承担反馈）。
 剩余真实问题：1 长按排序键盘替代（方案见下，待 Pan 定）；2 iOS Safari 实机；3 打印纸面实机；4 周柱键盘焦点视觉高亮。A 面已基本枯竭，再做多为微调。
 键盘排序方案（B，未实施）：方案一 模块标题栏加「上移/下移」小按钮（可见、触控亦可用，改动最小，但每模块多两按钮占位）；方案二 标题聚焦后 Alt+↑/↓ 移动+aria-live 播报新位置（零视觉占位，需提示文案教用户）；方案三 编辑模式开关（恢复按钮，与 v138 去按钮方向冲突）。建议方案二+首次提示补一句，待 Pan 定。
+
+## 第9批（轮81-90，build234-243）aria-busy返修+键盘排序+无障碍残留
+证据截图 ~/workspace/nutriscope-shots/iter200/r{81-90}b{234-243}-{390,1280}{,dark}-{today,log,recipes,mine}.png（每轮16张）+ r84b237-390-weekfocus.png。每轮 npm test 36/36、390/320 元素级溢出 n=0、无 pageerror。C 数据未动。
+- 轮81 build234（返修轮73）：aria-busy 竞争。before index/full 并发时 index 先完成 _setBusy(false) 误报不忙、重复 loadIndexDB 先置 true 再 return 可能卡 true；after _syncBusy(){_setBusy(dbState==='loading'||_fullLoading)} 在 index/full 完成与失败后统一调用，no-op 也走 _syncBusy。断言：并发保持 true 到两者结束、重复 no-op 不置 true（逻辑模拟断言 PASS + 实机加载后 busy=false）。
+- 轮82 build235：键盘排序方案二。模块标题（无可见标题的模块本体）tabindex=0 + aria-label 说明，Alt+↑/↓ 移动、保存顺序、aria-live 播报「已移到第 N 位/已在最前最后」、移动后焦点保留。实测 nutrients 上移后顺序 hero,nutrients,main…、保存 localStorage、下移恢复、边界播报、focusKept=true。
+- 轮83 build236：首次长按提示补键盘一句；设置「关于」补键盘操作说明（Alt+↑/↓ 排序、周图 ←/→/Esc）。
+- 轮84 build237：周柱选中视觉高亮。before 键盘选日只有明细文字；after 选中柱赭色描边框（聚焦 2.5px/非聚焦 2px），点选/Esc/聚焦/失焦均重绘。实测聚焦+ArrowLeft 明细出、截图 r84b237-390-weekfocus.png。
+- 轮85 build238：核心指标/次要指标/趋势与宏量补 sr-only h3 标题（before 标题导航缺三模块）；排序焦点选择器跳过 sr-only 标题，焦点仍落模块本体不落隐藏标题。
+- 轮86 build239：宏量环图/28天趋势/体重图 canvas tabindex=0（before 仅周图可聚焦，其余 role=img 键盘不可达）；四图 describedby 目标均存在。
+- 轮87 build240：skip-link 落点 #todayWrap（切到其它页时指向隐藏区）→ #main tabindex=-1，焦点入当前主区；#main:focus 不画框。
+- 轮88 build241：tablist 补 Home/End（ARIA tabs pattern，before 只有 ←/→ 与数字键）。
+- 轮89 build242：热力图 roving tabindex。before 28 格 28 个 Tab 位；after 1 个 Tab 位（默认今日格），←/→ ±1、↑/↓ ±7、Home/End 移动，点选同步。实测 tabbable=1、左移 01-02→01-01、上移→12-25。
+- 轮90 build243：欢迎/长按两弹窗补 aria-describedby 指向说明段（before 只有 labelledby）。
+不足：键盘排序标题 aria-label 覆盖标题原文读法（已含模块名）；iOS 实机、打印纸面仍未验。
+剩余真实问题：A 面基本枯竭（余 iOS/打印实机验证类）；再扩需 B 功能或 C 数据方向，待 Pan 定。

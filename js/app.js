@@ -1,9 +1,9 @@
-import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js?v=233';
-import * as C from './calc.js?v=233';
-import {recognizeLocally,importTransformers} from './photo.js?v=233';
-import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=233';
-import {initSettings} from './settings.js?v=233';
-import {animateNumber,tweenValue,peekValue,resetValue,isAnimating,formatNum,easeOutQuart,reducedMotion,peekMetric,resetMetric,animateMetricCard,bindCountups,resetCountups} from './countup.js?v=233';
+import {FOODS,RECIPES,CATEGORY_LABEL} from './data.js?v=243';
+import * as C from './calc.js?v=243';
+import {recognizeLocally,importTransformers} from './photo.js?v=243';
+import {BRAND_ITEMS,CN_STAPLES} from './brands.js?v=243';
+import {initSettings} from './settings.js?v=243';
+import {animateNumber,tweenValue,peekValue,resetValue,isAnimating,formatNum,easeOutQuart,reducedMotion,peekMetric,resetMetric,animateMetricCard,bindCountups,resetCountups} from './countup.js?v=243';
 const $=s=>document.querySelector(s);
 // canvas 图表字体与 CSS --font-display/--font-body 同一系统衬线栈（v114 字体统一）
 const FONT_STACK="Georgia,'Songti SC','STSong','Noto Serif SC',serif";
@@ -176,7 +176,7 @@ function bars(rows,missing={},prefix='bar'){return rows.map(([n,v,t,u,k,imb,tLab
  const _pctHtml=`<small class="bar-pct${_pctBeside?' bar-pct-name':''}">${rawPct>999?'999%+':cu(key+'-pct',Math.round(rawPct))+ '%'}</small>`;
  const _barCls=[dv>dt?'over':'',_imb?`imb-${_imb.dir} lv${_imb.level}`:''].filter(Boolean).join(' ');
  return `<div class="bar-row"><span class="bar-name"><span class="bar-title">${n}${_pctBeside?_pctHtml:''}</span><span class="bar-imb-row">${_imb?imbTag(_imb):''}</span></span><div class="bar"><i class="${_barCls}" data-cu-bar="${key}-w" data-cu-bar-to="${pct}" style="--w:${_curW}%"></i></div><span class="bar-val">${cu(key+'-v',dv,dec,0,_grp)}${k&&missing[k]?'*':''} / ${tLabel||cu(key+'-t',dt,dec,0,_grp)} ${u}${_pctBeside?'':' '+_pctHtml}</span></div>`}).join('')+(Object.keys(missing).length?'<p class="muted small">* 部分食物该营养素源数据缺失，未计入（显示为下限）。</p>':'')}
-let _weekGeom=null,_weekPickDate=null,_weekTarget=null;
+let _weekGeom=null,_weekPickDate=null,_weekTarget=null,_weekArgs=null,_weekFocused=false;
 function renderWeekDetail(date){
  const wd=$('#weekDetail');if(!wd||!_weekGeom)return;
  const d=_weekGeom.data.find(o=>o.date===date);if(!d){wd.hidden=true;wd.innerHTML='';return}
@@ -185,8 +185,8 @@ function renderWeekDetail(date){
  wd.innerHTML=`<span><b>${d.label==='今日'?'今日':d.date.slice(5)}</b>：摄入 ${formatNum(d.v||0,0,true)} kcal · 目标 ${formatNum(target,0,true)} · ${d.v<1?'暂无记录':Math.abs(diff)<1?'接近目标':diff>0?`超 ${formatNum(diff,0,true)} kcal`:`差 ${formatNum(-diff,0,true)} kcal`}</span> <button type="button" class="ghost small-btn" data-open-day="${d.date}">查看当天记录</button>`;
  wd.querySelector('[data-open-day]')?.addEventListener('click',()=>openDayLog(d.date));
 }
-function showWeekPick(date){_weekPickDate=date;renderWeekDetail(date)}
-function drawWeek(x,pd,prog=1){
+function showWeekPick(date){_weekPickDate=date;renderWeekDetail(date);if(_weekArgs)drawWeek(_weekArgs[0],_weekArgs[1]);} /* iter200-84 选中柱重绘高亮 */
+function drawWeek(x,pd,prog=1){_weekArgs=[x,pd];
  const c=$('#weekChart');if(!c.clientWidth)return;const ctx=c.getContext('2d');
  const w=c.clientWidth,h=c.clientHeight||200;c.width=w*2;c.height=h*2;ctx.scale(2,2);
  const data=((pd?pd.series:[{label:'今日',v:x.totals.kcal,date:today}])||[]).map(d=>({...d,date:d.date||(d.label==='今日'?today:'')}));
@@ -214,6 +214,10 @@ function drawWeek(x,pd,prog=1){
   const px=L+i*slot+(slot-bw)/2,bh=(d.v/max)*ph*prog;
   if(d.v>=1){ctx.fillStyle=i===data.length-1?_acc:_grn;ctx.globalAlpha=i===data.length-1?1:.82;
    ctx.beginPath();if(ctx.roundRect)ctx.roundRect(px,B-bh,bw,Math.max(0,bh),[3,3,0,0]);else ctx.rect(px,B-bh,bw,Math.max(0,bh));ctx.fill();ctx.globalAlpha=1;}
+  if(_weekPickDate&&d.date===_weekPickDate){ /* iter200-84 键盘/点选柱视觉高亮 */
+   ctx.strokeStyle=_acc;ctx.lineWidth=_weekFocused?2.5:2;ctx.setLineDash([]);
+   const hy=Math.min(B-14,B-bh-4);
+   ctx.beginPath();if(ctx.roundRect)ctx.roundRect(px-3,hy,bw+6,B-hy+2,4);else ctx.rect(px-3,hy,bw+6,B-hy+2);ctx.stroke();}
   ctx.fillStyle=_ink;ctx.font='12px '+FONT_STACK;ctx.textAlign='center';
   if(data.length<=10||i%Math.ceil(data.length/10)===0||i===data.length-1)ctx.fillText(d.label,px+bw/2,h-7);
   if(data.length<=10&&d.v>=1)ctx.fillText(formatNum(d.v,0,true),px+bw/2,Math.max(12,B-bh-6));
@@ -510,23 +514,28 @@ let _fullLoading=false;
 // v133 首屏只取约 100KB 的常用中餐小索引（420 条），USDA/台湾全量 3.3MB 延迟到
 // 搜索框聚焦/输入或进入记录页时再加载，首屏更快可搜。
 const _setBusy=v=>{const el=$('#foodResults');if(el)el.setAttribute('aria-busy',String(v))};
-function loadIndexDB(){_setBusy(true);
- if(dbState!=='loading')return Promise.resolve();
- return fetch('data/foods-index.json?v=233').then(r=>r.json()).then(list=>{
+// iter200-81 aria-busy 状态竞争：index/full 可并发，统一按两者状态同步，
+// 任一先完成不误报不忙；重复 no-op 调用不置 true 卡死。
+const _syncBusy=()=>_setBusy(dbState==='loading'||_fullLoading);
+function loadIndexDB(){
+ if(dbState!=='loading'){_syncBusy();return Promise.resolve();}
+ _syncBusy();
+ return fetch('data/foods-index.json?v=243').then(r=>r.json()).then(list=>{
   if(dbState==='loading'){mergeFoods(_twMap(list).map(f=>({...f,source:'台湾食品营养成分资料库'})));
-   dbState='index';_setBusy(false);showFoodResults($('#foodSearch').value.trim().toLowerCase());render();}
- }).catch(()=>{if(dbState==='loading'){dbState='failed';_setBusy(false);showFoodResults();render();}});
+   dbState='index';showFoodResults($('#foodSearch').value.trim().toLowerCase());render();}
+  _syncBusy();
+ }).catch(()=>{if(dbState==='loading'){dbState='failed';showFoodResults();render();}_syncBusy();});
 }
 function loadFullDB(){
- if(dbState==='ok'||_fullLoading)return;
- _fullLoading=true;_setBusy(true);
+ if(dbState==='ok'||_fullLoading){_syncBusy();return;}
+ _fullLoading=true;_syncBusy();
  Promise.allSettled([fetch('data/foods-usda.json').then(r=>r.json()),fetch('data/foods-tw.json').then(r=>r.json())]).then(([u,t])=>{
   const usda=u.status==='fulfilled'?u.value.foods.map(f=>({...f,source:'USDA SR Legacy'})):[];
   const tw=t.status==='fulfilled'?_twMap(t.value):[];
   const ok=u.status==='fulfilled'||t.status==='fulfilled';
   if(ok){mergeFoods([...tw,...usda]);dbState='ok';}
   else if(dbState==='loading')dbState='failed';
-  _fullLoading=false;_setBusy(false);showFoodResults($('#foodSearch').value.trim().toLowerCase());render();});
+  _fullLoading=false;_syncBusy();showFoodResults($('#foodSearch').value.trim().toLowerCase());render();});
 }
 $('#foodSearch').addEventListener('focus',()=>{$('#foodResults').classList.remove('picked');loadFullDB()});
 $('#foodSearch').oninput=e=>{$('#foodResults').classList.remove('picked');loadFullDB();clearTimeout(_sqT);const v=e.target.value.trim().toLowerCase();_sqT=setTimeout(()=>showFoodResults(v),120)};
@@ -984,6 +993,30 @@ function initSortable(container,storageKey,legacyKey){
  }
  function save(){lsSet(storageKey,JSON.stringify(items().map(el=>el.dataset.sortId)));}
  restore();
+ // iter200-82 键盘排序（方案二）：标题可聚焦，Alt+↑/↓ 移动 + aria-live 播报，零视觉占位
+ let live=document.querySelector('#sortLive');
+ if(!live){live=document.createElement('span');live.id='sortLive';live.className='sr-only';live.setAttribute('aria-live','polite');document.body.appendChild(live);}
+ items().forEach(item=>{
+  const head=item.querySelector('h2:not(.sr-only),h3:not(.sr-only),h4:not(.sr-only)')||item; /* iter200-85 sr-only 标题不作焦点 */
+  head.tabIndex=0;head.classList.add('sort-head');
+  head.setAttribute('aria-label',(item.dataset.label||head.textContent.trim())+'，按 Alt 加上下方向键调整顺序');
+  head.dataset.sortHead=item.dataset.sortId;
+ });
+ container.addEventListener('keydown',e=>{
+  if(!e.altKey||(e.key!=='ArrowUp'&&e.key!=='ArrowDown'))return;
+  const head=e.target.closest?.('.sort-head');if(!head)return;
+  const item=head.closest('[data-sort-id]');if(!item||item.parentNode!==container)return;
+  e.preventDefault();
+  const list=items(),i=list.indexOf(item),j=i+(e.key==='ArrowUp'?-1:1);
+  const label=item.dataset.label||item.dataset.sortId;
+  if(j<0||j>=list.length){live.textContent=label+(j<0?' 已在最前面':' 已在最后面');return;}
+  if(e.key==='ArrowUp')container.insertBefore(item,list[j]);
+  else container.insertBefore(list[j],item);
+  save();
+  live.textContent=label+' 已移到第 '+(j+1)+' 位，共 '+list.length+' 个模块';
+  head.focus({preventScroll:true});
+  item.scrollIntoView({block:'nearest',behavior:reducedMotion()?'auto':'smooth'});
+ });
  const LONG=480,MOVE_TOL=8;
  let timer=null,active=null,dragging=false;
  const blockTouch=e=>{if(dragging&&e.cancelable)e.preventDefault()};
@@ -1139,6 +1172,10 @@ function setTab(tab,opts={}){
   if(tab==='mine'){if(matchMedia('(prefers-reduced-motion: reduce)').matches)drawWeight();
   else{const t0=performance.now();const step=t=>{const k=Math.min(1,(t-t0)/700);drawWeight(1-Math.pow(1-k,3));if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step);}}
 }
+// iter200-88 tablist 键盘模式补 Home/End（ARIA tabs pattern）
+document.querySelector('.tabbar')?.addEventListener('keydown',e=>{
+ if(e.key!=='Home'&&e.key!=='End')return;
+ e.preventDefault();setTab(e.key==='Home'?'today':'mine',{focus:true});});
 document.querySelectorAll('.tabbar button').forEach(b=>b.onclick=()=>{
  if(typeof stopScan==='function')stopScan();
  // v141 再点一次当前 tab：不重渲染，平滑回顶
@@ -1246,12 +1283,24 @@ function render28(x){
  if(heat){const first=data[0]?.date,pad=first?(new Date(first+'T00:00:00').getDay()+6)%7:0; // 周一为一周起点
   heat.innerHTML='<span class="heat-blank" aria-hidden="true"></span>'.repeat(pad)+data.map(d=>{const cls=d.score==null?'none':d.score>=80?'hi':d.score>=60?'mid':'lo';
    return `<button type="button" class="heat-cell ${cls}" data-heat-date="${d.date}" aria-pressed="false" title="${d.date}：${d.score==null?'无记录':'评分 '+d.score+'，'+formatNum(d.v,0,true)+' kcal'}" aria-label="${d.date} ${d.score==null?'无记录':'评分 '+d.score+'，'+formatNum(d.v,0,true)+' 千卡'}">${d.date.slice(5).replace('-','/')}</button>`}).join('');
+  // iter200-89 热力图 roving tabindex：28 格只占一个 Tab 位，方向键移动
+  const _cells=[...heat.querySelectorAll('[data-heat-date]')];
+  _cells.forEach((c,i)=>c.tabIndex=i===_cells.length-1?0:-1);
+  heat.onkeydown=e=>{
+   const cur=document.activeElement;if(!_cells.includes(cur))return;
+   const i=_cells.indexOf(cur);let j=null;
+   if(e.key==='ArrowLeft')j=i-1;else if(e.key==='ArrowRight')j=i+1;
+   else if(e.key==='ArrowUp')j=i-7;else if(e.key==='ArrowDown')j=i+7;
+   else if(e.key==='Home')j=0;else if(e.key==='End')j=_cells.length-1;
+   if(j==null)return;e.preventDefault();
+   j=Math.max(0,Math.min(_cells.length-1,j));
+   _cells.forEach((c,k)=>c.tabIndex=k===j?0:-1);_cells[j].focus();};
   heat.querySelectorAll('[data-heat-date]').forEach(btn=>btn.onclick=()=>{
    const d=data.find(o=>o.date===btn.dataset.heatDate);if(!d||!hd)return;
    const wd='日一二三四五六'[new Date(d.date+'T00:00:00').getDay()];
    hd.hidden=false;hd.innerHTML=`<span>${d.date}（周${wd}）：${d.score==null?'无记录':`评分 ${d.score} 分 · ${formatNum(d.v,0,true)} kcal · ${d.n} 条记录`}</span> <button type="button" class="ghost small-btn" data-open-day="${d.date}">查看当天记录</button>`;
    hd.querySelector('[data-open-day]')?.addEventListener('click',()=>openDayLog(d.date));
-   heat.querySelectorAll('.heat-cell').forEach(c=>{c.classList.toggle('selected',c===btn);c.setAttribute('aria-pressed',String(c===btn))});});}
+   heat.querySelectorAll('.heat-cell').forEach(c=>{c.classList.toggle('selected',c===btn);c.setAttribute('aria-pressed',String(c===btn));c.tabIndex=c===btn?0:-1});});}
  const hn=$('#heatNote');if(hn){const scored=data.filter(d=>d.score!=null);
   hn.textContent=scored.length?`近 28 天有记录 ${scored.length} 天 · 平均评分 ${Math.round(scored.reduce((a,d)=>a+d.score,0)/scored.length)} · 绿色≥80 / 黄色60–79 / 赭色<60（无记录留白）`:'近 28 天暂无记录；记录后生成能量柱与评分热力图（绿色≥80 / 黄色60–79 / 赭色<60）。';}
  const _tt=$('#trend28Table');if(_tt)_tt.innerHTML='<caption>近 28 天能量摄入数据</caption><tr><th>日期</th><th>摄入 kcal</th><th>评分</th></tr>'+data.map(d=>`<tr><td>${d.date}</td><td>${formatNum(d.v,0,true)}</td><td>${d.score==null?'无记录':d.score}</td></tr>`).join('');
@@ -1272,12 +1321,14 @@ $('#summaryWeightBtn')?.addEventListener('click',()=>{
 // 桌面/手机图表点按明细的关闭：切换周期或离开今日页时清掉选中的日期
 $('#weekChart')?.addEventListener('keydown',e=>{ // iter200-78 周柱键盘替代：←/→ 选日，Esc 清除
  if(!_weekGeom?.data?.length)return;
- if(e.key==='Escape'){_weekPickDate=null;const wd=$('#weekDetail');if(wd){wd.hidden=true;wd.innerHTML=''}return}
+ if(e.key==='Escape'){_weekPickDate=null;const wd=$('#weekDetail');if(wd){wd.hidden=true;wd.innerHTML=''}if(_weekArgs)drawWeek(_weekArgs[0],_weekArgs[1]);return}
  if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;
  e.preventDefault();const dates=_weekGeom.data.map(d=>d.date).filter(Boolean);if(!dates.length)return;
  let i=dates.indexOf(_weekPickDate);i=i<0?dates.length-1:Math.min(dates.length-1,Math.max(0,i+(e.key==='ArrowRight'?1:-1)));
  showWeekPick(dates[i]);});
 $('#weekChart')?.addEventListener('dblclick',()=>{_weekPickDate=null;const wd=$('#weekDetail');if(wd){wd.hidden=true;wd.innerHTML=''}});
+$('#weekChart')?.addEventListener('focus',()=>{_weekFocused=true;if(_weekArgs)drawWeek(_weekArgs[0],_weekArgs[1]);});
+$('#weekChart')?.addEventListener('blur',()=>{_weekFocused=false;if(_weekArgs)drawWeek(_weekArgs[0],_weekArgs[1]);});
 
 // ===== Barcode: camera scan (BarcodeDetector) + Open Food Facts lookup =====
 async function lookupBarcode(code){

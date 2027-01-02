@@ -5,7 +5,7 @@
 <meta name="description" content="本地优先、开源的营养管理仪表盘：指标公式、趋势图、食谱推荐与拍照估算。">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='10' fill='%23b5502a'/%3E%3Crect x='7' y='7' width='86' height='86' rx='6' fill='none' stroke='%23fbf8f0' stroke-opacity='.45' stroke-width='2'/%3E%3Ctext x='50' y='45' font-size='37' text-anchor='middle' fill='%23fbf8f0' font-family='serif' font-weight='700'%3E%E9%A3%9F%3C/text%3E%3Ctext x='50' y='82' font-size='37' text-anchor='middle' fill='%23fbf8f0' font-family='serif' font-weight='700'%3E%E8%A1%A1%3C/text%3E%3C/svg%3E">
-<link rel="apple-touch-icon" sizes="180x180" href="assets/icons/icon-180.png?v=233">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/icons/icon-180.png?v=243">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta property="og:site_name" content="食衡 NutriScope"><meta property="og:locale" content="zh_CN">
 <meta property="og:title" content="食衡 NutriScope · 本地营养仪表盘">
@@ -15,14 +15,14 @@
 <meta name="apple-mobile-web-app-title" content="食衡"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#f4efe4"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#171a16">
 <link rel="preconnect" href="https://world.openfoodfacts.org">
 <link rel="preconnect" href="https://api.nal.usda.gov">
-<script src="js/theme-init.js?v=233"></script>
-<link rel="stylesheet" href="css/style.css?v=233">
+<script src="js/theme-init.js?v=243"></script>
+<link rel="stylesheet" href="css/style.css?v=243">
 </head><body>
-<a class="skip-link" href="#todayWrap">跳到主要内容</a>
+<a class="skip-link" href="#main">跳到主要内容</a>
 <header class="top">
   <div><p class="kicker">LOCAL-FIRST · OPEN SOURCE</p><h1><span class="brand-name">食衡</span> <span>NutriScope</span></h1></div><p class="muted small" id="todayLabel"></p>
 </header>
-<main id="main">
+<main id="main" tabindex="-1">
   <div id="todayWrap" data-page="today" role="tabpanel" aria-label="今日" tabindex="-1">
     <div id="demoBanner" class="demo-banner" hidden><span class="demo-dot" aria-hidden="true"></span><span class="demo-text">当前含演示记录 · 62 天 · 不动真实记录</span><span class="demo-actions"><button id="demoClear2" class="ghost small-btn">清除</button><button id="demoDismiss" class="ghost small-btn">知道了</button></span></div>
     <div class="today-tools">
@@ -39,18 +39,18 @@
       <div><p class="kicker">今日结论</p><h2 id="verdict">—</h2><p id="verdictSub" class="muted">—</p><p id="satietyNote" class="muted small"></p><button id="nextAction" class="next-action" type="button" hidden></button></div>
       <div class="score"><strong id="score">—</strong><span>膳食评分 / 100</span><small>透明公式 · 非临床诊断</small></div>
     </section>
-    <section class="module" data-module="main" data-sort-id="main" data-label="核心指标"><div class="grid metrics" id="metricMain"></div></section>
+    <section class="module" data-module="main" data-sort-id="main" data-label="核心指标"><h3 class="sr-only">核心指标</h3><div class="grid metrics" id="metricMain"></div></section>
     <section class="panel module" data-module="nutrients" data-sort-id="nutrients" data-label="营养素达成率">
       <div class="panel-head"><h3>营养素达成率</h3><span class="muted" id="nutrientNote">今日 / 目标 · 糖为总糖近似</span></div><div id="nutrientBars"></div>
     </section>
-    <section class="grid two module" data-module="charts" data-sort-id="charts" data-label="趋势与宏量">
+    <section class="grid two module" data-module="charts" data-sort-id="charts" data-label="趋势与宏量"><h3 class="sr-only">趋势与宏量</h3>
       <article class="panel"><div class="panel-head"><h3 id="chartTitle">近 7 天能量</h3><span class="muted">摄入 vs 目标</span></div><canvas id="weekChart" height="220" tabindex="0" role="img" aria-label="能量摄入趋势柱状图，可用左右方向键选择日期查看明细" aria-describedby="weekTable"></canvas><p id="weekDetail" class="chart-detail small" aria-live="polite" hidden></p><table class="sr-only" id="weekTable"><caption>能量摄入数据</caption></table></article>
-      <article class="panel"><div class="panel-head"><h3>宏量供能</h3><span class="muted">中国 AMDR 对照</span></div><div class="donut-wrap"><canvas id="macroChart" width="220" height="220" role="img" aria-label="宏量营养素供能占比环图" aria-describedby="macroLegend"></canvas><ul id="macroLegend"></ul></div></article>
+      <article class="panel"><div class="panel-head"><h3>宏量供能</h3><span class="muted">中国 AMDR 对照</span></div><div class="donut-wrap"><canvas id="macroChart" width="220" height="220" tabindex="0" role="img" aria-label="宏量营养素供能占比环图" aria-describedby="macroLegend"></canvas><ul id="macroLegend"></ul></div></article>
     </section>
     <section class="panel module" data-module="pagoda" data-sort-id="pagoda" data-label="膳食宝塔对照">
       <div class="panel-head"><h3>膳食宝塔对照</h3><span class="muted" id="pagodaNote">今日食物类别克数</span></div><div id="pagoda"></div>
     </section>
-    <section class="module" data-module="sub" data-sort-id="sub" data-label="次要指标">
+    <section class="module" data-module="sub" data-sort-id="sub" data-label="次要指标"><h3 class="sr-only">次要指标</h3>
       <div class="grid metrics sub" id="metricSub"></div>
     </section>
     </div>
@@ -265,7 +265,7 @@
   </section>
   <section class="panel module m-module" data-sort-id="trend28" data-label="近 28 天饮食档案">
     <div class="panel-head"><h3>近 28 天饮食档案</h3><span class="muted">能量趋势 · 评分热力图</span></div>
-    <canvas id="trend28Chart" height="150" role="img" aria-label="近 28 天能量摄入趋势" aria-describedby="trend28Table"></canvas><table class="sr-only" id="trend28Table"><caption>近 28 天能量摄入数据</caption></table>
+    <canvas id="trend28Chart" height="150" tabindex="0" role="img" aria-label="近 28 天能量摄入趋势" aria-describedby="trend28Table"></canvas><table class="sr-only" id="trend28Table"><caption>近 28 天能量摄入数据</caption></table>
     <div class="heat-head" aria-hidden="true"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div>
     <div id="heat28" class="heat-grid" role="group" aria-label="近 28 天膳食评分热力图"></div>
     <p id="heatDetail" class="heat-detail small" aria-live="polite" hidden></p>
@@ -278,7 +278,7 @@
       <label>目标体重 kg<input id="weightGoal" type="number" step="0.1" min="30" max="250"></label>
       <button id="weightBtn" class="primary">记录</button>
     </div>
-    <canvas id="weightChart" height="180" role="img" aria-label="体重趋势折线图" aria-describedby="weightTable"></canvas><table class="sr-only" id="weightTable"><caption>体重记录数据</caption></table>
+    <canvas id="weightChart" height="180" tabindex="0" role="img" aria-label="体重趋势折线图" aria-describedby="weightTable"></canvas><table class="sr-only" id="weightTable"><caption>体重记录数据</caption></table>
     <ul id="weightHistory" class="weight-history" aria-label="体重历史记录"></ul>
   </section>
   </div>
@@ -355,15 +355,16 @@
     <p class="muted small">本地优先、开源的营养管理仪表盘，数据默认不出本机。版本 <span id="aboutVersion">—</span>。</p>
     <p class="muted small"><a href="https://github.com/PanYQ136/nutriscope-dashboard" target="_blank" rel="noopener">GitHub 开源仓库</a> · 公式与来源见仓库 docs/</p>
 <p class="muted small">成人一般健康人群的规划工具，不替代医生/注册营养师建议。孕期、儿童、肾病、糖尿病用药等情况请先咨询专业人员。</p>
+<p class="muted small">键盘操作：聚焦模块标题后按 Alt + ↑ / ↓ 调整模块顺序；周能量图聚焦后用 ← / → 选择日期，Esc 清除。</p>
     </div>
   </section>
 </main>
 <footer><span class="brand-name">食衡</span> NutriScope · 数据默认不出本机 · <a href="https://github.com/PanYQ136/nutriscope-dashboard" target="_blank" rel="noopener">GitHub 开源仓库</a> · 公式与来源见仓库 docs/</footer>
-<div id="firstGuide" class="reorder-hint first-guide" hidden role="dialog" aria-modal="true" aria-labelledby="firstGuideTitle">
+<div id="firstGuide" class="reorder-hint first-guide" hidden role="dialog" aria-modal="true" aria-labelledby="firstGuideTitle" aria-describedby="firstGuideLead">
   <div class="reorder-hint-card first-guide-card">
     <div class="reorder-hint-icon" aria-hidden="true"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M9 30h46a23 23 0 0 1-46 0Z"/><path d="M23 21c0-5 4-7 4-12M32 21c0-5 4-7 4-12M41 21c0-5 4-7 4-12"/><path d="M27 55h10"/></svg></div>
     <h3 id="firstGuideTitle">欢迎使用食衡</h3>
-    <p class="first-guide-lead">四个入口，一眼看懂怎么用</p>
+    <p class="first-guide-lead" id="firstGuideLead">四个入口，一眼看懂怎么用</p>
     <ul class="first-guide-list">
       <li><b>今日</b><span>看热量、蛋白质、纤维和饮水，点饮水卡 +250&nbsp;mL</span></li>
       <li><b>记录</b><span>搜食物或拍照估量，记下一餐</span></li>
@@ -373,11 +374,11 @@
     <button id="firstGuideOk" class="primary" type="button">开始使用</button>
   </div>
 </div>
-<div id="reorderHint" class="reorder-hint" hidden role="dialog" aria-modal="true" aria-labelledby="reorderHintTitle">
+<div id="reorderHint" class="reorder-hint" hidden role="dialog" aria-modal="true" aria-labelledby="reorderHintTitle" aria-describedby="reorderHintText">
   <div class="reorder-hint-card">
     <div class="reorder-hint-icon" aria-hidden="true"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="7" y="8" width="31" height="11" rx="3.5"/><rect x="7" y="26" width="31" height="11" rx="3.5"/><rect x="7" y="44" width="31" height="11" rx="3.5"/><path d="M52 15v9M49 18l3-3 3 3M52 49V34M49 37l3-3 3 3"/><circle cx="52" cy="32" r="5.5"/></svg></div>
     <h3 id="reorderHintTitle">长按模块可调整顺序</h3>
-    <p>长按任意模块约半秒，再上下拖动即可重新排序（设置页分组同样支持）；松手自动保存，短按仍然正常使用。</p>
+    <p id="reorderHintText">长按任意模块约半秒，再上下拖动即可重新排序（设置页分组同样支持）；松手自动保存，短按仍然正常使用。键盘操作：聚焦模块标题后按 Alt + ↑ / ↓ 也可移动。</p>
     <button id="reorderHintOk" class="primary" type="button">知道了</button>
   </div>
 </div>
@@ -387,5 +388,5 @@
   <button data-tab="recipes" role="tab" aria-controls="panel-recipes" aria-label="食谱"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>食谱</button>
   <button data-tab="mine" role="tab" aria-controls="panel-mine" aria-label="我的"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>我的</button>
 </nav>
-<script type="module" src="js/app.js?v=233"></script>
+<script type="module" src="js/app.js?v=243"></script>
 </body></html>
