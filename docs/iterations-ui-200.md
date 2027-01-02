@@ -160,3 +160,17 @@ Pan 审定清单后按序做5项，每项2轮；不改营养算法/数据口径/
 - 轮99 build252 常用餐组合：state.mealTemplates={v:1,items:[{id,name,meal,items:[{foodId,grams}]}]} versioned，sanitize 上限20组合/20项/名30字，旧数据无字段兼容为空；保存今日该餐（真实记录）、一键加入独立副本；Gist mergeBackup 按 id 合并组合，导出/同步码整 state 携带。实测保存6项组合、加入+6条、导出含 mealTemplates。
 - 轮100 build253 组合改名/删除：行内改名输入+保存（空名拒绝）、删除 confirm（已加入记录不受影响）；组合摘要截前3项防撑高。批内修复：renderTemplates 括号错位致 pageerror（box is not defined）已修并复测无错；旧数据（删 mealTemplates/waterCupMl）重载兼容，空态正常、杯量回250。
 不足：搜索历史仅记录选中/Enter/联网，纯输入未选不记（避免噪声）；复制未来日期条目在自定义区间（结束≤今日）暂不可见，到日可见；组合保存只取今日该餐，不能跨日拼选。后5项（批量编辑/收藏食谱/购物清单勾选/照片历史/体重补录等）等验收再定。
+
+## 第11批（轮101-110，build254-263）B功能收尾+4项
+验收：390/320/1280（含深色）溢出 n=0、无 pageerror、触控≥40、最小字12px、npm test 42/42（原36+新6）。截图 ~/workspace/nutriscope-shots/iter200/r{101..110}b{254..263}-*.png + before r101before-b253。营养算法/数据口径未动，ZHIPU 未改。剩余 B 项：记录页批量编辑未做。
+- 轮101 build254 键盘收尾：tplName Enter 保存/Esc 清空，组合改名 Enter 保存/Esc 取消，复制条 Esc 取消，复制未来日期 toast 补「到该日可见」。实测 Enter 存组合、Esc 取消改名保留原名、Esc 关复制条。
+- 轮102 build255 单测+本机隔离：抽纯函数入 calc.js（sanitizeWaterCupMl/sanitizeMealTemplates/copyEntriesToDate/buildExportCsv/stripLocalOnlyKeys）app 复用；新增6单测覆盖杯量边界、组合上限20/截断、mergeBackup 模板去重/上限、复制 id 唯一不带 demo、JSON/CSV 同源行数+公式转义、本机键剥离。搜索历史仅本机 key，sanitizeState 剥离导入中的本机字段，导出 state 不含历史（实测 stateHasHistory=false）。
+- 轮103 build256 食谱收藏：卡片 ☆/★ 按钮 aria-pressed，仅本机 nutriscope-recipe-fav-v1（上限50），不进 state/导出，不改推荐排序；三处食谱加入绑定合并为 bindRecipeActions。实测切换/持久/触控40+。
+- 轮104 build257 收藏与最近：加入食谱记最近（本机上限10），食谱模块「收藏与最近使用」条（去重上限8、加入/收藏按钮、空态）。实测收藏后条内1行。
+- 轮105 build258 购物勾选：清单改 checkbox 行（48px），勾选仅本机持久、进度文案，生成一周/换一道重置。实测勾选存 yogurt:400、进度1/19、重生成清空。
+- 轮106 build259 购物分享文本：复制一周菜单+清单+☑/☐ 状态，clipboard 失败走 textarea 兜底。实测29行、勾选行 ☑ 完整。
+- 轮107 build260 照片识别历史：只存候选文本（名/foodId/克数/置信度/备注，签名去重，上限10），不存原图，仅本机；历史列表+空态。实测空态与 state 不含历史键。
+- 轮108 build261 历史操作：重新打开候选（不重复记历史）、单删、清空 confirm，行按钮≥40。实测种子12条读上限10、重开1候选、删后9。
+- 轮109 build262 体重补录：日期选择（max 今天），同日已有 confirm 替换，undo toast 精确恢复，补录旧日期不改当前体重（取最新一条）。实测补录昨日68.5、撤销消失。
+- 轮110 build263 体重页面内提醒：无记录/今日未记（上次日期+天数）/今日已记三态 aria-live，不请求通知权限、不弹系统通知。四页 390/320/1280深 终检溢出 n=0。
+不足：批量编辑未做；照片历史重开候选克数上限统一2000（原候选 min/max 未存）；购物勾选键含克数，菜单克数变化后旧勾选失效（按重置口径）。

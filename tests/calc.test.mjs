@@ -435,3 +435,57 @@ test('v134 显示口径：目标取整/千分位格式',async()=>{
  assert.equal(U.formatNum(25.64,1,true),'25.6');
  assert.equal(U.formatNum(2000,0),'2000');
 });
+test('iter200-102 sanitize waterCupMl boundaries',()=>{
+ assert.equal(C.sanitizeWaterCupMl(50),50);assert.equal(C.sanitizeWaterCupMl(1000),1000);
+ assert.equal(C.sanitizeWaterCupMl(350),350);assert.equal(C.sanitizeWaterCupMl('350'),350);
+ for(const v of [49,1001,0,-5,250.5,'x',null,undefined,NaN])assert.equal(C.sanitizeWaterCupMl(v),250,String(v));});
+test('iter200-102 sanitize mealTemplates boundaries',()=>{
+ assert.deepEqual(C.sanitizeMealTemplates(null),{v:1,items:[]});
+ assert.deepEqual(C.sanitizeMealTemplates({}),{v:1,items:[]});
+ const many={items:Array.from({length:25},(_,i)=>({id:'t'+i,name:'组合'+i,meal:'早餐',items:[{foodId:'rice',grams:100}]}))};
+ assert.equal(C.sanitizeMealTemplates(many).items.length,20);
+ assert.equal(C.sanitizeMealTemplates(many).items[0].id,'t5'); // 保留最近20
+ const bad=C.sanitizeMealTemplates({items:[{id:'',items:[{foodId:'rice',grams:1}]},
+  {id:'a',name:'x'.repeat(40),meal:'夜宵',items:[{foodId:'rice',grams:99999},{grams:5},null]},
+  {id:'b',items:[]},{id:'c',items:[{grams:5}]}]});
+ assert.equal(bad.items.length,1);assert.equal(bad.items[0].name.length,30);
+ assert.equal(bad.items[0].meal,'加餐');assert.equal(bad.items[0].items[0].grams,5000);});
+test('iter200-102 mergeBackup templates dedupe by id + cap20',()=>{
+ const mk=(id,name)=>({id,name,meal:'早餐',items:[{foodId:'rice',grams:100}]});
+ const local={_updatedAt:1,entries:[],mealTemplates:{v:1,items:[mk('a','本地'),mk('b','乙')]}};
+ const cloud={_updatedAt:2,entries:[],mealTemplates:{v:1,items:[mk('a','云端'),
+  ...Array.from({length:25},(_,i)=>mk('c'+i,'云'+i))]}};
+ const m=C.mergeBackup(local,cloud);
+ assert.equal(m.mealTemplates.items.length,20);
+ assert.equal(m.mealTemplates.items.filter(t=>t.id==='a').length,0); // 被上限截掉也不重复
+ const m2=C.mergeBackup(local,{_updatedAt:2,entries:[],mealTemplates:{v:1,items:[mk('a','云端')]}});
+ assert.equal(m2.mealTemplates.items.length,2);
+ assert.equal(m2.mealTemplates.items.find(t=>t.id==='a').name,'云端');});
+test('iter200-102 copy entries unique ids, no demo/id carryover',()=>{
+ const src=[{id:'old1',foodId:'rice',grams:200,meal:'午餐',date:'2027-01-01',demo:true},
+  {id:'old2',foodId:'rice',grams:200,meal:'午餐',date:'2027-01-01'}];
+ let n=0;const added=C.copyEntriesToDate(src,'2027-01-05',123,()=>(++n)/100);
+ assert.equal(added.length,2);
+ assert.equal(new Set(added.map(e=>e.id)).size,2);
+ assert.ok(added.every(e=>e.date==='2027-01-05'&&!e.demo&&e.id!=='old1'&&e.id!=='old2'));
+ const again=C.copyEntriesToDate(src,'2027-01-05',124,()=>(++n)/100);
+ assert.equal(new Set([...added,...again].map(e=>e.id)).size,4);});
+test('iter200-102 export JSON/CSV same source row count',()=>{
+ const entries=[{date:'2027-01-02',meal:'午餐',foodId:'rice',grams:200},
+  {date:'2027-01-01',meal:'早餐',foodId:'egg',grams:55}];
+ const json=JSON.stringify({entries});
+ const csv=C.buildExportCsv(entries,e=>({name:e.foodId,kcal:100,protein:1,carbs:2,fat:3,fiber:4,sodium:5}));
+ assert.equal(JSON.parse(json).entries.length,2);
+ assert.equal(csv.replace(/^\ufeff/,'').split('\n').length,3); // 表头+2行
+ assert.ok(csv.indexOf('2027-01-01')<csv.indexOf('2027-01-02')); // 按日期排序
+ const evil=C.buildExportCsv([{date:'2027-01-01',meal:'午餐',foodId:'x',grams:1}],
+  ()=>({name:'=cmd',kcal:0,protein:0,carbs:0,fat:0,fiber:0,sodium:0}));
+ assert.ok(evil.includes(`"'=cmd"`));}); // 公式注入转义保留
+test('iter200-102 local-only keys stripped from import/export state',()=>{
+ const raw={entries:[],searchHistory:['米饭'],'nutriscope-search-history-v1':['蛋'],
+  recipeFavorites:['r1'],photoHistory:[{name:'x'}],mealTemplates:{v:1,items:[]}};
+ const out=C.stripLocalOnlyKeys(raw);
+ for(const k of C.LOCAL_ONLY_KEYS)assert.ok(!(k in out),k);
+ assert.ok(!JSON.stringify(out).includes('米饭'));
+ assert.ok(raw.searchHistory); // 不改原对象，本机历史不受导入影响
+ assert.equal(C.stripLocalOnlyKeys(null),null);});

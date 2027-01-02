@@ -413,3 +413,39 @@ export function dishNutrition({main=null,mainG=0,other={},oilG=0,sugarG=0,sodium
   sodium:Math.round(sodium||0)
  };
 }
+
+// ===== iter200-102 B功能纯函数（单测覆盖）：杯量/组合清洗、复制、导出行、本机隔离 =====
+export function sanitizeWaterCupMl(v){
+ return Number.isInteger(+v)&&+v>=50&&+v<=1000?+v:250;}
+export function sanitizeMealTemplates(raw,meals=['早餐','午餐','晚餐','加餐','演示']){
+ const num=(v,d,a,b)=>{v=+v;return Number.isFinite(v)?Math.min(b,Math.max(a,v)):d};
+ return {v:1,items:(Array.isArray(raw?.items)?raw.items:[])
+  .filter(t=>t&&typeof t.id==='string'&&t.id&&Array.isArray(t.items)&&t.items.length)
+  .slice(-20).map(t=>({id:t.id,name:String(t.name||'常用餐组合').slice(0,30),
+   meal:meals.includes(t.meal)?t.meal:'加餐',
+   items:t.items.filter(i=>i&&typeof i.foodId==='string').slice(0,20)
+    .map(i=>({foodId:i.foodId,grams:num(i.grams,100,1,5000)}))}))
+  .filter(t=>t.items.length)};}
+// 复制到日期：新 id 唯一、不带 demo/旧 id，只追加
+export function copyEntriesToDate(src,date,seed=Date.now(),rand=Math.random){
+ return (Array.isArray(src)?src:[]).map((e,i)=>({foodId:e.foodId,grams:e.grams,meal:e.meal,date,
+  id:`c${seed}-${i}-${rand().toString(36).slice(2,8)}`}));}
+// CSV 行与 JSON 同源：同一 entries 数组，行数=条数+表头；scaled(e) 给名称与营养
+export function buildExportCsv(entries,scaled){
+ const rows=[['日期','餐次','食物','克数','热量kcal','蛋白质g','碳水g','脂肪g','纤维g','钠mg']];
+ [...(entries||[])].sort((a,b)=>a.date.localeCompare(b.date)).forEach(e=>{
+  const s=scaled(e);
+  rows.push([e.date,e.meal,s.name,e.grams,Math.round(s.kcal||0),
+   (+(s.protein||0)).toFixed(1),(+(s.carbs||0)).toFixed(1),(+(s.fat||0)).toFixed(1),
+   (+(s.fiber||0)).toFixed(1),Math.round(s.sodium||0)]);});
+ return '\ufeff'+rows.map(r=>r.map(v=>{let t=String(v);if(/^[=+\-@\t\r]/.test(t))t="'"+t;
+  return `"${t.replace(/"/g,'""')}"`}).join(',')).join('\n');}
+// 仅本机数据（搜索历史/食谱收藏最近/购物勾选/照片历史）不进 state：
+// 导入备份即使带这些字段也剥掉，导出/同步不携带、导入不覆盖本机历史。
+export const LOCAL_ONLY_KEYS=['searchHistory','nutriscope-search-history-v1',
+ 'recipeFavorites','recipeRecent','shoppingChecked','photoHistory',
+ 'nutriscope-recipe-fav-v1','nutriscope-recipe-recent-v1',
+ 'nutriscope-shop-checked-v1','nutriscope-photo-history-v1'];
+export function stripLocalOnlyKeys(raw){
+ if(!raw||typeof raw!=='object')return raw;
+ const out={...raw};LOCAL_ONLY_KEYS.forEach(k=>delete out[k]);return out;}

@@ -5,7 +5,7 @@
 <meta name="description" content="本地优先、开源的营养管理仪表盘：指标公式、趋势图、食谱推荐与拍照估算。">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='10' fill='%23b5502a'/%3E%3Crect x='7' y='7' width='86' height='86' rx='6' fill='none' stroke='%23fbf8f0' stroke-opacity='.45' stroke-width='2'/%3E%3Ctext x='50' y='45' font-size='37' text-anchor='middle' fill='%23fbf8f0' font-family='serif' font-weight='700'%3E%E9%A3%9F%3C/text%3E%3Ctext x='50' y='82' font-size='37' text-anchor='middle' fill='%23fbf8f0' font-family='serif' font-weight='700'%3E%E8%A1%A1%3C/text%3E%3C/svg%3E">
-<link rel="apple-touch-icon" sizes="180x180" href="assets/icons/icon-180.png?v=253">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/icons/icon-180.png?v=263">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta property="og:site_name" content="食衡 NutriScope"><meta property="og:locale" content="zh_CN">
 <meta property="og:title" content="食衡 NutriScope · 本地营养仪表盘">
@@ -15,8 +15,8 @@
 <meta name="apple-mobile-web-app-title" content="食衡"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#f4efe4"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#171a16">
 <link rel="preconnect" href="https://world.openfoodfacts.org">
 <link rel="preconnect" href="https://api.nal.usda.gov">
-<script src="js/theme-init.js?v=253"></script>
-<link rel="stylesheet" href="css/style.css?v=253">
+<script src="js/theme-init.js?v=263"></script>
+<link rel="stylesheet" href="css/style.css?v=263">
 </head><body>
 <a class="skip-link" href="#main">跳到主要内容</a>
 <header class="top">
@@ -69,7 +69,7 @@
       <label class="drop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>拍摄 / 选择食物照片<input id="photoInput" type="file" accept="image/*" hidden></label>
       <img id="photoPreview" alt="食物照片预览" hidden>
       <p class="muted small">单张照片热量估算研究误差约 ±25%。点「AI 识别（云端）」会把压缩后的照片经本站服务器发送给智谱 GLM-4V-Flash 识别中式菜名与克数（免费模型，服务端未配置时自动改用本地候选）；点「本地模型识别」在浏览器内运行 Food-101 模型（Swin，Apache-2.0），照片不出设备，首次需下载约 93MB 并缓存，建议 WiFi。识别只给候选，克数仍需你校正。也可填自己的识别服务地址。</p>
-      <div class="form-row"><button id="aiModel" class="primary online-only">AI 识别（云端）</button><button id="localModel" class="ghost">本地模型识别（首次下载约 93MB）</button><button id="clipBtn" class="ghost online-only">中文菜识别（CLIP）</button></div><div id="photoCandidates"></div><div class="form-row"><input id="photoEndpoint" placeholder="可选：http://localhost:8000/analyze" aria-label="识别服务地址"><button id="analyzePhoto" class="ghost">调用识别服务</button></div>
+      <div class="form-row"><button id="aiModel" class="primary online-only">AI 识别（云端）</button><button id="localModel" class="ghost">本地模型识别（首次下载约 93MB）</button><button id="clipBtn" class="ghost online-only">中文菜识别（CLIP）</button></div><div id="photoCandidates"></div><div id="photoHistory"></div><div class="form-row"><input id="photoEndpoint" placeholder="可选：http://localhost:8000/analyze" aria-label="识别服务地址"><button id="analyzePhoto" class="ghost">调用识别服务</button></div>
       <p id="photoResult" class="result" aria-live="polite"></p>
       <div class="panel-head section-gap"><h3>中式菜快速选</h3><span class="muted">模型认不准时点这里</span></div>
       <input id="dishSearch" placeholder="搜中式菜：麻婆豆腐 / 红烧肉 / 宫保鸡丁" aria-label="搜索中式菜" style="width:100%">
@@ -222,6 +222,7 @@
       <select id="servings"><option value="0.5">0.5 份</option><option value="1" selected>1 份</option>
       <option value="1.5">1.5 份</option><option value="2">2 份</option><option value="3">3 份（3 人）</option></select></label>
       <span class="muted small">加入今日时原料克数按倍数缩放</span></div>
+      <div id="recipeFavRecent"></div>
       <div id="recipes"></div>
       <p class="muted small">蛋白质性价比 / 放纵餐 / 增肌加餐已收进「我的 → 更多工具」。</p>
     </section>
@@ -290,11 +291,13 @@
   <section class="panel module m-module" data-sort-id="weight" data-label="体重趋势">
     <div class="panel-head"><h3>体重趋势</h3><span class="muted" id="weightNote"></span></div>
     <div class="form-row">
-      <label>今日体重 kg<input id="weightInput" type="number" step="0.1" min="30" max="250"></label>
+      <label>日期<input id="weightDate" type="date" aria-label="体重记录日期"></label>
+      <label>体重 kg<input id="weightInput" type="number" step="0.1" min="30" max="250"></label>
       <label>目标体重 kg<input id="weightGoal" type="number" step="0.1" min="30" max="250"></label>
       <button id="weightBtn" class="primary">记录</button>
     </div>
     <canvas id="weightChart" height="180" tabindex="0" role="img" aria-label="体重趋势折线图" aria-describedby="weightTable"></canvas><table class="sr-only" id="weightTable"><caption>体重记录数据</caption></table>
+    <p class="muted small" id="weightRemind" aria-live="polite"></p>
     <ul id="weightHistory" class="weight-history" aria-label="体重历史记录"></ul>
   </section>
   </div>
@@ -409,5 +412,5 @@
   <button data-tab="recipes" role="tab" aria-controls="panel-recipes" aria-label="食谱"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>食谱</button>
   <button data-tab="mine" role="tab" aria-controls="panel-mine" aria-label="我的"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>我的</button>
 </nav>
-<script type="module" src="js/app.js?v=253"></script>
+<script type="module" src="js/app.js?v=263"></script>
 </body></html>
