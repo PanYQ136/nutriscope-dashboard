@@ -499,3 +499,9 @@ export function groupShopping(items){
  const groups=new Map(SHOP_GROUP_ORDER.map(k=>[k,[]]));
  (items||[]).forEach(it=>{const k=groups.has(it.category)?it.category:'other';groups.get(k).push(it);});
  return SHOP_GROUP_ORDER.filter(k=>groups.get(k).length).map(k=>({category:k,items:groups.get(k)}));}
+
+// ===== iter200-136 搜索类别筛选纯函数：all 不过滤，未知类别归 other，保序 =====
+export function filterByCategory(list,cat){
+ if(!cat||cat==='all')return [...(list||[])];
+ const known=['grain','protein','dairy','vegetable','fruit','fat','drink','other'];
+ return (list||[]).filter(f=>(known.includes(f.category)?f.category:'other')===cat);}

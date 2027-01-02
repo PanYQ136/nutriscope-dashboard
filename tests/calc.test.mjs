@@ -554,3 +554,10 @@ test('iter200-127 groupShopping fixed order, unknown->other, count kept',()=>{
  assert.deepEqual(g[0].items.map(i=>i.id),['b','d']);
  assert.equal(g.reduce((a,x)=>a+x.items.length,0),4);
  assert.deepEqual(C.groupShopping([]),[]);});
+
+test('iter200-136 filterByCategory keeps order, unknown->other',()=>{
+ const list=[{id:'a',category:'grain'},{id:'b',category:'weird'},{id:'c',category:'grain'}];
+ assert.deepEqual(C.filterByCategory(list,'all').map(f=>f.id),['a','b','c']);
+ assert.deepEqual(C.filterByCategory(list,'grain').map(f=>f.id),['a','c']);
+ assert.deepEqual(C.filterByCategory(list,'other').map(f=>f.id),['b']);
+ assert.deepEqual(C.filterByCategory(list,'fruit'),[]);});
