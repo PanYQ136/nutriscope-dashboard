@@ -60,5 +60,6 @@ export async function recognizeLocally(imageUrl,onStatus){
   return out.map(o=>{const d=DISHES[o.label]||[o.label,180,8,20,8,250];
     return {label:o.label,name:d[0],confidence:o.score,grams:d[5],
       food:{id:'dish-'+o.label,name:d[0]+'（拍照估算）',category:'grain',kcal:d[1],protein:d[2],carbs:d[3],fat:d[4],
-        fiber:2,sodium:600,sugar:4,calcium:60,iron:1.5,vitC:5,potassium:300}}});
+        fiber:null,sodium:null,sugar:null,calcium:null,iron:null,vitC:null,potassium:null,gi:null,
+        source:'拍照估算（本地模型，仅热量/宏量，微量未提供）'}}}); // build375 去占位：微量/GI 无依据一律 null
 }

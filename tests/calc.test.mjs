@@ -849,12 +849,12 @@ test('iter213 dietScoreDetail empty null, missing components excluded not free p
  const e2=C.scaleFood({name:'y',category:'other',kcal:2000,protein:null,carbs:250,fat:60,fiber:null,sodium:null,sugar:null,calcium:null,iron:null,vitC:null,potassium:null,gi:null},100);
  const d2=C.dietScoreDetail(C.sumEntries([e2]),tg,{},{count:1});
  assert.ok(d2.coverage<0.6);assert.equal(C.dietScore(C.sumEntries([e2]),tg,{}),null);});
-test('iter211 dishNutrition micros/GI null, sugar from added+main only',()=>{
+test('iter211/build375 dishNutrition micros/GI null, incomplete sugar null',()=>{
  const main={name:'豆腐',category:'protein',kcal:80,protein:8,carbs:4,fat:4,fiber:1,sodium:10,sugar:1,calcium:100,iron:2,vitC:0,potassium:200,gi:15};
  const v=C.dishNutrition({main,mainG:100,other:{kcal:20,protein:2,carbs:30,fat:1,fiber:1},oilG:5,sugarG:3,sodium:600});
  assert.equal(v.calcium,null);assert.equal(v.iron,null);assert.equal(v.vitC,null);
  assert.equal(v.potassium,null);assert.equal(v.gi,null);assert.equal(v.gl,null);
- assert.equal(v.sugar,4);assert.equal(v.sodium,600);});
+ assert.equal(v.sugar,null);assert.equal(v.sodium,600);}); // build375 other 未建模糖，总糖未提供
 test('iter211 app CN/BRAND construction has no placeholder defaults',async()=>{
  const {readFileSync}=await import('node:fs');
  const src=readFileSync(new URL('../js/app.js',import.meta.url),'utf8');
@@ -862,3 +862,41 @@ test('iter211 app CN/BRAND construction has no placeholder defaults',async()=>{
   assert.ok(!src.includes(bad),bad);
  assert.ok(src.includes('sodium:null,sugar:null,calcium:null,iron:null,vitC:null,potassium:null,gi:null'));
  assert.ok(src.includes('fiber:null,sodium:null,calcium:null'));});
+test('build375 dishNutrition sugar/fiber null when incomplete, value only when fully known',()=>{
+ const main={name:'豆腐',category:'protein',kcal:80,protein:8,carbs:4,fat:4,fiber:1,sodium:10,sugar:null,calcium:null,iron:null,vitC:null,potassium:null,gi:null};
+ // 主料 sugar=null + 添加糖：总糖 null，不伪造 0/只算添加糖
+ assert.equal(C.dishNutrition({main,mainG:100,other:{kcal:20,protein:2,carbs:30,fat:1,fiber:1},oilG:5,sugarG:3,sodium:600}).sugar,null);
+ // other 未建模糖：即使主料糖已知也 null
+ const main2={...main,sugar:1};
+ assert.equal(C.dishNutrition({main:main2,mainG:100,other:{kcal:20,protein:2,carbs:30,fat:1,fiber:1},oilG:5,sugarG:3,sodium:600}).sugar,null);
+ // 全已知才输出：主料1+配料0.5+添加3=4.5
+ assert.equal(C.dishNutrition({main:main2,mainG:100,other:{kcal:20,protein:2,carbs:30,fat:1,fiber:1,sugar:.5},oilG:5,sugarG:3,sodium:600}).sugar,4.5);
+ // fiber 缺任一侧 null，不当 0
+ assert.equal(C.dishNutrition({main:{...main,fiber:null},mainG:100,other:{kcal:20,protein:2,carbs:30,fat:1,fiber:1},oilG:5,sugarG:3,sodium:600}).fiber,null);
+ assert.equal(C.dishNutrition({main:main2,mainG:100,other:{kcal:20,protein:2,carbs:30,fat:1},oilG:5,sugarG:3,sodium:600}).fiber,null);
+ assert.equal(C.dishNutrition({main:main2,mainG:100,other:{kcal:20,protein:2,carbs:30,fat:1,fiber:1,sugar:0},oilG:5,sugarG:0,sodium:600}).fiber,2);});
+test('build375 migrateLegacyPlaceholderFood synthetic ids, manual untouched',()=>{
+ const base={kcal:100,protein:1,carbs:10,fat:3,fiber:2,sodium:600,sugar:4,calcium:60,iron:1.5,vitC:5,potassium:300,gi:55};
+ const dish=C.migrateLegacyPlaceholderFood({id:'dish-pizza',name:'披萨（拍照估算）',...base});
+ for(const k of ['fiber','sodium','sugar','calcium','iron','vitC','potassium','gi'])assert.equal(dish[k],null,k);
+ const photo=C.migrateLegacyPlaceholderFood({id:'custom-1',name:'x',source:'拍照估算（本地模型）',...base});
+ assert.equal(photo.calcium,null);assert.equal(photo.sugar,null);
+ const tea=C.migrateLegacyPlaceholderFood({id:'milktea',name:'奶茶（估算）',...base,calcium:60});
+ assert.equal(tea.calcium,null);assert.equal(tea.fiber,null);assert.equal(tea.sugar,4); // 糖为用户糖度推导保留
+ const cheat=C.migrateLegacyPlaceholderFood({id:'cheat',name:'放纵餐（计划内）',...base,calcium:80});
+ assert.equal(cheat.calcium,null);assert.equal(cheat.sugar,null);assert.equal(cheat.gi,null);
+ const manual=C.migrateLegacyPlaceholderFood({id:'my-food',name:'自制',source:'手工创建',...base});
+ assert.equal(manual.calcium,60);assert.equal(manual.fiber,2);assert.equal(manual.sugar,4); // 不误伤
+ const cn=C.migrateLegacyPlaceholderFood({id:'cn-宫保鸡丁-home',name:'宫保鸡丁',source:'中式菜估算 · 家常档',...base,iron:1.8,vitC:6,potassium:250});
+ assert.equal(cn.calcium,null);assert.equal(cn.iron,null);assert.equal(cn.gi,null);assert.equal(cn.fiber,2);});
+test('build375 js/ has no synthetic placeholder constants (photo etc)',async()=>{
+ const {readFileSync,readdirSync}=await import('node:fs');
+ const dir=new URL('../js/',import.meta.url);
+ const bad=['fiber:2,sodium:600','sodium:600,sugar:4','sugar:4,calcium:60','calcium:60,iron:1.5','iron:1.5,vitC:5','vitC:5,potassium:300',
+  'sodium:100,sugar:2,calcium:50','fiber:0,sodium:60,calcium:40','calcium:60,iron:1.8,vitC:6,potassium:250','??55','||55'];
+ for(const f of readdirSync(dir).filter(f=>f.endsWith('.js'))){
+  const src=readFileSync(new URL(f,dir),'utf8');
+  for(const b of bad)assert.ok(!src.includes(b),`${f}: ${b}`);}
+ const photo=readFileSync(new URL('photo.js',dir),'utf8');
+ assert.ok(photo.includes("fiber:null,sodium:null,sugar:null,calcium:null,iron:null,vitC:null,potassium:null,gi:null"));
+ assert.ok(photo.includes("source:'拍照估算（本地模型，仅热量/宏量，微量未提供）'"));});

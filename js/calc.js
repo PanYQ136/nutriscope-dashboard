@@ -445,13 +445,29 @@ export function dishNutrition({main=null,mainG=0,other={},oilG=0,sugarG=0,sodium
   protein:r1((m.protein||0)+(other.protein||0)),
   carbs:r1((m.carbs||0)+(other.carbs||0)+sugarG),
   fat:r1((m.fat||0)+(other.fat||0)+oilG),
-  fiber:r1((m.fiber||0)+(other.fiber||0)),
+  // build375 纤维/总糖缺值不折 0：主料或配料任一未知即 null（other 未建模糖时总糖一律 null，
+  // 不把「添加糖」冒充总糖）；仅主料+配料糖全已知才输出主料糖+配料糖+添加糖
+  fiber:(m.fiber==null&&main&&mainG>0)||other.fiber==null?null:r1((m.fiber||0)+other.fiber),
   sodium:Math.round(sodium||0),
-  // iter211 糖只计主料已知糖+用户添加糖；微量与 GI 无依据，一律 null（未知），不占位
-  sugar:r1((m.sugar||0)+sugarG),
+  sugar:((main&&mainG>0&&m.sugar==null)||other.sugar==null)?null:r1((m.sugar||0)+other.sugar+sugarG),
   calcium:null,iron:null,vitC:null,potassium:null,gi:null,gl:null
  };
 }
+
+// build375 旧合成自定义食物占位迁移（纯函数）：仅明确合成来源，手工食物不误伤。
+// milktea 糖为用户糖度推导保留；cheat/dish-*/拍照估算的纤维/钠/糖/微量/GI 均为旧占位 → null。
+// 中式菜/cn- 沿用精确占位值匹配（钙60/铁1.8/维C6/钾250/GI55），不无条件清。
+export function migrateLegacyPlaceholderFood(food){
+ if(!food||typeof food!=='object')return food;
+ const o={...food},id=String(o.id||''),src=String(o.source||'');
+ const nulls=ks=>ks.forEach(k=>{o[k]=null});
+ if(id==='milktea')nulls(['fiber','sodium','calcium','iron','vitC','potassium','gi']);
+ else if(id==='cheat'||id.startsWith('dish-')||/拍照估算/.test(src))
+  nulls(['fiber','sodium','sugar','calcium','iron','vitC','potassium','gi']);
+ else if(/中式菜估算/.test(src)||id.startsWith('cn-')){
+  [['calcium',60],['iron',1.8],['vitC',6],['potassium',250]].forEach(([k,v])=>{if(o[k]===v)o[k]=null});
+  if(o.gi===55)o.gi=null;}
+ return o;}
 
 // ===== iter200-102 B功能纯函数（单测覆盖）：杯量/组合清洗、复制、导出行、本机隔离 =====
 export function sanitizeWaterCupMl(v){
